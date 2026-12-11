@@ -81,6 +81,7 @@ public class PaymentRequestController {
             @RequestParam(required = false) List<Long> clientId,
             @RequestParam(required = false) List<Long> paymentMethodId,
             @RequestParam(required = false) String workOrderNumber,
+            @RequestParam(required = false, defaultValue = "false") boolean exactWorkOrder,
             @RequestParam(required = false) List<String> requesterName,
             @RequestParam(required = false) List<PaymentPriority> priority,
             @RequestParam(required = false) List<RequestStatus> status,
@@ -108,7 +109,7 @@ public class PaymentRequestController {
 
         Specification<PaymentRequest> spec = createSpecification(
                 startDate, endDate, contractorId, clientId, paymentMethodId,
-                workOrderNumber, requesterName, priority, status, paymentStatus,
+                workOrderNumber, exactWorkOrder, requesterName, priority, status, paymentStatus,
                 ppwUpdateStatus, view, userDetails, canViewAll);
 
         // Security / View Constraints for Title
@@ -137,6 +138,22 @@ public class PaymentRequestController {
         Pageable pageable = PageRequest.of(page, pageSize, sort);
 
         Page<PaymentRequest> requestsPage = paymentRequestRepository.findAll(spec, pageable);
+
+        java.util.Map<String, Long> duplicateWoCounts = new java.util.HashMap<>();
+        java.util.Set<String> normalizedWos = requestsPage.getContent().stream()
+                .map(PaymentRequest::getWorkOrderNumber)
+                .filter(wo -> wo != null && !wo.trim().isEmpty())
+                .map(wo -> wo.trim().toLowerCase())
+                .collect(java.util.stream.Collectors.toSet());
+        if (!normalizedWos.isEmpty()) {
+            for (Object[] row : paymentRequestRepository.countActiveByNormalizedWorkOrderNumbers(normalizedWos)) {
+                if (row[0] != null && row[1] != null) {
+                    duplicateWoCounts.put((String) row[0], ((Number) row[1]).longValue());
+                }
+            }
+        }
+        model.addAttribute("duplicateWoCounts", duplicateWoCounts);
+        model.addAttribute("exactWorkOrder", exactWorkOrder);
 
         model.addAttribute("requests", requestsPage.getContent());
         model.addAttribute("currentPage", page);
@@ -203,6 +220,7 @@ public class PaymentRequestController {
             @RequestParam(required = false) List<Long> clientId,
             @RequestParam(required = false) List<Long> paymentMethodId,
             @RequestParam(required = false) String workOrderNumber,
+            @RequestParam(required = false, defaultValue = "false") boolean exactWorkOrder,
             @RequestParam(required = false) List<String> requesterName,
             @RequestParam(required = false) List<PaymentPriority> priority,
             @RequestParam(required = false) List<RequestStatus> status,
@@ -226,7 +244,7 @@ public class PaymentRequestController {
 
         Specification<PaymentRequest> spec = createSpecification(
                 startDate, endDate, contractorId, clientId, paymentMethodId,
-                workOrderNumber, requesterName, priority, status, paymentStatus,
+                workOrderNumber, exactWorkOrder, requesterName, priority, status, paymentStatus,
                 ppwUpdateStatus, view, userDetails, canViewAll);
 
         Sort sort = Sort.by(sortDir.equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC, sortField);
@@ -251,11 +269,24 @@ public class PaymentRequestController {
             List<PaymentPriority> priority, List<RequestStatus> status,
             List<PaymentStatus> paymentStatus, List<PPWStatus> ppwUpdateStatus,
             String view, UserDetails userDetails, boolean canViewAll) {
+        return createSpecification(
+                startDate, endDate, contractorId, clientId, paymentMethodId,
+                workOrderNumber, false, requesterName, priority, status, paymentStatus,
+                ppwUpdateStatus, view, userDetails, canViewAll);
+    }
+
+    private Specification<PaymentRequest> createSpecification(
+            LocalDate startDate, LocalDate endDate,
+            List<Long> contractorId, List<Long> clientId, List<Long> paymentMethodId,
+            String workOrderNumber, boolean exactWorkOrder, List<String> requesterName,
+            List<PaymentPriority> priority, List<RequestStatus> status,
+            List<PaymentStatus> paymentStatus, List<PPWStatus> ppwUpdateStatus,
+            String view, UserDetails userDetails, boolean canViewAll) {
 
         Specification<PaymentRequest> spec = PaymentRequestSpecification.getFilterSpec(
                 startDate, endDate,
                 contractorId, clientId, paymentMethodId,
-                workOrderNumber, requesterName,
+                workOrderNumber, exactWorkOrder, requesterName,
                 priority, status, paymentStatus, ppwUpdateStatus);
 
         if (!canViewAll) {

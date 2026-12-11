@@ -751,4 +751,15 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
         @org.springframework.data.jpa.repository.Modifying
         @org.springframework.data.jpa.repository.Query("UPDATE PaymentRequest p SET p.approvalAuthority = null WHERE p.approvalAuthority = :user")
         void clearApprovalAuthorityReferences(@org.springframework.data.repository.query.Param("user") User user);
+
+        @org.springframework.data.jpa.repository.Query("SELECT LOWER(TRIM(p.workOrderNumber)), COUNT(p) " +
+                        "FROM PaymentRequest p " +
+                        "WHERE p.workOrderNumber IS NOT NULL " +
+                        "AND LOWER(TRIM(p.workOrderNumber)) IN :workOrderNumbers " +
+                        "AND p.status IN (root.cyb.mh.attendancesystem.model.enums.RequestStatus.PENDING, " +
+                        "root.cyb.mh.attendancesystem.model.enums.RequestStatus.APPROVED, " +
+                        "root.cyb.mh.attendancesystem.model.enums.RequestStatus.HOLD) " +
+                        "GROUP BY LOWER(TRIM(p.workOrderNumber))")
+        List<Object[]> countActiveByNormalizedWorkOrderNumbers(
+                        @org.springframework.data.repository.query.Param("workOrderNumbers") java.util.Collection<String> workOrderNumbers);
 }

@@ -39,6 +39,29 @@
                 .payment-requests-table.selection-mode-active .col-amount:hover {
                     background-color: rgba(13, 110, 253, 0.08);
                 }
+                .duplicate-wo-row,
+                tr.duplicate-wo-row > td {
+                    background-color: rgba(255, 193, 7, 0.14) !important;
+                    --bs-table-bg: rgba(255, 193, 7, 0.14);
+                    --bs-table-accent-bg: rgba(255, 193, 7, 0.14);
+                }
+                .duplicate-wo-row:hover,
+                tr.duplicate-wo-row:hover > td {
+                    background-color: rgba(255, 193, 7, 0.24) !important;
+                    --bs-table-accent-bg: rgba(255, 193, 7, 0.24);
+                }
+                tr.duplicate-wo-row > td:first-child {
+                    box-shadow: inset 4px 0 0 #f59e0b;
+                }
+                .duplicate-wo-badge {
+                    cursor: pointer;
+                    font-size: 0.68rem;
+                    transition: transform 0.15s ease, box-shadow 0.15s ease;
+                }
+                .duplicate-wo-badge:hover {
+                    transform: translateY(-1px);
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+                }
             </style>
             <div class="container-fluid px-4 md-px-5 py-4">
                 <!-- Header -->
@@ -374,7 +397,19 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr th:each="req : ${requests}" class="border-bottom payment-request-row" style="cursor: pointer;" th:data-href="@{/payment-requests/{id}(id=${req.id})}">
+                                    <tr th:each="req : ${requests}"
+                                        th:with="woKey=${req.workOrderNumber != null ? req.workOrderNumber.trim().toLowerCase() : ''},
+                                                 woCount=${(duplicateWoCounts != null and !woKey.isEmpty() and duplicateWoCounts.containsKey(woKey)) ? duplicateWoCounts.get(woKey) : 0L},
+                                                 isAutoDup=${woCount > 1},
+                                                 isManualDup=${(req.isPartialPayment != null and req.isPartialPayment) or (req.duplicateReason != null and !req.duplicateReason.trim().isEmpty())},
+                                                 isNotRejected=${req.status == null or req.status.name() != 'REJECTED'},
+                                                 isDuplicateRow=${isNotRejected and (isAutoDup or isManualDup)},
+                                                 dupReasonText=${(req.duplicateReason != null and !req.duplicateReason.trim().isEmpty()) ? ' — Reason: ' + req.duplicateReason.trim() : ''},
+                                                 dupNotice=${(isAutoDup ? 'Duplicate Work Order (' + woCount + ' active requests)' : 'Manual Duplicate / Partial Payment') + dupReasonText + '. Click the badge to filter & sort.'}"
+                                        class="border-bottom payment-request-row"
+                                        th:classappend="${isDuplicateRow} ? 'duplicate-wo-row' : ''"
+                                        th:title="${isDuplicateRow ? dupNotice : ''}"
+                                        style="cursor: pointer;" th:data-href="@{/payment-requests/{id}(id=${req.id})}">
                                         <td class="ps-4" sec:authorize="hasAnyRole('ADMIN', 'HR')">
                                             <div class="form-check">
                                                 <input class="form-check-input request-checkbox" type="checkbox" th:value="${req.id}"
@@ -423,6 +458,15 @@
                                                    onmouseover="this.style.opacity='1'" 
                                                    onmouseout="this.style.opacity='0.6'"
                                                    title="Copy to clipboard"></i>
+                                                <span th:if="${isDuplicateRow and req.workOrderNumber != null and !req.workOrderNumber.trim().isEmpty()}"
+                                                      class="badge bg-warning text-dark border border-warning-subtle rounded-pill duplicate-wo-badge"
+                                                      th:data-wo="${req.workOrderNumber.trim()}"
+                                                      onclick="event.stopPropagation(); filterByDuplicateWo(this.getAttribute('data-wo'))"
+                                                      data-bs-toggle="tooltip"
+                                                      data-bs-placement="top"
+                                                      th:title="${dupNotice}">
+                                                    <i class="fas fa-exclamation-triangle me-1"></i><span th:text="${isAutoDup ? 'Dup (' + woCount + ')' : 'Manual Dup'}"></span>
+                                                </span>
                                             </div>
                                         </td>
                                         <td class="col-amount" title="Click to select / unselect row"><span class="font-monospace fw-bold text-dark"
@@ -533,15 +577,15 @@
                         <nav aria-label="Page navigation" th:if="${totalPages > 1}">
                             <ul class="pagination pagination-sm mb-0">
                                 <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                                    <a class="page-link" th:href="@{/payment-requests(page=${currentPage - 1}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" aria-label="Previous">
+                                    <a class="page-link" th:href="@{/payment-requests(page=${currentPage - 1}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, exactWorkOrder=${exactWorkOrder}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" aria-label="Previous">
                                         <span aria-hidden="true">&laquo;</span>
                                     </a>
                                 </li>
                                 <li class="page-item" th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${pageNum == currentPage} ? 'active'">
-                                    <a class="page-link" th:href="@{/payment-requests(page=${pageNum}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" th:text="${pageNum + 1}">1</a>
+                                    <a class="page-link" th:href="@{/payment-requests(page=${pageNum}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, exactWorkOrder=${exactWorkOrder}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" th:text="${pageNum + 1}">1</a>
                                 </li>
                                 <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
-                                    <a class="page-link" th:href="@{/payment-requests(page=${currentPage + 1}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" aria-label="Next">
+                                    <a class="page-link" th:href="@{/payment-requests(page=${currentPage + 1}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, exactWorkOrder=${exactWorkOrder}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" aria-label="Next">
                                         <span aria-hidden="true">&raquo;</span>
                                     </a>
                                 </li>
@@ -627,6 +671,11 @@
         </section>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+                        new bootstrap.Tooltip(el);
+                    });
+                }
                 const selectAllBox = document.getElementById('selectAllRequests');
                 const checkboxes = document.querySelectorAll('.request-checkbox');
                 const toolbar = document.getElementById('bulkActionsToolbar');
@@ -965,6 +1014,17 @@
                 });
             });
             
+            function filterByDuplicateWo(wo) {
+                if (!wo) return;
+                const urlParams = new URLSearchParams(window.location.search);
+                urlParams.set('workOrderNumber', wo);
+                urlParams.set('exactWorkOrder', 'true');
+                urlParams.set('sortField', 'requestDate');
+                urlParams.set('sortDir', 'desc');
+                urlParams.set('page', '0');
+                window.location.search = urlParams.toString();
+            }
+
             function changePageSize(size) {
                 const urlParams = new URLSearchParams(window.location.search);
                 urlParams.set('size', size);

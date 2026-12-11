@@ -41,6 +41,21 @@ public class PaymentRequestSpecification {
             List<RequestStatus> statuses,
             List<PaymentStatus> paymentStatuses,
             List<PPWStatus> ppwUpdateStatuses) {
+        return getFilterSpec(
+                startDate, endDate, contractorIds, clientIds, paymentMethodIds,
+                workOrderNumber, false, requesterName, priorities, statuses, paymentStatuses, ppwUpdateStatuses);
+    }
+
+    public static Specification<PaymentRequest> getFilterSpec(
+            LocalDate startDate, LocalDate endDate,
+            List<Long> contractorIds, List<Long> clientIds, List<Long> paymentMethodIds,
+            String workOrderNumber,
+            boolean exactWorkOrder,
+            List<String> requesterName,
+            List<PaymentPriority> priorities,
+            List<RequestStatus> statuses,
+            List<PaymentStatus> paymentStatuses,
+            List<PPWStatus> ppwUpdateStatuses) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -68,8 +83,13 @@ public class PaymentRequestSpecification {
 
             // Work Order
             if (workOrderNumber != null && !workOrderNumber.trim().isEmpty()) {
-                predicates
-                        .add(cb.like(cb.lower(root.get("workOrderNumber")), "%" + workOrderNumber.toLowerCase() + "%"));
+                if (exactWorkOrder) {
+                    predicates.add(cb.equal(cb.lower(cb.trim(root.get("workOrderNumber"))),
+                            workOrderNumber.trim().toLowerCase()));
+                } else {
+                    predicates.add(cb.like(cb.lower(root.get("workOrderNumber")),
+                            "%" + workOrderNumber.trim().toLowerCase() + "%"));
+                }
             }
 
             // Priority
