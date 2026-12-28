@@ -293,7 +293,32 @@ public class EmployeeDashboardController {
         root.cyb.mh.attendancesystem.dto.EmployeeRangeReportDto rangeData = reportService
                 .getEmployeeRangeReport(employeeId, startDate, endDate);
 
+        // Fetch Daily Shift Work Status Data (Start Work / Break / End Work)
+        java.util.List<root.cyb.mh.attendancesystem.model.EmployeeDailyWorkStatus> shiftList = employeeDailyWorkStatusRepository
+                .findByEmployeeIdAndDateBetween(employeeId, startDate, endDate);
+        java.util.Map<String, java.util.Map<String, Object>> shiftDataMap = new java.util.HashMap<>();
+        java.time.format.DateTimeFormatter shiftTimeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        for (root.cyb.mh.attendancesystem.model.EmployeeDailyWorkStatus ws : shiftList) {
+            if (ws.getDate() == null) continue;
+            java.util.Map<String, Object> entry = new java.util.HashMap<>();
+            entry.put("start", ws.getWorkStartTime() != null ? ws.getWorkStartTime().format(shiftTimeFmt) : "");
+            entry.put("end", ws.getWorkEndTime() != null ? ws.getWorkEndTime().format(shiftTimeFmt) : "");
+            int breakSecs = ws.getTotalBreakSeconds();
+            entry.put("breakSecs", breakSecs);
+            long netWorkedSecs = 0;
+            if (ws.getWorkStartTime() != null && ws.getWorkEndTime() != null
+                    && ws.getWorkEndTime().isAfter(ws.getWorkStartTime())) {
+                long grossSecs = java.time.Duration.between(ws.getWorkStartTime(), ws.getWorkEndTime()).getSeconds();
+                netWorkedSecs = Math.max(0, grossSecs - breakSecs);
+            }
+            entry.put("netWorkedSecs", netWorkedSecs);
+            entry.put("status", ws.getStatus() != null ? ws.getStatus().name() : "");
+            shiftDataMap.put(ws.getDate().toString(), entry);
+        }
+
         model.addAttribute("data", rangeData);
+        model.addAttribute("shiftDataMap", shiftDataMap);
+        model.addAttribute("appToday", now.toString());
         model.addAttribute("selectedPeriod", period);
         model.addAttribute("selectedYear", year);
         model.addAttribute("selectedMonth", month);
@@ -345,12 +370,31 @@ public class EmployeeDashboardController {
             return;
         }
 
-        // 2. Generate PDF using Range Export
-        // Note: Even for a single month, we now use the Range logic (List of 1 report)
-        // via exportEmployeeRangeReport
-        // or we could keep the old one. But Range logic is cleaner as it handles the
-        // list loop.
-        byte[] pdfBytes = pdfExportService.exportEmployeeRangeReport(reportData);
+        // 2. Fetch Shift Work Status data (Start Work / Break / End Work)
+        java.util.List<root.cyb.mh.attendancesystem.model.EmployeeDailyWorkStatus> shiftList = employeeDailyWorkStatusRepository
+                .findByEmployeeIdAndDateBetween(employeeId, startDate, endDate);
+        java.util.Map<String, java.util.Map<String, Object>> shiftDataMap = new java.util.HashMap<>();
+        java.time.format.DateTimeFormatter shiftTimeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        for (root.cyb.mh.attendancesystem.model.EmployeeDailyWorkStatus ws : shiftList) {
+            if (ws.getDate() == null) continue;
+            java.util.Map<String, Object> entry = new java.util.HashMap<>();
+            entry.put("start", ws.getWorkStartTime() != null ? ws.getWorkStartTime().format(shiftTimeFmt) : "");
+            entry.put("end", ws.getWorkEndTime() != null ? ws.getWorkEndTime().format(shiftTimeFmt) : "");
+            int breakSecs = ws.getTotalBreakSeconds();
+            entry.put("breakSecs", breakSecs);
+            long netWorkedSecs = 0;
+            if (ws.getWorkStartTime() != null && ws.getWorkEndTime() != null
+                    && ws.getWorkEndTime().isAfter(ws.getWorkStartTime())) {
+                long grossSecs = java.time.Duration.between(ws.getWorkStartTime(), ws.getWorkEndTime()).getSeconds();
+                netWorkedSecs = Math.max(0, grossSecs - breakSecs);
+            }
+            entry.put("netWorkedSecs", netWorkedSecs);
+            entry.put("status", ws.getStatus() != null ? ws.getStatus().name() : "");
+            shiftDataMap.put(ws.getDate().toString(), entry);
+        }
+
+        // 3. Generate redesigned A4 PDF using Range + Shift Data
+        byte[] pdfBytes = pdfExportService.exportEmployeeRangeReport(reportData, shiftDataMap);
 
         // 3. Write Response
         response.setContentType("application/pdf");

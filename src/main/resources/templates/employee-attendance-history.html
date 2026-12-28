@@ -2,202 +2,653 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <head>
-    <title>My Attendance History</title>
+    <title>My Attendance &amp; Work Hours Report</title>
 </head>
 
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'history')}">
         <section>
-            <div
-                class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                <h1 class="h2">My Attendance History</h1>
+            <div class="eah-root">
+                <!-- Page-scoped DESIGN.md stylesheet inside <section> (layout.html discards child <head>) -->
+                <link href="/css/employee-attendance-history-design.css" rel="stylesheet">
 
-                <div class="btn-toolbar mb-2 mb-md-0">
-                    <a th:href="@{/employee/report/monthly/download(period=${selectedPeriod}, year=${selectedYear}, month=${selectedMonth})}"
-                        target="_blank" class="btn btn-sm btn-outline-danger me-2">
-                        <i class="fas fa-file-pdf"></i> PDF
-                    </a>
-                    <a href="/employee/dashboard" class="btn btn-sm btn-outline-secondary me-2">
-                        <i class="fas fa-arrow-left"></i> Back
-                    </a>
-
-                    <!-- Filter Form -->
-                    <form method="get" action="/employee/attendance/history"
-                        class="row row-cols-lg-auto g-2 align-items-center">
-                        <div class="col-12">
-                            <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
-                                <option value="MONTH" th:selected="${selectedPeriod == 'MONTH'}">Specific Month</option>
-                                <option value="3M" th:selected="${selectedPeriod == '3M'}">Last 3 Months</option>
-                                <option value="6M" th:selected="${selectedPeriod == '6M'}">Last 6 Months</option>
-                                <option value="1Y" th:selected="${selectedPeriod == '1Y'}">Last 1 Year</option>
-                            </select>
+                <!-- ================================================================
+                     ZONE 1: Unified Header & Report Actions
+                     ================================================================ -->
+                <div class="card eah-header-card mb-3">
+                    <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            <h1 class="mb-1 fw-bold" style="font-size: 1.25rem; color: #111827;">
+                                Monthly Attendance &amp; Work Hours Report
+                            </h1>
+                            <div class="small" style="color: #4B5563;">
+                                <i class="far fa-calendar-alt me-1" style="color: #0F6B52;"></i>
+                                <span th:if="${selectedPeriod == '3M'}">Last 3 Months</span>
+                                <span th:if="${selectedPeriod == '6M'}">Last 6 Months</span>
+                                <span th:if="${selectedPeriod == '1Y'}">Last 1 Year</span>
+                                <span th:if="${selectedPeriod == 'MONTH' or selectedPeriod == null}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(T(java.time.Month).of(selectedMonth).toString())) + ' ' + selectedYear}">December 2026</span>
+                                <span class="mx-1">&bull;</span>
+                                <span class="eah-tabular">
+                                    Present: <strong style="color:#15803D;" th:text="${data.totalPresent}">0</strong> &bull;
+                                    Absent: <strong style="color:#C81E1E;" th:text="${data.totalAbsent}">0</strong> &bull;
+                                    Paid Lv: <strong th:text="${data.totalPaidLeaves}">0</strong> &bull;
+                                    Unpaid Lv: <strong th:text="${data.totalUnpaidLeaves}">0</strong>
+                                </span>
+                            </div>
                         </div>
 
-                        <div class="col-12" th:if="${selectedPeriod == 'MONTH' || selectedPeriod == null}">
-                            <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <div class="d-flex align-items-center gap-2 eah-action-row flex-shrink-0 eah-no-print">
+                            <a href="/employee/dashboard" class="btn eah-btn-outline d-inline-flex align-items-center gap-2">
+                                <i class="fas fa-arrow-left"></i><span>Back</span>
+                            </a>
+                            <a th:href="@{/employee/report/monthly/download(period=${selectedPeriod}, year=${selectedYear}, month=${selectedMonth})}"
+                                target="_blank" class="btn eah-btn-pdf d-inline-flex align-items-center gap-2">
+                                <i class="fas fa-file-pdf"></i><span>PDF</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 2: Segmented Period Filter Toolbar
+                     ================================================================ -->
+                <div class="card mb-3 eah-no-print">
+                    <div class="card-body d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                        <div class="eah-segmented" role="group" aria-label="Period selector">
+                            <a th:href="@{/employee/attendance/history(period='MONTH', year=${selectedYear}, month=${selectedMonth})}"
+                                class="eah-seg-btn"
+                                th:classappend="${selectedPeriod == 'MONTH' or selectedPeriod == null} ? 'eah-seg-btn--active'">
+                                This Month
+                            </a>
+                            <a th:href="@{/employee/attendance/history(period='3M')}"
+                                class="eah-seg-btn"
+                                th:classappend="${selectedPeriod == '3M'} ? 'eah-seg-btn--active'">
+                                3 Months
+                            </a>
+                            <a th:href="@{/employee/attendance/history(period='6M')}"
+                                class="eah-seg-btn"
+                                th:classappend="${selectedPeriod == '6M'} ? 'eah-seg-btn--active'">
+                                6 Months
+                            </a>
+                            <a th:href="@{/employee/attendance/history(period='1Y')}"
+                                class="eah-seg-btn"
+                                th:classappend="${selectedPeriod == '1Y'} ? 'eah-seg-btn--active'">
+                                1 Year
+                            </a>
+                        </div>
+
+                        <form method="get" action="/employee/attendance/history"
+                            th:if="${selectedPeriod == 'MONTH' or selectedPeriod == null}"
+                            class="d-flex flex-wrap align-items-center gap-2">
+                            <input type="hidden" name="period" value="MONTH">
+                            <select name="month" class="form-select" style="width: auto; min-width: 145px;"
+                                onchange="this.form.submit()" aria-label="Month">
                                 <option th:each="i : ${#numbers.sequence(1, 12)}" th:value="${i}"
-                                    th:text="${T(java.time.Month).of(i)}" th:selected="${i == selectedMonth}"></option>
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(T(java.time.Month).of(i).toString()))}"
+                                    th:selected="${i == selectedMonth}"></option>
                             </select>
-                        </div>
-                        <div class="col-12" th:if="${selectedPeriod == 'MONTH' || selectedPeriod == null}">
-                            <input type="number" name="year" class="form-control form-select-sm"
-                                th:value="${selectedYear}" placeholder="Year" style="width: 80px;"
-                                onchange="this.form.submit()">
-                        </div>
-
-                        <div class="col-12">
+                            <input type="number" name="year" class="form-control eah-tabular"
+                                th:value="${selectedYear}" placeholder="Year" style="width: 96px;"
+                                onchange="this.form.submit()" aria-label="Year">
                             <noscript>
-                                <button type="submit" class="btn btn-sm btn-primary">Go</button>
+                                <button type="submit" class="btn eah-btn-outline">Apply</button>
                             </noscript>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Aggregated Summary Stats -->
-            <div class="row mb-4">
-                <div class="col-md-3">
-                    <div class="card bg-success text-white shadow-sm">
-                        <div class="card-body py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-title mb-0 opacity-75">Total Present</h6>
-                                    <h2 class="mb-0" th:text="${data.totalPresent}">0</h2>
-                                </div>
-                                <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                <!-- ================================================================
+                     ZONE 3: Monthly Attendance & Work Hours Report Cards
+                     ================================================================ -->
+                <div class="d-flex flex-column gap-4">
+                    <div th:each="moonthDto, mStat : ${data.monthlyReports}" class="card eah-report-card"
+                        th:attr="data-month-index=${mStat.index},data-month-lates=${moonthDto.totalLates},data-month-paid-lv=${moonthDto.paidLeavesCount},data-month-unpaid-lv=${moonthDto.unpaidLeavesCount}">
+                        <!-- Card Header -->
+                        <div class="card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 eah-month-toggle"
+                            data-bs-toggle="collapse"
+                            th:attr="data-bs-target='#monthCollapse-' + ${mStat.index}, aria-expanded=${mStat.index == 0 ? 'true' : 'false'}">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-chevron-down eah-chevron eah-no-print"></i>
+                                <i class="far fa-calendar-alt" style="color: #0F6B52;"></i>
+                                <h2 class="mb-0 fw-bold" style="font-size: 1rem; color: #111827;"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(T(java.time.Month).of(moonthDto.month).toString())) + ' ' + moonthDto.year}">
+                                    December 2026
+                                </h2>
                             </div>
+                            <div class="small eah-tabular eah-period-range" style="color: #4B5563;"></div>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card bg-danger text-white shadow-sm">
-                        <div class="card-body py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-title mb-0 opacity-75">Total Absent</h6>
-                                    <h2 class="mb-0" th:text="${data.totalAbsent}">0</h2>
+
+                        <!-- Collapsible Body -->
+                        <div class="collapse" th:id="'monthCollapse-' + ${mStat.index}"
+                            th:classappend="${mStat.index == 0} ? 'show'">
+                            <div class="card-body d-flex flex-column gap-3 pb-3">
+                                <!-- A. 4 Work-Hours KPIs -->
+                                <div class="eah-report-kpis">
+                                    <div class="eah-rkpi">
+                                        <div class="eah-eyebrow">Worked Days</div>
+                                        <div class="eah-rkpi-val eah-kpi-worked-days">-- / --</div>
+                                        <div class="eah-rkpi-sub">Active attendance days</div>
+                                    </div>
+                                    <div class="eah-rkpi">
+                                        <div class="eah-eyebrow">Total Worked Hours</div>
+                                        <div class="eah-rkpi-val eah-kpi-total-hrs" style="color: #0F6B52;">0.00 hrs</div>
+                                        <div class="eah-rkpi-sub eah-kpi-total-hms">Exact: 00:00:00</div>
+                                    </div>
+                                    <div class="eah-rkpi">
+                                        <div class="eah-eyebrow">Avg Hours / Worked Day</div>
+                                        <div class="eah-rkpi-val eah-kpi-avg-hrs">0.00 hrs</div>
+                                        <div class="eah-rkpi-sub eah-kpi-avg-sub">Across 0 worked days</div>
+                                    </div>
+                                    <div class="eah-rkpi">
+                                        <div class="eah-eyebrow">Full / Half / Short</div>
+                                        <div class="eah-rkpi-val eah-kpi-fhs">0 / 0 / 0</div>
+                                        <div class="eah-rkpi-sub eah-kpi-absent-off">Absent: 0 &bull; Off: 0</div>
+                                    </div>
                                 </div>
-                                <i class="fas fa-times-circle fa-2x opacity-50"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Paid Leaves -->
-                <div class="col-md-3">
-                    <div class="card bg-info text-white shadow-sm">
-                        <div class="card-body py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-title mb-0 opacity-75">Paid Leaves</h6>
-                                    <h2 class="mb-0" th:text="${data.totalPaidLeaves}">0</h2>
+
+                                <!-- B. Interactive Day Labels Strip -->
+                                <div class="eah-label-strip eah-month-labels">
+                                    <span class="eah-eyebrow me-1">Day Labels:</span>
                                 </div>
-                                <i class="fas fa-file-invoice-dollar fa-2x opacity-50"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Unpaid Leaves -->
-                <div class="col-md-3">
-                    <div class="card bg-secondary text-white shadow-sm">
-                        <div class="card-body py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-title mb-0 opacity-75">Unpaid Leaves</h6>
-                                    <h2 class="mb-0" th:text="${data.totalUnpaidLeaves}">0</h2>
+
+                                <!-- C. Daily Worked Hours Bar Chart (SVG) -->
+                                <div class="eah-chart-box" th:if="${!moonthDto.dailyDetails.isEmpty()}">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                        <div class="fw-bold small eah-chart-title" style="color: #111827;">Daily Worked Hours</div>
+                                        <div class="eah-chart-legend">
+                                            <span><span class="eah-dot" style="background:#15803D;"></span>Full Day (&ge;8h)</span>
+                                            <span><span class="eah-dot" style="background:#D97706;"></span>Half Day (4&ndash;7.99h)</span>
+                                            <span><span class="eah-dot" style="background:#EA580C;"></span>Short Day (&lt;4h)</span>
+                                        </div>
+                                    </div>
+                                    <div class="eah-chart-scroll eah-chart-container"></div>
                                 </div>
-                                <i class="fas fa-user-clock fa-2x opacity-50"></i>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Loop over Monthly Reports -->
-            <div th:each="moonthDto : ${data.monthlyReports}" class="mb-5">
-                <h4 class="mb-3 text-primary border-bottom pb-2">
-                    <i class="fas fa-calendar-alt me-2"></i>
-                    <span th:text="${T(java.time.Month).of(moonthDto.month)} + ' ' + ${moonthDto.year}">January
-                        2024</span>
-                </h4>
+                            <!-- D. Full Report Table (Desktop + Print) -->
+                            <div class="table-responsive d-none d-md-block eah-desktop-table">
+                                <table class="table align-middle mb-0 eah-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Day</th>
+                                            <th>In Time</th>
+                                            <th>Out Time</th>
+                                            <th>Late</th>
+                                            <th>Early</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Work Time</th>
+                                            <th class="text-end">Break</th>
+                                            <th class="text-center">Day Label</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="day : ${moonthDto.dailyDetails}"
+                                            class="eah-day-row"
+                                            th:attr="data-date=${day.date},data-status=${day.status},data-in=${day.inTime != null ? day.inTime : ''},data-out=${day.outTime != null ? day.outTime : ''},data-late=${day.lateDurationMinutes},data-early=${day.earlyLeaveDurationMinutes}">
+                                            <td class="eah-tabular fw-semibold" th:text="${day.date}">2026-12-01</td>
+                                            <td class="small" style="color: #4B5563;"
+                                                th:text="${day.dayOfWeek != null ? #strings.capitalize(#strings.toLowerCase(day.dayOfWeek)) : '-'}">Monday</td>
+                                            <td class="eah-tabular" th:text="${day.inTime != null ? day.inTime : '-'}">-</td>
+                                            <td class="eah-tabular" th:text="${day.outTime != null ? day.outTime : '-'}">-</td>
+                                            <td class="eah-tabular small">
+                                                <span th:if="${day.lateDurationMinutes > 0}" class="eah-late-tag"
+                                                    th:text="${day.lateDurationMinutes + ' min'}">0 min</span>
+                                                <span th:unless="${day.lateDurationMinutes > 0}" style="color: #9CA3AF;">&mdash;</span>
+                                            </td>
+                                            <td class="eah-tabular small">
+                                                <span th:if="${day.earlyLeaveDurationMinutes > 0}" class="eah-early-tag"
+                                                    th:text="${day.earlyLeaveDurationMinutes + ' min'}">0 min</span>
+                                                <span th:unless="${day.earlyLeaveDurationMinutes > 0}" style="color: #9CA3AF;">&mdash;</span>
+                                            </td>
+                                            <td class="eah-status-text"
+                                                th:text="${day.status != null ? #strings.capitalizeWords(#strings.toLowerCase(day.status.replace('_', ' '))) : '-'}">Present</td>
+                                            <td class="text-end eah-tabular eah-cell-hms">00:00:00</td>
+                                            <td class="text-end eah-tabular eah-cell-break" style="color: #9CA3AF;">&mdash;</td>
+                                            <td class="text-center eah-cell-label">
+                                                <span class="eah-pill">-</span>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${moonthDto.dailyDetails.isEmpty()}">
+                                            <td colspan="10" class="text-center py-4" style="color: #4B5563;">
+                                                <i class="far fa-calendar-times d-block mb-2 fa-lg opacity-50"></i>
+                                                No records for this month.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot th:if="${!moonthDto.dailyDetails.isEmpty()}">
+                                        <tr>
+                                            <td>TOTAL</td>
+                                            <td class="eah-foot-worked-days">0 Worked Days</td>
+                                            <td>&mdash;</td>
+                                            <td>&mdash;</td>
+                                            <td>&mdash;</td>
+                                            <td>&mdash;</td>
+                                            <td>&mdash;</td>
+                                            <td class="text-end eah-tabular eah-foot-hms">00:00:00</td>
+                                            <td class="text-end eah-tabular eah-foot-break" style="color: #B45309;">00:00:00</td>
+                                            <td class="text-center">&mdash;</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
 
-                <div class="card shadow-sm">
-                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                        <span class="fw-bold text-muted small">
-                            Pres: <span th:text="${moonthDto.totalPresent}">0</span> |
-                            Abs: <span th:text="${moonthDto.totalAbsent}">0</span> |
-                            Late: <span th:text="${moonthDto.totalLates}">0</span> |
-                            Paid Lv: <span th:text="${moonthDto.paidLeavesCount}">0</span> |
-                            Unpaid Lv: <span th:text="${moonthDto.unpaidLeavesCount}">0</span>
-                        </span>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0 align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Day</th>
-                                        <th>In Time</th>
-                                        <th>Out Time</th>
-                                        <th>Late By</th>
-                                        <th>Early By</th>
-                                        <th class="text-center">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr th:each="day : ${moonthDto.dailyDetails}">
-                                        <td class="fw-bold" th:text="${day.date}">2024-01-01</td>
-                                        <td class="text-muted small" th:text="${day.dayOfWeek}">MONDAY</td>
+                            <!-- D2. Mobile Stacked Day Cards (< 768px — Zero Horizontal Scroll) -->
+                            <div class="eah-mobile-cards d-md-none" th:if="${!moonthDto.dailyDetails.isEmpty()}"></div>
 
-                                        <!-- In Time -->
-                                        <td th:text="${day.inTime != null ? day.inTime : '-'}">09:00</td>
-
-                                        <!-- Out Time -->
-                                        <td th:text="${day.outTime != null ? day.outTime : '-'}">18:00</td>
-
-                                        <!-- Late Duration -->
-                                        <td>
-                                            <div th:if="${day.lateDurationMinutes > 0}"
-                                                class="d-flex align-items-center text-danger">
-                                                <i class="fas fa-exclamation-triangle me-1 small"></i>
-                                                <span th:text="${day.lateDurationMinutes + ' min'}"
-                                                    class="fw-bold"></span>
-                                            </div>
-                                            <span th:unless="${day.lateDurationMinutes > 0}"
-                                                class="text-muted small">-</span>
-                                        </td>
-
-                                        <!-- Early Duration -->
-                                        <td>
-                                            <div th:if="${day.earlyLeaveDurationMinutes > 0}" class="text-info">
-                                                <span th:text="${day.earlyLeaveDurationMinutes + ' min'}"
-                                                    class="fw-bold"></span>
-                                            </div>
-                                            <span th:unless="${day.earlyLeaveDurationMinutes > 0}"
-                                                class="text-muted small">-</span>
-                                        </td>
-
-                                        <!-- Status Badge -->
-                                        <td class="text-center">
-                                            <span class="badge rounded-pill" th:classappend="'bg-' + ${day.statusColor}"
-                                                th:text="${day.status}">PRESENT</span>
-                                        </td>
-                                    </tr>
-                                    <tr th:if="${moonthDto.dailyDetails.isEmpty()}">
-                                        <td colspan="7" class="text-center text-muted py-4">
-                                            No records for this month.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <!-- E. Footnote -->
+                            <div class="eah-footnote">
+                                <span>Labeling Rule: Full Day (&ge; 8.0h), Half Day (4.0&ndash;7.99h), Short Day (&gt; 0&ndash;3.99h), Absent / Weekend / Holiday by Status.</span>
+                                <span class="eah-tabular eah-generated-date"></span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <script>
-            // Any specific JS for this page
+        <script th:inline="javascript">
+            const SHIFT_DATA_MAP = /*[[${shiftDataMap}]]*/ {};
+            const APP_TODAY = /*[[${appToday}]]*/ '';
+            document.addEventListener('DOMContentLoaded', function () {
+                function parseToSeconds(str) {
+                    if (!str) return null;
+                    const s = str.trim();
+                    const m12 = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+                    if (m12) {
+                        let h = parseInt(m12[1], 10);
+                        const m = parseInt(m12[2], 10);
+                        const sec = m12[3] ? parseInt(m12[3], 10) : 0;
+                        const ampm = m12[4].toUpperCase();
+                        if (ampm === 'PM' && h < 12) h += 12;
+                        if (ampm === 'AM' && h === 12) h = 0;
+                        return h * 3600 + m * 60 + sec;
+                    }
+                    const m24 = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+                    if (m24) {
+                        const sec = m24[3] ? parseInt(m24[3], 10) : 0;
+                        return parseInt(m24[1], 10) * 3600 + parseInt(m24[2], 10) * 60 + sec;
+                    }
+                    return null;
+                }
+
+                function fmtHMS(totalSec) {
+                    const s = Math.max(0, Math.round(totalSec));
+                    const h = Math.floor(s / 3600);
+                    const m = Math.floor((s % 3600) / 60);
+                    const sec = s % 60;
+                    const p = n => (n < 10 ? '0' + n : String(n));
+                    return p(h) + ':' + p(m) + ':' + p(sec);
+                }
+
+                function classifyDay(statusRaw, workedSec, dateStr) {
+                    const st = (statusRaw || '').toUpperCase();
+                    if (workedSec > 0) {
+                        const hrs = workedSec / 3600;
+                        if (hrs >= 8.0) return { key: 'FULL', text: 'Full Day', cls: 'eah-lbl--full', barColor: '#15803D' };
+                        if (hrs >= 4.0) return { key: 'HALF', text: 'Half Day', cls: 'eah-lbl--half', barColor: '#D97706' };
+                        return { key: 'SHORT', text: 'Short Day', cls: 'eah-lbl--short', barColor: '#EA580C' };
+                    }
+                    if (st.includes('WEEKEND')) return { key: 'WEEKEND', text: 'Weekend', cls: 'eah-lbl--weekend', barColor: null };
+                    if (st.includes('HOLIDAY')) return { key: 'HOLIDAY', text: 'Holiday', cls: 'eah-lbl--holiday', barColor: null };
+                    if (st.includes('LEAVE')) return { key: 'LEAVE', text: 'Leave', cls: 'eah-lbl--leave', barColor: null };
+                    if (APP_TODAY && dateStr && dateStr > APP_TODAY) {
+                        return { key: 'UPCOMING', text: 'Upcoming', cls: 'eah-lbl--weekend', barColor: null };
+                    }
+                    if (st.includes('ABSENT')) return { key: 'ABSENT', text: 'Absent', cls: 'eah-lbl--absent', barColor: null };
+                    return { key: 'ABSENT', text: statusRaw || 'Absent', cls: 'eah-lbl--absent', barColor: null };
+                }
+
+                const todayStr = new Date().toISOString().slice(0, 10);
+
+                document.querySelectorAll('.eah-report-card').forEach(card => {
+                    const rows = Array.from(card.querySelectorAll('.eah-day-row'));
+                    if (rows.length === 0) return;
+
+                    let totalSec = 0;
+                    let shiftTotalSec = 0;
+                    let punchTotalSec = 0;
+                    let totalBreakSec = 0;
+                    let workedDays = 0;
+                    let shiftTrackedDays = 0;
+                    let noShiftDays = 0;
+                    let incompleteShiftDays = 0;
+                    let lateDays = 0;
+                    let earlyDays = 0;
+                    const monthPaidLv = parseInt(card.getAttribute('data-month-paid-lv') || '0', 10);
+                    const monthUnpaidLv = parseInt(card.getAttribute('data-month-unpaid-lv') || '0', 10);
+                    const counts = { FULL: 0, HALF: 0, SHORT: 0, ABSENT: 0, WEEKEND: 0, HOLIDAY: 0, LEAVE: 0, UPCOMING: 0 };
+                    const chartData = [];
+                    const mobileCardsBox = card.querySelector('.eah-mobile-cards');
+                    if (mobileCardsBox) mobileCardsBox.innerHTML = '';
+
+                    rows.forEach(row => {
+                        const dateStr = (row.getAttribute('data-date') || '').trim();
+                        const statusStr = (row.getAttribute('data-status') || '').trim();
+                        const inStr = (row.getAttribute('data-in') || '').trim();
+                        const outStr = (row.getAttribute('data-out') || '').trim();
+                        const lateMin = parseInt(row.getAttribute('data-late') || '0', 10);
+                        const earlyMin = parseInt(row.getAttribute('data-early') || '0', 10);
+                        const statusUpper = statusStr.toUpperCase();
+                        const isLateDay = lateMin > 0 || statusUpper.includes('LATE');
+                        const isEarlyDay = earlyMin > 0 || statusUpper.includes('EARLY');
+                        if (isLateDay) lateDays++;
+                        if (isEarlyDay) earlyDays++;
+                        row.setAttribute('data-is-late', isLateDay ? '1' : '0');
+                        row.setAttribute('data-is-early', isEarlyDay ? '1' : '0');
+                        row.setAttribute('data-status-upper', statusUpper);
+                        const dayText = row.children[1] ? row.children[1].textContent.trim() : '';
+                        const lateText = row.children[4] ? row.children[4].textContent.trim() : '-';
+                        const earlyText = row.children[5] ? row.children[5].textContent.trim() : '-';
+
+                        const inSec = parseToSeconds(inStr);
+                        const outSec = parseToSeconds(outStr);
+                        const punchWorkedSec = (inSec !== null && outSec !== null && outSec > inSec) ? (outSec - inSec) : 0;
+
+                        // Check shift data (Start Work / Break / End Work) for this exact date
+                        const shiftInfo = (SHIFT_DATA_MAP && dateStr) ? SHIFT_DATA_MAP[dateStr] : null;
+                        const hasShiftStart = !!(shiftInfo && shiftInfo.start);
+                        const hasShiftEnd = !!(shiftInfo && shiftInfo.end);
+                        const shiftNetSec = (shiftInfo && shiftInfo.netWorkedSecs > 0) ? shiftInfo.netWorkedSecs : 0;
+                        const shiftBreakSec = (shiftInfo && shiftInfo.breakSecs > 0) ? shiftInfo.breakSecs : 0;
+
+                        // Tracking state: SHIFT (started+ended), INCOMPLETE (started, not ended), NOSHIFT (punch only), NONE
+                        let trackState = 'NONE';
+                        if (hasShiftStart && hasShiftEnd && shiftNetSec > 0) {
+                            trackState = 'SHIFT';
+                        } else if (hasShiftStart && !hasShiftEnd) {
+                            trackState = 'INCOMPLETE';
+                        } else if (punchWorkedSec > 0) {
+                            trackState = 'NOSHIFT';
+                        }
+
+                        const usedShift = trackState === 'SHIFT';
+                        const workedSec = usedShift ? shiftNetSec : punchWorkedSec;
+                        const workedHrs = workedSec / 3600;
+                        const effectiveIn = (usedShift && !inStr && shiftInfo.start) ? shiftInfo.start : inStr;
+                        const effectiveOut = (usedShift && !outStr && shiftInfo.end) ? shiftInfo.end : outStr;
+
+                        if (workedSec > 0) {
+                            workedDays++;
+                            totalSec += workedSec;
+                        }
+                        if (trackState === 'SHIFT') {
+                            shiftTrackedDays++;
+                            shiftTotalSec += workedSec;
+                        } else if (trackState === 'NOSHIFT') {
+                            noShiftDays++;
+                            punchTotalSec += workedSec;
+                        } else if (trackState === 'INCOMPLETE') {
+                            incompleteShiftDays++;
+                        }
+                        totalBreakSec += shiftBreakSec;
+
+                        const info = classifyDay(statusStr, workedSec, dateStr);
+                        counts[info.key] = (counts[info.key] || 0) + 1;
+                        const stCell = row.querySelector('.eah-status-text');
+                        if (stCell) {
+                            if (info.key === 'UPCOMING') {
+                                stCell.textContent = 'Upcoming';
+                                stCell.style.color = '#6B7280';
+                            } else if (statusUpper.includes('ABSENT')) {
+                                stCell.style.color = '#C81E1E';
+                            } else if (statusUpper.includes('LATE')) {
+                                stCell.style.color = '#B45309';
+                            } else if (statusUpper.includes('EARLY') || statusUpper.includes('HOLIDAY')) {
+                                stCell.style.color = '#0369A1';
+                            } else if (statusUpper.includes('PRESENT')) {
+                                stCell.style.color = '#15803D';
+                            } else if (statusUpper.includes('LEAVE')) {
+                                stCell.style.color = '#0F6B52';
+                            } else if (statusUpper.includes('WEEKEND')) {
+                                stCell.style.color = '#6B7280';
+                            }
+                        }
+                        row.setAttribute('data-label-key', info.key);
+                        row.setAttribute('data-track-state', trackState);
+                        row.classList.remove('eah-row--noshift', 'eah-row--shift', 'eah-row--incomplete');
+                        if (trackState === 'NOSHIFT') row.classList.add('eah-row--noshift');
+                        if (trackState === 'SHIFT') row.classList.add('eah-row--shift');
+                        if (trackState === 'INCOMPLETE') row.classList.add('eah-row--incomplete');
+
+                        // Update table cells
+                        const hmsCell = row.querySelector('.eah-cell-hms');
+                        const brkCell = row.querySelector('.eah-cell-break');
+                        const lblCell = row.querySelector('.eah-cell-label');
+
+                        if (hmsCell) {
+                            const tipParts = [];
+                            if (usedShift && shiftInfo.start && shiftInfo.end) tipParts.push('Shift: ' + shiftInfo.start + ' → ' + shiftInfo.end);
+                            if (trackState === 'NOSHIFT') tipParts.push('Punch Only (No Shift Started)');
+                            if (trackState === 'INCOMPLETE') tipParts.push('Started at ' + shiftInfo.start + ' — not ended');
+                            if (workedSec > 0) tipParts.push(workedHrs.toFixed(2) + ' hrs');
+
+                            let badgeHtml = '';
+                            if (trackState === 'SHIFT') {
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Shift</span></div>';
+                            } else if (trackState === 'NOSHIFT') {
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>No Shift</span></div>';
+                            } else if (trackState === 'INCOMPLETE') {
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Incomplete</span></div>';
+                            }
+
+                            hmsCell.innerHTML = '<span>' + fmtHMS(workedSec) + '</span>' + badgeHtml;
+                            hmsCell.title = tipParts.join(' | ');
+                            hmsCell.style.color = trackState === 'SHIFT' ? '#0F6B52' : (workedSec > 0 ? '#6B7280' : '#9CA3AF');
+                            hmsCell.style.fontWeight = trackState === 'SHIFT' ? '700' : (workedSec > 0 ? '500' : '400');
+                        }
+                        if (brkCell) {
+                            if (shiftBreakSec > 0) {
+                                brkCell.textContent = fmtHMS(shiftBreakSec);
+                                brkCell.style.color = '#B45309';
+                                brkCell.style.fontWeight = '600';
+                            } else {
+                                brkCell.innerHTML = '&mdash;';
+                                brkCell.style.color = '#9CA3AF';
+                                brkCell.style.fontWeight = '400';
+                            }
+                        }
+                        if (lblCell) {
+                            lblCell.innerHTML = '<span class="eah-pill ' + info.cls + '">' + info.text + '</span>';
+                        }
+
+                        const dayNum = dateStr.split('-')[2] || String(chartData.length + 1).padStart(2, '0');
+                        chartData.push({ day: dayNum, date: dateStr, hrs: workedHrs, hms: fmtHMS(workedSec), info: info, inStr: effectiveIn, outStr: effectiveOut, trackState: trackState });
+
+                        // Append matching Mobile Day Card
+                        if (mobileCardsBox) {
+                            const mCard = document.createElement('div');
+                            mCard.className = 'eah-day-card' +
+                                (trackState === 'SHIFT' ? ' eah-day-card--shift' :
+                                (trackState === 'NOSHIFT' ? ' eah-day-card--noshift' :
+                                (trackState === 'INCOMPLETE' ? ' eah-day-card--incomplete' : '')));
+                            mCard.setAttribute('data-label-key', info.key);
+                            mCard.setAttribute('data-track-state', trackState);
+                            mCard.setAttribute('data-is-late', isLateDay ? '1' : '0');
+                            mCard.setAttribute('data-is-early', isEarlyDay ? '1' : '0');
+                            mCard.setAttribute('data-status-upper', statusUpper);
+                            let metaHtml = '';
+                            if (trackState === 'SHIFT') {
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Shift Tracked</span>';
+                            } else if (trackState === 'NOSHIFT') {
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>No Shift Started</span>';
+                            } else if (trackState === 'INCOMPLETE') {
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Incomplete Shift</span>';
+                            }
+                            if (shiftBreakSec > 0) {
+                                metaHtml += '<span class="eah-pill eah-lbl--half">Break: ' + Math.round(shiftBreakSec / 60) + 'm</span>';
+                            }
+                            if (lateText && lateText !== '-' && lateText !== '—' && lateText !== '\u2014') {
+                                metaHtml += '<span class="eah-pill eah-lbl--half">Late: ' + lateText + '</span>';
+                            }
+                            if (earlyText && earlyText !== '-' && earlyText !== '—' && earlyText !== '\u2014') {
+                                metaHtml += '<span class="eah-pill eah-lbl--holiday">Early: ' + earlyText + '</span>';
+                            }
+                            if (statusStr && statusStr.toUpperCase() !== info.text.toUpperCase() && info.key !== 'UPCOMING') {
+                                const prettyStatus = statusStr.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                                metaHtml += '<span class="eah-pill eah-lbl--weekend">' + prettyStatus + '</span>';
+                            }
+                            mCard.innerHTML =
+                                '<div class="eah-day-card-top">' +
+                                    '<div><span class="eah-day-card-date">' + dateStr + '</span><span class="eah-day-card-day">' + dayText.slice(0, 3) + '</span></div>' +
+                                    '<span class="eah-pill ' + info.cls + '">' + info.text + '</span>' +
+                                '</div>' +
+                                '<div class="eah-day-card-mid">' +
+                                    '<span>' + (effectiveIn || '-') + ' → ' + (effectiveOut || '-') + '</span>' +
+                                    '<span class="eah-day-card-worked">' + (workedSec > 0 ? (fmtHMS(workedSec) + ' (' + workedHrs.toFixed(2) + 'h)') : '00:00:00') + '</span>' +
+                                '</div>' +
+                                (metaHtml ? '<div class="eah-day-card-meta">' + metaHtml + '</div>' : '');
+                            mobileCardsBox.appendChild(mCard);
+                        }
+                    });
+
+                    const totalDays = rows.length;
+                    const totalHrs = totalSec / 3600;
+                    const avgHrs = workedDays > 0 ? (totalHrs / workedDays) : 0;
+                    const offDays = counts.WEEKEND + counts.HOLIDAY + counts.LEAVE;
+
+                    // Period range header
+                    const firstDate = chartData[0].date;
+                    const lastDate = chartData[chartData.length - 1].date;
+                    const rangeEl = card.querySelector('.eah-period-range');
+                    if (rangeEl) rangeEl.textContent = 'Period: ' + firstDate + ' to ' + lastDate + ' • ' + totalDays + ' Calendar Days';
+
+                    // KPIs with Shift vs Punch-Only breakdown
+                    const setTxt = (sel, val) => { const el = card.querySelector(sel); if (el) el.textContent = val; };
+                    setTxt('.eah-kpi-worked-days', workedDays + ' / ' + totalDays);
+                    const workedSub = card.querySelector('.eah-kpi-worked-days + .eah-rkpi-sub');
+                    if (workedSub) {
+                        workedSub.textContent = shiftTrackedDays + ' Shift • ' + noShiftDays + ' No Shift' + (incompleteShiftDays > 0 ? ' • ' + incompleteShiftDays + ' Inc.' : '');
+                    }
+                    setTxt('.eah-kpi-total-hrs', totalHrs.toFixed(2) + ' hrs');
+                    setTxt('.eah-kpi-total-hms', 'Shift: ' + fmtHMS(shiftTotalSec) + ' • Punch: ' + fmtHMS(punchTotalSec));
+                    setTxt('.eah-kpi-avg-hrs', avgHrs.toFixed(2) + ' hrs');
+                    setTxt('.eah-kpi-avg-sub', 'Across ' + workedDays + ' worked day' + (workedDays === 1 ? '' : 's'));
+                    setTxt('.eah-kpi-fhs', counts.FULL + ' / ' + counts.HALF + ' / ' + counts.SHORT);
+                    setTxt('.eah-kpi-absent-off', 'Absent: ' + counts.ABSENT + ' • Off: ' + offDays);
+
+                    // Footer TOTAL
+                    setTxt('.eah-foot-worked-days', workedDays + ' Worked Days');
+                    setTxt('.eah-foot-hms', fmtHMS(totalSec));
+                    setTxt('.eah-foot-break', totalBreakSec > 0 ? fmtHMS(totalBreakSec) : '00:00:00');
+                    setTxt('.eah-generated-date', 'Generated on ' + todayStr);
+
+                    if (mobileCardsBox) {
+                        const mTotal = document.createElement('div');
+                        mTotal.className = 'eah-mobile-total';
+                        mTotal.innerHTML =
+                            '<span>TOTAL (' + workedDays + ' Worked Days)</span>' +
+                            '<span style="color:#0F6B52;">' + fmtHMS(totalSec) + ' (' + totalHrs.toFixed(2) + 'h)</span>';
+                        mobileCardsBox.appendChild(mTotal);
+                    }
+
+                    // Day Label Summary Strip (Clickable Filter!)
+                    const strip = card.querySelector('.eah-month-labels');
+                    if (strip) {
+                        const pct = n => totalDays > 0 ? ((n * 100) / totalDays).toFixed(1) + '%' : '0.0%';
+                        const defs = [
+                            { key: 'ALL', text: 'All (' + totalDays + ')', cls: '' },
+                            { key: 'FULL', text: 'Full Day (≥8h): ' + counts.FULL + ' (' + pct(counts.FULL) + ')', cls: 'eah-lbl--full' },
+                            { key: 'HALF', text: 'Half Day (4–7.99h): ' + counts.HALF + ' (' + pct(counts.HALF) + ')', cls: 'eah-lbl--half' },
+                            { key: 'SHORT', text: 'Short Day (<4h): ' + counts.SHORT + ' (' + pct(counts.SHORT) + ')', cls: 'eah-lbl--short' },
+                            { key: 'ABSENT', text: 'Absent: ' + counts.ABSENT + ' (' + pct(counts.ABSENT) + ')', cls: 'eah-lbl--absent' },
+                            { key: 'WEEKEND', text: 'Weekend: ' + counts.WEEKEND + ' (' + pct(counts.WEEKEND) + ')', cls: 'eah-lbl--weekend' },
+                            { key: 'HOLIDAY', text: 'Holiday: ' + counts.HOLIDAY + ' (' + pct(counts.HOLIDAY) + ')', cls: 'eah-lbl--holiday' }
+                        ];
+                        if (counts.LEAVE > 0) {
+                            defs.push({ key: 'LEAVE', text: 'Leave: ' + counts.LEAVE + ' (' + pct(counts.LEAVE) + ')', cls: 'eah-lbl--leave' });
+                        }
+                        if (counts.UPCOMING > 0) {
+                            defs.push({ key: 'UPCOMING', text: 'Upcoming: ' + counts.UPCOMING + ' (' + pct(counts.UPCOMING) + ')', cls: 'eah-lbl--weekend' });
+                        }
+                        defs.push({ key: 'PAID_LV', text: 'Paid Leave: ' + monthPaidLv, cls: 'eah-lbl--full' });
+                        defs.push({ key: 'UNPAID_LV', text: 'Unpaid Leave: ' + monthUnpaidLv, cls: 'eah-lbl--absent' });
+                        defs.push({ key: 'LATE', text: 'Late: ' + lateDays, cls: 'eah-lbl--half' });
+                        defs.push({ key: 'EARLY', text: 'Early: ' + earlyDays, cls: 'eah-lbl--holiday' });
+                        if (shiftTrackedDays > 0) {
+                            defs.push({ key: 'TRACK_SHIFT', text: '✓ Shift Tracked: ' + shiftTrackedDays, cls: 'eah-lbl--leave' });
+                        }
+                        if (noShiftDays > 0) {
+                            defs.push({ key: 'TRACK_NOSHIFT', text: '⚠ No Shift: ' + noShiftDays, cls: 'eah-lbl--half' });
+                        }
+                        if (incompleteShiftDays > 0) {
+                            defs.push({ key: 'TRACK_INCOMPLETE', text: 'Incomplete: ' + incompleteShiftDays, cls: 'eah-lbl--absent' });
+                        }
+                        defs.forEach(d => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'eah-label-chip ' + d.cls + (d.key === 'ALL' ? ' is-active' : '');
+                            btn.textContent = d.text;
+                            btn.addEventListener('click', function () {
+                                strip.querySelectorAll('.eah-label-chip').forEach(b => b.classList.remove('is-active'));
+                                btn.classList.add('is-active');
+                                const matchEl = el => {
+                                    const stUp = el.getAttribute('data-status-upper') || '';
+                                    if (d.key === 'ALL') return true;
+                                    if (d.key === 'LATE') return el.getAttribute('data-is-late') === '1';
+                                    if (d.key === 'EARLY') return el.getAttribute('data-is-early') === '1';
+                                    if (d.key === 'PAID_LV') return stUp.includes('PAID') && stUp.includes('LEAVE');
+                                    if (d.key === 'UNPAID_LV') return stUp.includes('UNPAID') && stUp.includes('LEAVE');
+                                    if (d.key === 'TRACK_SHIFT') return el.getAttribute('data-track-state') === 'SHIFT';
+                                    if (d.key === 'TRACK_NOSHIFT') return el.getAttribute('data-track-state') === 'NOSHIFT';
+                                    if (d.key === 'TRACK_INCOMPLETE') return el.getAttribute('data-track-state') === 'INCOMPLETE';
+                                    return el.getAttribute('data-label-key') === d.key;
+                                };
+                                rows.forEach(r => { r.style.display = matchEl(r) ? '' : 'none'; });
+                                if (mobileCardsBox) {
+                                    mobileCardsBox.querySelectorAll('.eah-day-card').forEach(mc => {
+                                        mc.style.display = matchEl(mc) ? '' : 'none';
+                                    });
+                                }
+                            });
+                            strip.appendChild(btn);
+                        });
+                    }
+
+                    // Daily Worked Hours Bar Chart (Crisp Responsive SVG)
+                    const chartBox = card.querySelector('.eah-chart-container');
+                    if (chartBox && chartData.length > 0) {
+                        const maxVal = Math.max(12, Math.ceil(Math.max(...chartData.map(d => d.hrs), 0) / 4) * 4);
+                        const W = 900, H = 170;
+                        const padL = 32, padR = 12, padT = 20, padB = 26;
+                        const plotW = W - padL - padR;
+                        const plotH = H - padT - padB;
+                        const step = plotW / chartData.length;
+                        const barW = Math.min(20, Math.max(8, step * 0.62));
+
+                        let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily worked hours bar chart">';
+
+                        // Horizontal gridlines (0, 4, 8, 12...)
+                        for (let yVal = 0; yVal <= maxVal; yVal += 4) {
+                            const y = padT + plotH - (yVal / maxVal) * plotH;
+                            const isTarget = yVal === 8;
+                            svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="' + (isTarget ? '#0F6B52' : '#E5E7EB') + '" stroke-width="' + (isTarget ? '1.2' : '1') + '"' + (isTarget ? ' stroke-dasharray="4 3"' : '') + ' />';
+                            svg += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="9.5" fill="' + (isTarget ? '#0F6B52' : '#6B7280') + '" font-weight="' + (isTarget ? '700' : '500') + '">' + yVal + 'h</text>';
+                        }
+
+                        // Bars + labels
+                        chartData.forEach((d, idx) => {
+                            const cx = padL + idx * step + step / 2;
+                            const x = cx - barW / 2;
+                            if (d.hrs > 0 && d.info.barColor) {
+                                const h = Math.max(2, (d.hrs / maxVal) * plotH);
+                                const y = padT + plotH - h;
+                                const isNoShift = d.trackState === 'NOSHIFT';
+                                const tip = d.date + ' • ' + (d.inStr || '-') + ' → ' + (d.outStr || '-') + ' • ' + d.hms + ' (' + d.info.text + (isNoShift ? ' — No Shift Started' : ' — Shift Tracked') + ')';
+                                svg += '<g><title>' + tip + '</title>';
+                                svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + d.info.barColor + '"' + (isNoShift ? ' fill-opacity="0.38" stroke="' + d.info.barColor + '" stroke-dasharray="3 2" stroke-width="1"' : '') + ' />';
+                                svg += '<text x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + (isNoShift ? '#6B7280' : '#111827') + '">' + d.hrs.toFixed(1) + '</text>';
+                                svg += '</g>';
+                            }
+                            svg += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="9" fill="#6B7280">' + d.day + '</text>';
+                        });
+
+                        svg += '</svg>';
+                        chartBox.innerHTML = svg;
+                    }
+                });
+            });
         </script>
     </div>
 </body>
