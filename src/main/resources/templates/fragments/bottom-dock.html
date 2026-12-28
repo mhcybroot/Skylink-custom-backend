@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<body th:fragment="dock(activeLink)">
+    <!-- Role-Aware Floating Bottom Pill Dock (Exact 1-to-1 parity with legacy sidebar.html) -->
+    <nav class="sl-bottom-dock" aria-label="Primary navigation"
+        th:attr="data-dock-user=${#authentication != null ? #authentication.name : 'anon'}">
+
+        <!-- ================================================================
+             1. HOME
+             ================================================================ -->
+        <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/dashboard" class="sl-dock-item"
+            th:classappend="${activeLink == 'dashboard'} ? 'sl-dock-item--active'">
+            <i class="fas fa-home"></i><span>Home</span>
+        </a>
+        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" href="/employee/dashboard" class="sl-dock-item"
+            th:classappend="${activeLink == 'dashboard'} ? 'sl-dock-item--active'">
+            <i class="fas fa-home"></i><span>Home</span>
+        </a>
+
+        <!-- ================================================================
+             2. CUSTOMIZABLE MIDDLE SLOTS (3 slots — replaced by user pins!)
+             Default: EXIF, RTV, Sheets (Employee) / Tools, HR, Sheets (Admin/HR)
+             ================================================================ -->
+        <div id="slCustomSlots" class="sl-dock-custom-slots">
+        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" href="/tools/photo-metadata"
+            class="sl-dock-item sl-dock-slot" data-slot-index="0"
+            th:classappend="${activeLink == 'photo-metadata-tool'} ? 'sl-dock-item--active'">
+            <i class="fas fa-camera-retro"></i><span>EXIF</span>
+        </a>
+        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" href="/rtv-sheet"
+            class="sl-dock-item sl-dock-slot" data-slot-index="1"
+            th:classappend="${activeLink == 'rtv-sheet'} ? 'sl-dock-item--active'">
+            <i class="fas fa-clipboard-list"></i><span>RTV</span>
+        </a>
+
+        <!-- ================================================================
+             3. ADMIN / HR TOOLS & HR DROPUPS
+             ================================================================ -->
+        <div sec:authorize="hasAnyRole('ADMIN', 'HR')" class="dropup sl-dock-slot" data-slot-index="0">
+            <button type="button" class="sl-dock-item" data-bs-toggle="dropdown" aria-expanded="false"
+                th:classappend="${#lists.contains({'photo-metadata-tool', 'rtv-sheet', 'crew-map'}, activeLink)} ? 'sl-dock-item--active'">
+                <i class="fas fa-toolbox"></i><span>Tools</span>
+            </button>
+            <div class="dropdown-menu sl-dock-menu dropdown-menu-center">
+                <div class="sl-dock-group">
+                    <div class="sl-dock-group-label">Tools &amp; Field</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/tools/photo-metadata" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'photo-metadata-tool'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-camera-retro"></i><span>Photo EXIF</span>
+                        </a>
+                        <a href="/rtv-sheet" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'rtv-sheet'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-clipboard-list"></i><span>RTV Sheet</span>
+                        </a>
+                        <a href="/crew-map" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'crew-map'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-map-marked-alt"></i><span>Crew Map</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div sec:authorize="hasAnyRole('ADMIN', 'HR')" class="dropup sl-dock-slot" data-slot-index="1">
+            <button type="button" class="sl-dock-item" data-bs-toggle="dropdown" aria-expanded="false"
+                th:classappend="${#lists.contains({'attendance', 'employees', 'departments', 'leave-manage', 'shifts', 'reports', 'reports-weekly', 'reports-monthly', 'leave-calendar', 'history-daily', 'history-weekly', 'history-monthly'}, activeLink)} ? 'sl-dock-item--active'">
+                <i class="fas fa-users"></i><span>HR</span>
+            </button>
+            <div class="dropdown-menu sl-dock-menu sl-dock-menu--wide dropdown-menu-end">
+                <div class="sl-dock-group">
+                    <div class="sl-dock-group-label">HR &amp; Staffing</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/attendance" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'attendance'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-clipboard-check"></i><span>Attendance</span>
+                        </a>
+                        <a href="/employees" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'employees'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-user-friends"></i><span>Employees</span>
+                        </a>
+                        <a href="/departments" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'departments'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-building"></i><span>Departments</span>
+                        </a>
+                        <a href="/leave/manage" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'leave-manage'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-calendar-check"></i><span>Leaves</span>
+                        </a>
+                        <a href="/admin/shifts" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'shifts'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-business-time"></i><span>Shifts</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sl-dock-group">
+                    <div class="sl-dock-group-label">Reports</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/reports" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'reports'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-chart-bar"></i><span>Daily</span>
+                        </a>
+                        <a href="/reports/weekly" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'reports-weekly'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-calendar-week"></i><span>Weekly</span>
+                        </a>
+                        <a href="/reports/monthly" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'reports-monthly'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-calendar-alt"></i><span>Monthly</span>
+                        </a>
+                        <a href="/leave/calendar" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'leave-calendar'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-calendar"></i><span>Leave Cal</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div sec:authorize="hasRole('ADMIN')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Attendance History</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/admin/history/daily" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'history-daily'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-clock"></i><span>Daily</span>
+                        </a>
+                        <a href="/admin/history/weekly" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'history-weekly'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-history"></i><span>Weekly</span>
+                        </a>
+                        <a href="/admin/history/monthly" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'history-monthly'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-archive"></i><span>Monthly</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================
+             4. SHEETS (Processing Sheets + Admin/HR Finance)
+             ================================================================ -->
+        <div th:if="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'', ''EMPLOYEE'')') or (loggedEmployee != null)}" class="dropup sl-dock-slot" data-slot-index="2">
+            <button type="button" class="sl-dock-item" data-bs-toggle="dropdown" aria-expanded="false"
+                th:classappend="${#lists.contains({'admin-analyst-dashboard', 'admin-analyst', 'admin-analyst-controller', 'importer-sheet', 'importer-admin-dashboard', 'payroll', 'payment-requests', 'admin-payment-dashboard'}, activeLink)} ? 'sl-dock-item--active'">
+                <i class="fas fa-file-invoice"></i><span>Sheets</span>
+            </button>
+            <div class="dropdown-menu sl-dock-menu dropdown-menu-end"
+                th:classappend="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'')')} ? 'sl-dock-menu--wide' : ''">
+                <div class="sl-dock-group">
+                    <div class="sl-dock-group-label">Processing Sheets</div>
+                    <div class="sl-dock-tile-grid">
+                        <a sec:authorize="hasRole('ADMIN')" href="/processing-sheet/dashboard" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'admin-analyst-dashboard'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+                        </a>
+                        <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/processing-sheet/importer/admin-dashboard" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'importer-admin-dashboard'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-chart-pie"></i><span>Imp Admin</span>
+                        </a>
+                        <a th:if="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'')') or (loggedEmployee != null and loggedEmployee.isAnalyst)}"
+                            href="/processing-sheet/analyst" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'admin-analyst'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-chart-line"></i><span>Analyst</span>
+                        </a>
+                        <a th:if="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'')') or (loggedEmployee != null and loggedEmployee.isAnalystController)}"
+                            href="/processing-sheet/analyst-controller" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'admin-analyst-controller'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-sliders-h"></i><span>Controller</span>
+                        </a>
+                        <a sec:authorize="hasAnyRole('ADMIN', 'HR', 'EMPLOYEE')" href="/processing-sheet/importer" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'importer-sheet'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-file-import"></i><span>Importer</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div sec:authorize="hasAnyRole('ADMIN', 'HR')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Finance</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/payroll" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'payroll'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-wallet"></i><span>Payroll</span>
+                        </a>
+                        <a href="/payment-requests" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'payment-requests'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-money-check-alt"></i><span>Payments</span>
+                        </a>
+                        <a sec:authorize="hasRole('ADMIN')" href="/admin/payment-dashboard" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'admin-payment-dashboard'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-coins"></i><span>Pay Dash</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        </div> <!-- end #slCustomSlots -->
+
+        <!-- ================================================================
+             5. MORE (Way 3 Icon Tile Grid — Role-Aware Exact Parity)
+             ================================================================ -->
+        <div class="dropup">
+            <button type="button" class="sl-dock-item" data-bs-toggle="dropdown" aria-expanded="false"
+                th:classappend="${#lists.contains({'history', 'leave', 'payroll', 'payment-requests', 'master-data-contractors', 'master-data-companies', 'master-data-clients', 'master-data-methods', 'employee-work-orders', 'employee-import-history', 'change-password', 'supervisor-dashboard', 'team-payments', 'resource-folders', 'phone-notification-vault', 'employee-images-vault', 'employee-call-logs-vault', 'work-orders', 'import-history', 'browse-history', 'devices', 'settings', 'users'}, activeLink)} ? 'sl-dock-item--active'">
+                <i class="fas fa-ellipsis-h"></i><span>More</span>
+            </button>
+            <div class="dropdown-menu sl-dock-menu sl-dock-menu--more dropdown-menu-end"
+                th:classappend="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'')')} ? 'sl-dock-menu--wide' : ''">
+
+                <!-- Dynamic container: groups from replaced dock dropdowns (Tools/HR/Sheets) auto-appear here -->
+                <div id="slReplacedGroups"></div>
+
+                <!-- EMPLOYEE: Tools (so EXIF/RTV/Importer remain reachable if middle slots are replaced) -->
+                <div sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Tools</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/tools/photo-metadata" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'photo-metadata-tool'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-camera-retro"></i><span>EXIF</span>
+                        </a>
+                        <a href="/rtv-sheet" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'rtv-sheet'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-clipboard-list"></i><span>RTV</span>
+                        </a>
+                        <a href="/processing-sheet/importer" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'importer-sheet'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-file-import"></i><span>Importer</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- EMPLOYEE: My Space & Work/Account -->
+                <div sec:authorize="hasRole('EMPLOYEE')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">My Space</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/employee/attendance/history" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'history'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-history"></i><span>History</span>
+                        </a>
+                        <a href="/leave/employee" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'leave'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-calendar-minus"></i><span>Leave</span>
+                        </a>
+                        <a href="/employee/payroll" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'payroll'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-file-invoice-dollar"></i><span>Payslips</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div sec:authorize="hasRole('EMPLOYEE')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Work &amp; Account</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/payment-requests" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'payment-requests'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-money-check-alt"></i><span>Payments</span>
+                        </a>
+                        <a href="/master-data/contractors" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'master-data-contractors'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-hard-hat"></i><span>Contractors</span>
+                        </a>
+                        <a th:if="${loggedEmployee != null and loggedEmployee.canAccessWorkOrders}"
+                            href="/employee/work-orders" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'employee-work-orders'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-tasks"></i><span>Orders</span>
+                        </a>
+                        <a th:if="${loggedEmployee != null and loggedEmployee.canAccessWorkOrders}"
+                            href="/employee/imports" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'employee-import-history'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-cloud-upload-alt"></i><span>Imports</span>
+                        </a>
+                        <a href="/employee/change-password" class="sl-dock-tile"
+                            th:classappend="${(loggedEmployee != null and loggedEmployee.canAccessWorkOrders ? 'sl-dock-tile--wide ' : '') + (activeLink == 'change-password' ? 'sl-dock-tile--active' : '')}">
+                            <i class="fas fa-key"></i><span>Password</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- SUPERVISOR (Any role with isSupervisor == true) -->
+                <div th:if="${isSupervisor}" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Smart Manager</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/supervisor/dashboard" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'supervisor-dashboard'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-user-tie"></i><span>Team Dash</span>
+                        </a>
+                        <a href="/payment-requests?view=team" class="sl-dock-tile sl-dock-tile--wide"
+                            th:classappend="${activeLink == 'team-payments'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-users-cog"></i><span>Team Payments</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ADMIN ONLY: Business Entities -->
+                <div sec:authorize="hasRole('ADMIN')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Entities</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/master-data/contractors" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'master-data-contractors'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-hard-hat"></i><span>Contractors</span>
+                        </a>
+                        <a href="/master-data/companies" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'master-data-companies'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-building"></i><span>Companies</span>
+                        </a>
+                        <a href="/master-data/clients" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'master-data-clients'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-handshake"></i><span>Clients</span>
+                        </a>
+                        <a href="/master-data/payment-methods" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'master-data-methods'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-credit-card"></i><span>Pay Types</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ADMIN ONLY: Data Vaults & Management -->
+                <div sec:authorize="hasRole('ADMIN')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Data Management &amp; Vaults</div>
+                    <div class="sl-dock-tile-grid">
+                        <a href="/admin/resource-folders" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'resource-folders'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-folder"></i><span>Resources</span>
+                        </a>
+                        <a href="/admin/phone-notification-vault" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'phone-notification-vault'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-bell"></i><span>Notif Vault</span>
+                        </a>
+                        <a href="/admin/employee-images-vault" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'employee-images-vault'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-images"></i><span>Images</span>
+                        </a>
+                        <a href="/admin/employee-call-logs-vault" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'employee-call-logs-vault'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-phone-alt"></i><span>Call Logs</span>
+                        </a>
+                        <a href="/admin/work-orders" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'work-orders'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-tasks"></i><span>Work Orders</span>
+                        </a>
+                        <a href="/admin/imports" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'import-history'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-cloud-upload-alt"></i><span>Imports</span>
+                        </a>
+                        <a href="/admin/browse-history" class="sl-dock-tile sl-dock-tile--full"
+                            th:classappend="${activeLink == 'browse-history'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-globe"></i><span>Employee Browse History</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ADMIN & HR: Configuration -->
+                <div sec:authorize="hasAnyRole('ADMIN', 'HR')" class="sl-dock-group">
+                    <div class="sl-dock-group-label">Configuration</div>
+                    <div class="sl-dock-tile-grid">
+                        <a sec:authorize="hasRole('ADMIN')" href="/devices" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'devices'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-microchip"></i><span>Devices</span>
+                        </a>
+                        <a href="/settings" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'settings'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-cog"></i><span>Settings</span>
+                        </a>
+                        <a sec:authorize="hasRole('ADMIN')" href="/users" class="sl-dock-tile"
+                            th:classappend="${activeLink == 'users'} ? 'sl-dock-tile--active'">
+                            <i class="fas fa-user-shield"></i><span>Users</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+</body>
+
+</html>

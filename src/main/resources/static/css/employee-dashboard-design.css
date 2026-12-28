@@ -1046,3 +1046,5 @@ body:has(.emp-dash-root) #page-content-wrapper > .container-fluid {
         font-size: 1.375rem;
     }
 }
+
+/* Global Zero-Sidebar Shell, Topbar & Floating Bottom Pill Dock moved to /css/skylink-shell.css */
