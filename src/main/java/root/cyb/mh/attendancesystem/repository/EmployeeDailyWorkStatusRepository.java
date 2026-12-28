@@ -17,4 +17,6 @@ public interface EmployeeDailyWorkStatusRepository extends JpaRepository<Employe
     List<EmployeeDailyWorkStatus> findByDate(LocalDate date);
 
     List<EmployeeDailyWorkStatus> findByDateBetween(LocalDate startDate, LocalDate endDate);
+
+    List<EmployeeDailyWorkStatus> findByEmployeeIdAndDateBetween(String employeeId, LocalDate startDate, LocalDate endDate);
 }
