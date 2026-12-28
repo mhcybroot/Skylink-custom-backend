@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>My Profile</title>
+</head>
+
+<body>
+    <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'profile')}">
+        <section>
+            <div class="ep-root">
+                <!-- Page-scoped DESIGN.md stylesheet inside <section> (layout.html discards child <head>) -->
+                <link href="/css/employee-profile-design.css" rel="stylesheet">
+
+                <!-- ================================================================
+                     ZONE 1: Unified Header
+                     ================================================================ -->
+                <div class="card ep-header-card mb-3">
+                    <div class="card-body py-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                        <div>
+                            <h1 class="mb-0 fw-bold" style="font-size: 1.2rem; color: #111827;">My Profile</h1>
+                            <div class="small ep-tabular mt-1" style="color: #4B5563;">
+                                <span th:text="${employee.id}">ID</span>
+                                <span class="mx-1" style="color: #D1D5DB;">&middot;</span>
+                                <span th:text="${employee.department != null ? employee.department.name : 'Unassigned'}">Department</span>
+                                <span th:if="${employee.designation != null and !#strings.isEmpty(employee.designation)}">
+                                    <span class="mx-1" style="color: #D1D5DB;">&middot;</span>
+                                    <span th:text="${employee.designation}">Designation</span>
+                                </span>
+                            </div>
+                        </div>
+                        <a href="/employee/dashboard" class="btn ep-btn-outline d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0">
+                            <i class="fas fa-arrow-left"></i><span>Back to Dashboard</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Flash Alerts -->
+                <div th:if="${success}" class="ep-alert ep-alert--success mb-3">
+                    <i class="fas fa-check-circle"></i><span th:text="${success}">Saved</span>
+                </div>
+                <div th:if="${error}" class="ep-alert ep-alert--danger mb-3">
+                    <i class="fas fa-exclamation-circle"></i><span th:text="${error}">Error</span>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 2: 2-Column Workspace
+                     Left: Identity Overview  |  Right: Personal Details & Security
+                     ================================================================ -->
+                <div class="row g-3 align-items-stretch">
+                    <!-- Left Column: Identity Card (matches right column height) -->
+                    <div class="col-lg-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center d-flex flex-column">
+                                <!-- Avatar Upload Form (reuses /employee/profile/upload) -->
+                                <form action="/employee/profile/upload" method="post" enctype="multipart/form-data" id="avatarUploadForm">
+                                    <input type="hidden" name="redirectTo" value="/employee/profile">
+                                    <div class="ep-avatar-wrap">
+                                        <img th:if="${employee.avatarPath != null and !#strings.isEmpty(employee.avatarPath)}"
+                                            th:src="${employee.avatarPath}" alt="Profile Photo" class="ep-avatar-img" id="avatarPreviewImg">
+                                        <div th:unless="${employee.avatarPath != null and !#strings.isEmpty(employee.avatarPath)}"
+                                            class="ep-avatar-fallback" id="avatarPreviewFallback"
+                                            th:text="${employee.name != null and !#strings.isEmpty(employee.name) ? #strings.substring(employee.name, 0, 1) : 'U'}">U</div>
+                                        <label for="avatarFileInput" class="ep-avatar-edit-btn" title="Change Profile Photo">
+                                            <i class="fas fa-camera"></i>
+                                        </label>
+                                        <input type="file" id="avatarFileInput" name="file" accept="image/*" class="d-none">
+                                    </div>
+                                    <div id="avatarUploadActions" class="d-none mb-2">
+                                        <button type="submit" class="btn ep-btn-primary btn-sm px-3">
+                                            <i class="fas fa-upload me-1"></i>Save Photo
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <h5 class="fw-bold mb-1" style="color: #111827;" th:text="${employee.name}">Employee Name</h5>
+                                <div class="small mb-2" style="color: #6B7280;"
+                                    th:text="${employee.designation != null and !#strings.isEmpty(employee.designation) ? employee.designation : (employee.role != null and !#strings.isEmpty(employee.role) ? employee.role : 'Employee')}">
+                                    Designation
+                                </div>
+
+                                <div class="d-flex justify-content-center flex-wrap gap-1 mb-2">
+                                    <span class="ep-pill ep-pill--primary ep-tabular">
+                                        <i class="fas fa-id-badge"></i><span th:text="${employee.id}">ID</span>
+                                    </span>
+                                    <a href="/leave/employee" class="ep-pill text-decoration-none ep-tabular" th:if="${leaveQuota != null}">
+                                        <i class="fas fa-umbrella-beach"></i>
+                                        <span th:text="${leaveQuota.sickRemaining + leaveQuota.casualRemaining}">0</span> Leaves Left
+                                    </a>
+                                </div>
+
+                                <!-- Read-Only HR Info -->
+                                <div class="ep-info-list text-start">
+                                    <div class="ep-info-row">
+                                        <span class="ep-info-label">Department</span>
+                                        <span class="ep-info-value" th:text="${employee.department != null ? employee.department.name : 'Unassigned'}">Dept</span>
+                                    </div>
+                                    <div class="ep-info-row">
+                                        <span class="ep-info-label">Joined</span>
+                                        <span class="ep-info-value ep-tabular"
+                                            th:text="${employee.joiningDate != null ? employee.joiningDate : '—'}">—</span>
+                                    </div>
+                                    <div class="ep-info-row">
+                                        <span class="ep-info-label">Reports To</span>
+                                        <span class="ep-info-value"
+                                            th:text="${employee.reportsTo != null ? employee.reportsTo.name : '—'}">—</span>
+                                    </div>
+                                    <div class="ep-info-row" th:if="${employee.cardId != null and !#strings.isEmpty(employee.cardId)}">
+                                        <span class="ep-info-label">Card ID</span>
+                                        <span class="ep-info-value ep-tabular" th:text="${employee.cardId}">—</span>
+                                    </div>
+                                    <div class="ep-info-row" th:if="${leaveQuota != null}">
+                                        <span class="ep-info-label">Leave Balance</span>
+                                        <span class="ep-info-value ep-tabular" style="color: #0F6B52;">
+                                            <span th:text="${leaveQuota.sickRemaining + leaveQuota.casualRemaining}">0</span> / <span th:text="${leaveQuota.annualQuota}">12</span> Days
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Links (anchors bottom so zero empty gap) -->
+                                <div class="ep-quick-links mt-auto pt-3 text-start">
+                                    <div class="ep-eyebrow mb-2">Quick Links</div>
+                                    <a href="/employee/attendance/history" class="ep-quick-link">
+                                        <span><i class="fas fa-history me-2"></i>Attendance History</span>
+                                        <i class="fas fa-chevron-right small opacity-50"></i>
+                                    </a>
+                                    <a href="/leave/employee" class="ep-quick-link">
+                                        <span><i class="fas fa-calendar-minus me-2"></i>My Leave Requests</span>
+                                        <i class="fas fa-chevron-right small opacity-50"></i>
+                                    </a>
+                                    <a href="/employee/payroll" class="ep-quick-link">
+                                        <span><i class="fas fa-file-invoice-dollar me-2"></i>My Payslips</span>
+                                        <i class="fas fa-chevron-right small opacity-50"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Stacked Forms -->
+                    <div class="col-lg-8 d-flex flex-column gap-3">
+                        <!-- Card 1: Personal Details (Email & DOB editable; Name & Bank read-only) -->
+                        <div class="card">
+                            <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                                <h6 class="mb-0 fw-bold" style="color: #111827;">
+                                    <i class="fas fa-user-edit me-2" style="color: #0F6B52;"></i>Personal Details
+                                </h6>
+                                <span class="small" style="color: #6B7280;">HR-managed fields are locked</span>
+                            </div>
+                            <div class="card-body">
+                                <form action="/employee/profile/update" method="post">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profName">Full Name <span class="fw-normal" style="color: #6B7280;">(Read-only)</span></label>
+                                            <input type="text" id="profName" class="form-control" th:value="${employee.name}" readonly>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profEmail">Email Address</label>
+                                            <input type="email" id="profEmail" name="email" class="form-control"
+                                                th:value="${employee.email}" placeholder="you@company.com">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profDob">Date of Birth</label>
+                                            <input type="date" id="profDob" name="dateOfBirth" class="form-control ep-tabular"
+                                                th:value="${employee.dateOfBirth}">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profDept">Department <span class="fw-normal" style="color: #6B7280;">(Read-only)</span></label>
+                                            <input type="text" id="profDept" class="form-control"
+                                                th:value="${employee.department != null ? employee.department.name : 'Unassigned'}" readonly>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profBankName">Bank Name <span class="fw-normal" style="color: #6B7280;">(Read-only)</span></label>
+                                            <input type="text" id="profBankName" class="form-control"
+                                                th:value="${employee.bankName != null and !#strings.isEmpty(employee.bankName) ? employee.bankName : '—'}" readonly>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="profAccountNo">Account Number <span class="fw-normal" style="color: #6B7280;">(Read-only)</span></label>
+                                            <input type="text" id="profAccountNo" class="form-control ep-tabular"
+                                                th:value="${employee.accountNumber != null and !#strings.isEmpty(employee.accountNumber) ? employee.accountNumber : '—'}" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end mt-3">
+                                        <button type="submit" class="btn ep-btn-primary">
+                                            <i class="fas fa-save me-2"></i>Save Changes
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Security & Password -->
+                        <div class="card" id="security">
+                            <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                                <h6 class="mb-0 fw-bold" style="color: #111827;">
+                                    <i class="fas fa-shield-alt me-2" style="color: #0F6B52;"></i>Security &amp; Password
+                                </h6>
+                                <span class="small" style="color: #6B7280;">6+ chars, A-Z, a-z, 0-9 &amp; symbol</span>
+                            </div>
+                            <div class="card-body">
+                                <form action="/employee/change-password" method="post" id="profilePasswordForm">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label" for="oldPassword">Current Password</label>
+                                            <div class="ep-pw-group">
+                                                <input type="password" id="oldPassword" name="oldPassword" class="form-control"
+                                                    required placeholder="Enter current password" autocomplete="current-password">
+                                                <button type="button" class="ep-pw-toggle" data-target="oldPassword" aria-label="Toggle password visibility">
+                                                    <i class="far fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="newPassword">New Password</label>
+                                            <div class="ep-pw-group">
+                                                <input type="password" id="newPassword" name="newPassword" class="form-control"
+                                                    required minlength="6" placeholder="Enter strong password" autocomplete="new-password">
+                                                <button type="button" class="ep-pw-toggle" data-target="newPassword" aria-label="Toggle password visibility">
+                                                    <i class="far fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="confirmPassword">Confirm New Password</label>
+                                            <div class="ep-pw-group">
+                                                <input type="password" id="confirmPassword" name="confirmPassword" class="form-control"
+                                                    required minlength="6" placeholder="Confirm new password" autocomplete="new-password">
+                                                <button type="button" class="ep-pw-toggle" data-target="confirmPassword" aria-label="Toggle password visibility">
+                                                    <i class="far fa-eye"></i>
+                                                </button>
+                                            </div>
+                                            <div id="pwMatchHint" class="small mt-1 d-none"></div>
+                                        </div>
+                                        <!-- Live Strength Progress Bar & Checklist -->
+                                        <div class="col-12">
+                                            <div class="ep-pw-meter">
+                                                <div class="d-flex align-items-center justify-content-between small">
+                                                    <span class="fw-semibold" style="color: #374151;">Password Strength</span>
+                                                    <span id="pwStrengthLabel" class="fw-bold ep-tabular" style="color: #6B7280;">0 / 5</span>
+                                                </div>
+                                                <div class="ep-pw-bar-track">
+                                                    <div class="ep-pw-bar-fill" id="pwStrengthFill"></div>
+                                                </div>
+                                                <div class="ep-pw-rules">
+                                                    <span class="ep-pw-rule" id="ruleLen"><i class="far fa-circle"></i>6+ chars</span>
+                                                    <span class="ep-pw-rule" id="ruleUpper"><i class="far fa-circle"></i>Uppercase (A-Z)</span>
+                                                    <span class="ep-pw-rule" id="ruleLower"><i class="far fa-circle"></i>Lowercase (a-z)</span>
+                                                    <span class="ep-pw-rule" id="ruleNum"><i class="far fa-circle"></i>Number (0-9)</span>
+                                                    <span class="ep-pw-rule" id="ruleSym"><i class="far fa-circle"></i>Symbol (!@#$)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end mt-3">
+                                        <button type="submit" id="updatePwBtn" class="btn ep-btn-primary">
+                                            <i class="fas fa-key me-2"></i>Update Password
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                // Avatar instant preview + show Save Photo button
+                const fileInput = document.getElementById('avatarFileInput');
+                const actions = document.getElementById('avatarUploadActions');
+                if (fileInput) {
+                    fileInput.addEventListener('change', function () {
+                        const file = fileInput.files && fileInput.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = function (e) {
+                            let img = document.getElementById('avatarPreviewImg');
+                            const fallback = document.getElementById('avatarPreviewFallback');
+                            if (!img && fallback) {
+                                img = document.createElement('img');
+                                img.id = 'avatarPreviewImg';
+                                img.className = 'ep-avatar-img';
+                                img.alt = 'Profile Photo';
+                                fallback.replaceWith(img);
+                            }
+                            if (img) img.src = e.target.result;
+                            if (actions) actions.classList.remove('d-none');
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                // Password show/hide toggles
+                document.querySelectorAll('.ep-pw-toggle').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const input = document.getElementById(btn.getAttribute('data-target'));
+                        const icon = btn.querySelector('i');
+                        if (!input) return;
+                        const isPw = input.type === 'password';
+                        input.type = isPw ? 'text' : 'password';
+                        if (icon) {
+                            icon.classList.toggle('fa-eye', !isPw);
+                            icon.classList.toggle('fa-eye-slash', isPw);
+                        }
+                    });
+                });
+
+                // Live password strength progress + checklist + match hint
+                const newPw = document.getElementById('newPassword');
+                const confirmPw = document.getElementById('confirmPassword');
+                const hint = document.getElementById('pwMatchHint');
+                const fill = document.getElementById('pwStrengthFill');
+                const label = document.getElementById('pwStrengthLabel');
+                const submitBtn = document.getElementById('updatePwBtn');
+                const rules = [
+                    { id: 'ruleLen', test: v => v.length >= 6 },
+                    { id: 'ruleUpper', test: v => /[A-Z]/.test(v) },
+                    { id: 'ruleLower', test: v => /[a-z]/.test(v) },
+                    { id: 'ruleNum', test: v => /\d/.test(v) },
+                    { id: 'ruleSym', test: v => /[^A-Za-z0-9]/.test(v) }
+                ];
+
+                function updatePasswordState() {
+                    if (!newPw) return;
+                    const val = newPw.value || '';
+                    let passed = 0;
+                    rules.forEach(r => {
+                        const ok = r.test(val);
+                        if (ok) passed++;
+                        const el = document.getElementById(r.id);
+                        if (el) {
+                            el.classList.toggle('is-met', ok);
+                            const icon = el.querySelector('i');
+                            if (icon) {
+                                icon.className = ok ? 'fas fa-check-circle' : 'far fa-circle';
+                            }
+                        }
+                    });
+
+                    const pct = (passed / rules.length) * 100;
+                    if (fill) {
+                        fill.style.width = pct + '%';
+                        if (passed <= 2) fill.style.background = '#C81E1E';
+                        else if (passed <= 4) fill.style.background = '#B45309';
+                        else fill.style.background = '#0F6B52';
+                    }
+                    if (label) {
+                        if (!val) {
+                            label.textContent = '0 / 5';
+                            label.style.color = '#6B7280';
+                        } else if (passed <= 2) {
+                            label.textContent = 'Weak (' + passed + '/5)';
+                            label.style.color = '#C81E1E';
+                        } else if (passed <= 4) {
+                            label.textContent = 'Almost (' + passed + '/5)';
+                            label.style.color = '#B45309';
+                        } else {
+                            label.textContent = 'Strong (5/5)';
+                            label.style.color = '#0F6B52';
+                        }
+                    }
+
+                    let matched = false;
+                    if (confirmPw && hint) {
+                        if (!confirmPw.value) {
+                            hint.classList.add('d-none');
+                        } else {
+                            hint.classList.remove('d-none');
+                            matched = val === confirmPw.value;
+                            if (matched) {
+                                hint.style.color = '#15803D';
+                                hint.innerHTML = '<i class="fas fa-check-circle me-1"></i>Passwords match';
+                            } else {
+                                hint.style.color = '#C81E1E';
+                                hint.innerHTML = '<i class="fas fa-times-circle me-1"></i>Passwords do not match';
+                            }
+                        }
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = !(passed === rules.length && (!confirmPw || !confirmPw.value ? false : matched));
+                    }
+                }
+                if (newPw) newPw.addEventListener('input', updatePasswordState);
+                if (confirmPw) confirmPw.addEventListener('input', updatePasswordState);
+                updatePasswordState();
+            });
+        </script>
+    </div>
+</body>
+
+</html>

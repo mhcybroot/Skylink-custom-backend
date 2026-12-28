@@ -1,0 +1,400 @@
+/* ==========================================================================
+   Employee Profile — DESIGN.md (Latex Business Book Standard)
+   Strictly scoped under `.ep-root` for /employee/profile ONLY.
+   ========================================================================== */
+
+.ep-root {
+    --ep-primary: #0F6B52;
+    --ep-primary-hover: #0B5541;
+    --ep-primary-soft: #ECFDF5;
+    --ep-primary-border: #A7F3D0;
+
+    --ep-canvas: #F6F7F9;
+    --ep-surface: #FFFFFF;
+    --ep-surface-alt: #F9FAFB;
+    --ep-border: #E5E7EB;
+    --ep-border-strong: #D1D5DB;
+
+    --ep-text: #111827;
+    --ep-text-secondary: #4B5563;
+    --ep-text-muted: #6B7280;
+
+    --ep-success: #15803D;
+    --ep-success-bg: #F0FDF4;
+    --ep-success-border: #BBF7D0;
+
+    --ep-danger: #C81E1E;
+    --ep-danger-bg: #FEF2F2;
+    --ep-danger-border: #FECACA;
+
+    --ep-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--ep-font);
+    color: var(--ep-text);
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.ep-root *,
+.ep-root *::before,
+.ep-root *::after {
+    box-sizing: border-box;
+}
+
+.ep-root .ep-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* Flat Card Reset */
+.ep-root .card {
+    background: var(--ep-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--ep-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+    overflow: hidden;
+}
+
+.ep-root .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.ep-root .card-header {
+    background: var(--ep-surface) !important;
+    border-bottom: 1px solid var(--ep-border) !important;
+    padding: 0.85rem 1.15rem !important;
+}
+
+.ep-root .card-body {
+    padding: 1.15rem !important;
+}
+
+.ep-root .ep-header-card {
+    border-left: 4px solid var(--ep-primary) !important;
+}
+
+/* Avatar */
+.ep-root .ep-avatar-wrap {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 0.85rem;
+}
+
+.ep-root .ep-avatar-img,
+.ep-root .ep-avatar-fallback {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 2px solid var(--ep-border);
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ep-primary-soft);
+    color: var(--ep-primary);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.ep-root .ep-avatar-edit-btn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ep-primary);
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.78rem;
+}
+
+.ep-root .ep-avatar-edit-btn:hover {
+    background: var(--ep-primary-hover);
+}
+
+/* Read-only Key/Value List */
+.ep-root .ep-info-list {
+    border-top: 1px solid var(--ep-border);
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+}
+
+.ep-root .ep-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.52rem 0;
+    border-bottom: 1px solid var(--ep-border);
+    font-size: 0.83rem;
+}
+
+.ep-root .ep-info-row:last-child {
+    border-bottom: 0;
+}
+
+.ep-root .ep-info-label {
+    color: var(--ep-text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.ep-root .ep-info-value {
+    color: var(--ep-text);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+/* Buttons */
+.ep-root .btn {
+    font-family: var(--ep-font) !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+.ep-root .btn:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.ep-root .ep-btn-outline {
+    background: var(--ep-surface) !important;
+    border: 1px solid var(--ep-border) !important;
+    color: var(--ep-text) !important;
+    padding: 0.46rem 0.9rem;
+    font-size: 0.84rem;
+}
+
+.ep-root .ep-btn-outline:hover {
+    background: var(--ep-canvas) !important;
+    border-color: var(--ep-border-strong) !important;
+}
+
+.ep-root .ep-btn-primary {
+    background: var(--ep-primary) !important;
+    border: 1px solid var(--ep-primary) !important;
+    color: #FFFFFF !important;
+    padding: 0.54rem 1.15rem;
+    font-size: 0.88rem;
+}
+
+.ep-root .ep-btn-primary:hover {
+    background: var(--ep-primary-hover) !important;
+    border-color: var(--ep-primary-hover) !important;
+}
+
+/* Form Controls */
+.ep-root .form-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ep-text);
+    margin-bottom: 0.35rem;
+}
+
+.ep-root .form-control {
+    font-family: var(--ep-font) !important;
+    background: var(--ep-surface) !important;
+    border: 1px solid var(--ep-border) !important;
+    border-radius: 10px !important;
+    color: var(--ep-text) !important;
+    font-size: 0.88rem !important;
+    padding: 0.56rem 0.8rem !important;
+    box-shadow: none !important;
+}
+
+.ep-root .form-control:focus {
+    border-color: var(--ep-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+.ep-root .form-control[readonly],
+.ep-root .form-control:disabled {
+    background: var(--ep-surface-alt) !important;
+    color: var(--ep-text-secondary) !important;
+}
+
+/* Password Eye Toggle */
+.ep-root .ep-pw-group {
+    position: relative;
+}
+
+.ep-root .ep-pw-group .form-control {
+    padding-right: 2.6rem !important;
+}
+
+.ep-root .ep-pw-toggle {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--ep-text-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ep-root .ep-pw-toggle:hover {
+    color: var(--ep-text);
+    background: var(--ep-canvas);
+}
+
+/* Badges & Alerts */
+.ep-root .ep-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.22rem 0.62rem;
+    border-radius: 9999px;
+    border: 1px solid var(--ep-border);
+    background: var(--ep-canvas);
+    color: var(--ep-text-secondary);
+}
+
+.ep-root .ep-pill--primary {
+    background: var(--ep-primary-soft);
+    border-color: var(--ep-primary-border);
+    color: var(--ep-primary);
+}
+
+.ep-root .ep-alert {
+    border-radius: 10px;
+    padding: 0.72rem 0.95rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ep-root .ep-alert--success {
+    background: var(--ep-success-bg);
+    border: 1px solid var(--ep-success-border);
+    color: var(--ep-success);
+}
+
+.ep-root .ep-alert--danger {
+    background: var(--ep-danger-bg);
+    border: 1px solid var(--ep-danger-border);
+    color: var(--ep-danger);
+}
+
+/* Password Strength Progress Meter */
+.ep-root .ep-pw-meter {
+    background: var(--ep-surface-alt);
+    border: 1px solid var(--ep-border);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+}
+
+.ep-root .ep-pw-bar-track {
+    height: 7px;
+    background: var(--ep-border);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin: 0.4rem 0 0.55rem;
+}
+
+.ep-root .ep-pw-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 9999px;
+    background: var(--ep-danger);
+    transition: width 180ms ease, background-color 180ms ease;
+}
+
+.ep-root .ep-pw-rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ep-root .ep-pw-rule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 9999px;
+    background: var(--ep-surface);
+    border: 1px solid var(--ep-border);
+    color: var(--ep-text-muted);
+    transition: all 150ms ease;
+}
+
+.ep-root .ep-pw-rule.is-met {
+    background: var(--ep-success-bg);
+    border-color: var(--ep-success-border);
+    color: var(--ep-success);
+}
+
+.ep-root .ep-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Quick Links inside Identity Card */
+.ep-root .ep-eyebrow {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ep-text-muted);
+}
+
+.ep-root .ep-quick-links {
+    border-top: 1px solid var(--ep-border);
+    margin-top: 1rem;
+}
+
+.ep-root .ep-quick-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.52rem 0.65rem;
+    margin-bottom: 0.35rem;
+    border: 1px solid var(--ep-border);
+    border-radius: 9px;
+    background: var(--ep-surface-alt);
+    color: var(--ep-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ep-root .ep-quick-link:last-child {
+    margin-bottom: 0;
+}
+
+.ep-root .ep-quick-link:hover {
+    background: var(--ep-primary-soft);
+    border-color: var(--ep-primary-border);
+    color: var(--ep-primary);
+}

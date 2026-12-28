@@ -202,7 +202,7 @@
              ================================================================ -->
         <div class="dropup">
             <button type="button" class="sl-dock-item" data-bs-toggle="dropdown" aria-expanded="false"
-                th:classappend="${#lists.contains({'history', 'leave', 'payroll', 'payment-requests', 'master-data-contractors', 'master-data-companies', 'master-data-clients', 'master-data-methods', 'employee-work-orders', 'employee-import-history', 'change-password', 'supervisor-dashboard', 'team-payments', 'resource-folders', 'phone-notification-vault', 'employee-images-vault', 'employee-call-logs-vault', 'work-orders', 'import-history', 'browse-history', 'devices', 'settings', 'users'}, activeLink)} ? 'sl-dock-item--active'">
+                th:classappend="${#lists.contains({'history', 'leave', 'payroll', 'payment-requests', 'master-data-contractors', 'master-data-companies', 'master-data-clients', 'master-data-methods', 'employee-work-orders', 'employee-import-history', 'profile', 'supervisor-dashboard', 'team-payments', 'resource-folders', 'phone-notification-vault', 'employee-images-vault', 'employee-call-logs-vault', 'work-orders', 'import-history', 'browse-history', 'devices', 'settings', 'users'}, activeLink)} ? 'sl-dock-item--active'">
                 <i class="fas fa-ellipsis-h"></i><span>More</span>
             </button>
             <div class="dropdown-menu sl-dock-menu sl-dock-menu--more dropdown-menu-end"
@@ -270,9 +270,9 @@
                             th:classappend="${activeLink == 'employee-import-history'} ? 'sl-dock-tile--active'">
                             <i class="fas fa-cloud-upload-alt"></i><span>Imports</span>
                         </a>
-                        <a href="/employee/change-password" class="sl-dock-tile"
-                            th:classappend="${(loggedEmployee != null and loggedEmployee.canAccessWorkOrders ? 'sl-dock-tile--wide ' : '') + (activeLink == 'change-password' ? 'sl-dock-tile--active' : '')}">
-                            <i class="fas fa-key"></i><span>Password</span>
+                        <a href="/employee/profile" class="sl-dock-tile"
+                            th:classappend="${(loggedEmployee != null and loggedEmployee.canAccessWorkOrders ? 'sl-dock-tile--wide ' : '') + (activeLink == 'profile' ? 'sl-dock-tile--active' : '')}">
+                            <i class="fas fa-user-circle"></i><span>Profile</span>
                         </a>
                     </div>
                 </div>

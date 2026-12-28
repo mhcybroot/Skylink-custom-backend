@@ -40,8 +40,8 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
                     <li>
-                        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" class="dropdown-item rounded-2" href="/employee/change-password">
-                            <i class="fas fa-key me-2 text-muted"></i>Change Password
+                        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" class="dropdown-item rounded-2" href="/employee/profile">
+                            <i class="fas fa-user-circle me-2 text-muted"></i>Profile
                         </a>
                         <a sec:authorize="hasAnyRole('ADMIN', 'HR')" class="dropdown-item rounded-2" href="/settings">
                             <i class="fas fa-cog me-2 text-muted"></i>Settings

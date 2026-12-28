@@ -404,7 +404,12 @@ public class EmployeeDashboardController {
     }
 
     @PostMapping("/employee/profile/upload")
-    public String uploadProfilePicture(@RequestParam("file") MultipartFile file, Principal principal) {
+    public String uploadProfilePicture(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "redirectTo", defaultValue = "/employee/dashboard") String redirectTo,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            Principal principal) {
+        String safeRedirect = "/employee/profile".equals(redirectTo) ? "/employee/profile" : "/employee/dashboard";
         if (!file.isEmpty()) {
             try {
                 String uploadDir = "uploads/";
@@ -422,20 +427,55 @@ public class EmployeeDashboardController {
                 if (employee != null) {
                     employee.setAvatarPath("/uploads/" + fileName);
                     employeeRepository.save(employee);
+                    redirectAttributes.addFlashAttribute("success", "Profile photo updated successfully.");
                 }
             } catch (IOException e) {
-                e.printStackTrace(); // Handle error gracefully in real app
+                e.printStackTrace();
+                redirectAttributes.addFlashAttribute("error", "Could not upload profile photo. Please try again.");
             }
+        } else {
+            redirectAttributes.addFlashAttribute("error", "Please select an image file to upload.");
         }
-        return "redirect:/employee/dashboard";
+        return "redirect:" + safeRedirect;
+    }
+
+    @GetMapping("/employee/profile")
+    public String employeeProfile(Model model, Principal principal) {
+        String employeeId = principal.getName();
+        Employee employee = employeeRepository.findById(employeeId).orElse(null);
+        if (employee == null) {
+            return "redirect:/login";
+        }
+        root.cyb.mh.attendancesystem.dto.EmployeeLeaveQuotaDto quotaDto = leaveService.calculateEmployeeQuota(employee, LocalDate.now());
+        model.addAttribute("employee", employee);
+        model.addAttribute("leaveQuota", quotaDto);
+        return "employee-profile";
+    }
+
+    @PostMapping("/employee/profile/update")
+    public String updateEmployeeProfile(
+            @RequestParam(value = "email", required = false) String email,
+            @RequestParam(value = "dateOfBirth", required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate dateOfBirth,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            Principal principal) {
+        String employeeId = principal.getName();
+        Employee employee = employeeRepository.findById(employeeId).orElse(null);
+        if (employee == null) {
+            return "redirect:/login";
+        }
+
+        // Only self-service fields are updated (name, bank details, salary, department, role stay HR-only)
+        employee.setEmail(email != null ? email.trim() : null);
+        employee.setDateOfBirth(dateOfBirth);
+        employeeRepository.save(employee);
+
+        redirectAttributes.addFlashAttribute("success", "Profile details updated successfully.");
+        return "redirect:/employee/profile";
     }
 
     @GetMapping("/employee/change-password")
-    public String changePasswordForm(Model model, Principal principal) {
-        String employeeId = principal.getName();
-        Employee employee = employeeRepository.findById(employeeId).orElse(new Employee());
-        model.addAttribute("employee", employee);
-        return "employee-change-password";
+    public String changePasswordForm() {
+        return "redirect:/employee/profile#security";
     }
 
     @PostMapping("/employee/change-password")
@@ -453,25 +493,33 @@ public class EmployeeDashboardController {
             return "redirect:/login";
         }
 
-        // 1. Verify Old Password
+        // 1. Verify Old Password (NO complexity rule on old password so existing short passwords still work)
         // Note: In Employee model, 'username' field stores the BCrypt hashed password
         if (!passwordEncoder.matches(oldPassword, employee.getUsername())) {
-            redirectAttributes.addFlashAttribute("error", "Incorrect old password.");
-            return "redirect:/employee/change-password";
+            redirectAttributes.addFlashAttribute("error", "Incorrect current password.");
+            return "redirect:/employee/profile#security";
         }
 
-        // 2. new vs confirm
+        // 2. Strong New Password Validation (min 6 chars + uppercase + lowercase + digit + symbol)
+        String strongPwPattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{6,}$";
+        if (newPassword == null || !newPassword.matches(strongPwPattern)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "New password must be at least 6 characters and include uppercase, lowercase, number, and symbol.");
+            return "redirect:/employee/profile#security";
+        }
+
+        // 3. new vs confirm
         if (!newPassword.equals(confirmPassword)) {
             redirectAttributes.addFlashAttribute("error", "New passwords do not match.");
-            return "redirect:/employee/change-password";
+            return "redirect:/employee/profile#security";
         }
 
-        // 3. Update
+        // 4. Update
         employee.setUsername(passwordEncoder.encode(newPassword));
         employeeRepository.save(employee);
 
         redirectAttributes.addFlashAttribute("success", "Password changed successfully.");
-        return "redirect:/employee/dashboard";
+        return "redirect:/employee/profile#security";
     }
     
     @PostMapping("/employee/resource/add")
