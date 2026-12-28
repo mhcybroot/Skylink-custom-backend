@@ -152,17 +152,34 @@
                                     <span class="eah-eyebrow me-1">Day Labels:</span>
                                 </div>
 
-                                <!-- C. Daily Worked Hours Bar Chart (SVG) -->
-                                <div class="eah-chart-box" th:if="${!moonthDto.dailyDetails.isEmpty()}">
-                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                                        <div class="fw-bold small eah-chart-title" style="color: #111827;">Daily Worked Hours</div>
-                                        <div class="eah-chart-legend">
-                                            <span><span class="eah-dot" style="background:#15803D;"></span>Full Day (&ge;8h)</span>
-                                            <span><span class="eah-dot" style="background:#D97706;"></span>Half Day (4&ndash;7.99h)</span>
-                                            <span><span class="eah-dot" style="background:#EA580C;"></span>Short Day (&lt;4h)</span>
+                                <!-- C. Month Share Donut + Daily Worked Hours Bar Chart (Side-by-Side) -->
+                                <div class="row g-3 align-items-stretch" th:if="${!moonthDto.dailyDetails.isEmpty()}">
+                                    <div class="col-lg-3">
+                                        <div class="eah-donut-box">
+                                            <div class="fw-bold small" style="color: #111827;">Month Share</div>
+                                            <div class="eah-donut-wrap">
+                                                <svg viewBox="0 0 120 120" class="eah-donut-svg" role="img" aria-label="Monthly attendance distribution donut chart"></svg>
+                                                <div class="eah-donut-center">
+                                                    <div class="eah-donut-pct">0%</div>
+                                                    <div class="eah-donut-sub">0/0 days</div>
+                                                </div>
+                                            </div>
+                                            <div class="eah-donut-legend"></div>
                                         </div>
                                     </div>
-                                    <div class="eah-chart-scroll eah-chart-container"></div>
+                                    <div class="col-lg-9">
+                                        <div class="eah-chart-box h-100 d-flex flex-column justify-content-between">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                                <div class="fw-bold small eah-chart-title" style="color: #111827;">Daily Worked Hours</div>
+                                                <div class="eah-chart-legend">
+                                                    <span><span class="eah-dot" style="background:#15803D;"></span>Full Day (&ge;8h)</span>
+                                                    <span><span class="eah-dot" style="background:#D97706;"></span>Half Day (4&ndash;7.99h)</span>
+                                                    <span><span class="eah-dot" style="background:#EA580C;"></span>Short Day (&lt;4h)</span>
+                                                </div>
+                                            </div>
+                                            <div class="eah-chart-scroll eah-chart-container"></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -628,6 +645,49 @@
                             });
                             strip.appendChild(btn);
                         });
+                    }
+
+                    // Month Share Donut Chart (Option 3)
+                    const donutSvg = card.querySelector('.eah-donut-svg');
+                    const donutPctEl = card.querySelector('.eah-donut-pct');
+                    const donutSubEl = card.querySelector('.eah-donut-sub');
+                    const donutLegend = card.querySelector('.eah-donut-legend');
+                    if (donutSvg && totalDays > 0) {
+                        const workedPct = ((workedDays * 100) / totalDays).toFixed(1);
+                        if (donutPctEl) donutPctEl.textContent = workedPct + '%';
+                        if (donutSubEl) donutSubEl.textContent = workedDays + ' / ' + totalDays + ' worked';
+
+                        const slices = [
+                            { label: 'Full', count: counts.FULL, color: '#15803D' },
+                            { label: 'Half', count: counts.HALF, color: '#D97706' },
+                            { label: 'Short', count: counts.SHORT, color: '#EA580C' },
+                            { label: 'Absent', count: counts.ABSENT, color: '#C81E1E' },
+                            { label: 'Weekend', count: counts.WEEKEND, color: '#9CA3AF' },
+                            { label: 'Holiday', count: counts.HOLIDAY, color: '#0369A1' },
+                            { label: 'Leave', count: counts.LEAVE, color: '#0F6B52' },
+                            { label: 'Upcoming', count: counts.UPCOMING, color: '#D1D5DB' }
+                        ].filter(s => s.count > 0);
+
+                        const r = 49;
+                        const C = 2 * Math.PI * r;
+                        let offset = 0;
+                        donutSvg.innerHTML = slices.map(s => {
+                            const pctVal = (s.count * 100) / totalDays;
+                            const len = (s.count / totalDays) * C;
+                            const seg = '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke="' + s.color + '" stroke-width="11" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"><title>' + s.label + ': ' + s.count + ' days (' + pctVal.toFixed(1) + '%)</title></circle>';
+                            offset += len;
+                            return seg;
+                        }).join('');
+
+                        if (donutLegend) {
+                            donutLegend.innerHTML = slices.map(s => {
+                                const pctVal = ((s.count * 100) / totalDays).toFixed(0);
+                                return '<div class="eah-donut-legend-item">' +
+                                    '<span class="eah-donut-legend-label"><span class="eah-dot" style="background:' + s.color + ';margin-right:0;"></span>' + s.label + '</span>' +
+                                    '<strong style="color:#111827;font-variant-numeric:tabular-nums;">' + pctVal + '%</strong>' +
+                                '</div>';
+                            }).join('');
+                        }
                     }
 
                     // Daily Worked Hours Bar Chart (Crisp Responsive SVG)

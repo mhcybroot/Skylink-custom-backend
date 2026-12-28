@@ -359,8 +359,87 @@
 .eah-root .eah-chart-scroll svg {
     display: block;
     width: 100%;
-    min-width: 580px;
+    min-width: 540px;
     height: auto;
+}
+
+/* Donut Share Card (Option 3: side-by-side with Bar Chart) */
+.eah-root .eah-donut-box {
+    border: 1px solid var(--eah-border);
+    border-radius: 10px;
+    background: var(--eah-surface);
+    padding: 0.75rem 0.9rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.eah-root .eah-donut-wrap {
+    position: relative;
+    width: 144px;
+    height: 144px;
+    margin: 0.35rem auto 0.55rem;
+}
+
+.eah-root .eah-donut-wrap svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.eah-root .eah-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    padding: 0 22px;
+}
+
+.eah-root .eah-donut-pct {
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--eah-primary);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.eah-root .eah-donut-sub {
+    font-size: 0.64rem;
+    color: var(--eah-text-secondary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin-top: 3px;
+    line-height: 1.15;
+}
+
+.eah-root .eah-donut-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 0.5rem;
+    font-size: 0.68rem;
+    color: var(--eah-text-secondary);
+}
+
+.eah-root .eah-donut-legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+}
+
+.eah-root .eah-donut-legend-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Month Collapse Chevron */
