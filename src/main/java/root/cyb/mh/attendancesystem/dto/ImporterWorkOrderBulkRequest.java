@@ -13,6 +13,7 @@ import java.util.List;
 public class ImporterWorkOrderBulkRequest {
 
     private String entryDate;
+    private String importerEmployeeId;
     private List<Item> items;
 
     @Data
@@ -23,5 +24,6 @@ public class ImporterWorkOrderBulkRequest {
         private String clientCode;
         private String workType;
         private BigDecimal value;
+        private String entryDate;
     }
 }

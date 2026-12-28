@@ -6,6 +6,36 @@
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'importer-sheet')}">
         <section>
+            <!-- DataTables CSS -->
+            <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+            <style>
+                .editable-cell { cursor: pointer; }
+                .dataTables_wrapper { padding: 1rem 1.25rem; }
+                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item .page-link {
+                    border-radius: 50px; margin: 0 3px; border: none; font-weight: 500; color: #5a5c69; background-color: #f8f9fc; transition: all 0.2s;
+                }
+                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item:not(.active) .page-link:hover {
+                    background-color: #eaecf4; color: #0d6efd;
+                }
+                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item.active .page-link {
+                    background: #0d6efd; color: white; box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
+                }
+                .dataTables_wrapper .dataTables_filter input {
+                    border-radius: 50px; border: 1px solid #dee2e6; padding: 5px 14px; background-color: #f8f9fc; outline: none; transition: all 0.2s; font-size: 0.85rem;
+                }
+                .dataTables_wrapper .dataTables_filter input:focus {
+                    background-color: #fff; border-color: #86b7fe; box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+                }
+                .dataTables_wrapper .dataTables_length select {
+                    border-radius: 8px; border: 1px solid #dee2e6; padding: 4px 10px; font-size: 0.85rem; background-color: #f8f9fc;
+                }
+                .dataTables_wrapper .dataTables_info {
+                    font-size: 0.85rem; color: #6c757d; padding-top: 0.5rem;
+                }
+                .dataTables_wrapper .dataTables_paginate {
+                    padding-top: 0.5rem;
+                }
+            </style>
             <!-- Page Header -->
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
                 <div>
@@ -24,9 +54,16 @@
                     <a href="/processing-sheet/importer/delete-history" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm fw-bold">
                         <i class="fas fa-trash-alt me-1"></i> Delete History
                     </a>
-                    <form method="get" action="/processing-sheet/importer" class="d-flex align-items-center bg-white p-1 rounded-pill shadow-sm border px-3">
-                        <label class="me-2 mb-0 small fw-bold text-gray-700 text-nowrap"><i class="far fa-calendar-alt me-1 text-primary"></i>Entry Date:</label>
+                    <form method="get" action="/processing-sheet/importer" class="d-flex align-items-center bg-white p-1 rounded-pill shadow-sm border px-3 gap-2">
+                        <label class="mb-0 small fw-bold text-gray-700 text-nowrap"><i class="far fa-calendar-alt me-1 text-primary"></i>Entry Date:</label>
                         <input type="date" name="date" class="form-control form-control-sm border-0 bg-transparent fw-bold text-dark" th:value="${currentDate}" onchange="this.form.submit()">
+                        <th:block th:if="${isAdmin}">
+                            <span class="text-muted">|</span>
+                            <label class="mb-0 small fw-bold text-gray-700 text-nowrap"><i class="fas fa-user me-1 text-primary"></i>Importer:</label>
+                            <select name="importerId" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="max-width: 160px;" onchange="this.form.submit()">
+                                <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}" th:selected="${emp.id == importerId}"></option>
+                            </select>
+                        </th:block>
                     </form>
                     <button class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#bulkAddModal">
                         <i class="fas fa-plus-circle me-1"></i> Bulk Add Work Orders
@@ -165,12 +202,20 @@
                             <!-- Target Date & Quick Info -->
                             <div class="row align-items-center mb-3 g-2 bg-light p-3 rounded-3 border">
                                 <div class="col-md-5">
-                                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Target Entry Date</label>
+                                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Default Target Entry Date</label>
                                     <input type="date" id="modalEntryDate" class="form-control form-control-sm rounded-2" th:value="${currentDate}">
                                 </div>
                                 <div class="col-md-7">
                                     <label class="form-label small fw-bold text-muted text-uppercase mb-1">Importer Information</label>
-                                    <div class="small text-dark fw-bold">
+                                    <div th:if="${isAdmin}">
+                                        <select id="modalImporterId" class="form-select form-select-sm rounded-2 fw-bold">
+                                            <option th:each="emp : ${employees}"
+                                                    th:value="${emp.id}"
+                                                    th:text="${emp.name + ' (' + emp.id + ')'}"
+                                                    th:selected="${emp.id == importerId}"></option>
+                                        </select>
+                                    </div>
+                                    <div th:unless="${isAdmin}" class="small text-dark fw-bold">
                                         <i class="fas fa-user-check text-success me-1"></i> <span th:text="${importerName}">User</span> 
                                         <span class="text-muted fw-normal">(Auto-assigned)</span>
                                     </div>
@@ -195,13 +240,13 @@
                                 <!-- Fast Paste View -->
                                 <div class="tab-pane fade show active" id="pasteView" role="tabpanel">
                                     <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-3">
-                                        <i class="fas fa-info-circle me-1"></i> Copy columns from your Spreadsheet (<strong>WO #, Client Code, Work Type, Value</strong>) and paste below. Tab-separated and comma-separated rows are automatically detected!
+                                        <i class="fas fa-info-circle me-1"></i> Copy columns from your Spreadsheet (<strong>WO #, Client Code, Work Type, Value, Target Date</strong>) and paste below. Tab-separated and comma-separated rows are automatically detected! If Target Date column is omitted, the Default Target Entry Date above will be used.
                                     </div>
                                     <div class="mb-3">
                                         <textarea id="pasteTextarea" class="form-control font-monospace small rounded-3" rows="6" placeholder="Example:
-WO-1001&#9;CLIENT-A&#9;Initial Inspection&#9;150.00
-WO-1002&#9;CLIENT-B&#9;Grass Cut&#9;85.50
-WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
+WO-1001&#9;CLIENT-A&#9;Initial Inspection&#9;150.00&#9;2026-12-28
+WO-1002&#9;CLIENT-B&#9;Grass Cut&#9;85.50&#9;12/28/2026
+WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mb-3">
                                         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="parsePastedText()">
@@ -219,6 +264,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                                                     <th>Client Code</th>
                                                     <th>Work Type</th>
                                                     <th>Value ($)</th>
+                                                    <th>Target Date</th>
                                                     <th class="text-end">Remove</th>
                                                 </tr>
                                             </thead>
@@ -233,10 +279,11 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                                         <table class="table table-sm align-middle mb-0" id="manualTable">
                                             <thead class="bg-light text-uppercase small text-muted font-monospace">
                                                 <tr>
-                                                    <th style="width: 25%;">WO # *</th>
-                                                    <th style="width: 25%;">Client Code</th>
-                                                    <th style="width: 25%;">Work Type</th>
-                                                    <th style="width: 20%;">Value ($)</th>
+                                                    <th style="width: 22%;">WO # *</th>
+                                                    <th style="width: 20%;">Client Code</th>
+                                                    <th style="width: 23%;">Work Type</th>
+                                                    <th style="width: 14%;">Value ($)</th>
+                                                    <th style="width: 16%;">Target Date</th>
                                                     <th style="width: 5%;" class="text-end"></th>
                                                 </tr>
                                             </thead>
@@ -297,11 +344,44 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
             <datalist id="workTypesList">
                 <option th:each="wt : ${workTypes}" th:value="${wt}" th:text="${wt}"></option>
             </datalist>
+
+            <!-- DataTables JS -->
+            <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+            <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
         </section>
 
         <!-- Script for Inline Editing and Bulk Add Logic -->
         <script th:inline="javascript">
             let parsedItems = [];
+
+            function initImporterDataTable() {
+                if (window.jQuery && $.fn.DataTable && !$.fn.DataTable.isDataTable('#importerTable')) {
+                    if ($('#importerTable tbody tr[id^="wo-row-"]').length > 0) {
+                        $('#importerTable').DataTable({
+                            pageLength: 10,
+                            lengthMenu: [10, 25, 50, 100],
+                            order: [],
+                            columnDefs: [
+                                { targets: [0, 7], orderable: false }
+                            ],
+                            language: {
+                                search: "_INPUT_",
+                                searchPlaceholder: "Search work orders...",
+                                lengthMenu: "Show _MENU_ entries",
+                                info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                                infoEmpty: "Showing 0 to 0 of 0 entries",
+                                infoFiltered: "(filtered from _MAX_ total entries)",
+                                paginate: {
+                                    first: '<i class="fas fa-angle-double-left"></i>',
+                                    last: '<i class="fas fa-angle-double-right"></i>',
+                                    next: '<i class="fas fa-chevron-right"></i>',
+                                    previous: '<i class="fas fa-chevron-left"></i>'
+                                }
+                            }
+                        });
+                    }
+                }
+            }
 
             // Add initial 3 manual rows on load
             document.addEventListener('DOMContentLoaded', function() {
@@ -309,13 +389,45 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                     addManualRow();
                 }
                 setupInlineEditing();
+                if (typeof $.fn.DataTable === 'undefined') {
+                    $.getScript("https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js", function() {
+                        $.getScript("https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js", function() {
+                            initImporterDataTable();
+                        });
+                    });
+                } else {
+                    initImporterDataTable();
+                }
             });
+
+            function normalizeDateForInput(rawDate, fallbackDate) {
+                if (!rawDate || !rawDate.trim()) return fallbackDate;
+                const s = rawDate.trim();
+                // YYYY-MM-DD or YYYY/MM/DD
+                let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+                if (m) {
+                    return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+                }
+                // MM/DD/YYYY or DD/MM/YYYY or MM-DD-YY (with / or -)
+                m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2}|\d{4})$/);
+                if (m) {
+                    const p1 = parseInt(m[1], 10);
+                    const p2 = parseInt(m[2], 10);
+                    const yyyy = m[3].length === 2 ? '20' + m[3] : m[3];
+                    // If p1 > 12, it must be DD/MM/YYYY; otherwise assume MM/DD/YYYY (US/Sheets default)
+                    const month = (p1 > 12 ? p2 : p1).toString().padStart(2, '0');
+                    const day = (p1 > 12 ? p1 : p2).toString().padStart(2, '0');
+                    return `${yyyy}-${month}-${day}`;
+                }
+                return fallbackDate;
+            }
 
             // Parse pasted spreadsheet data
             function parsePastedText() {
                 const text = document.getElementById('pasteTextarea').value.trim();
                 const previewContainer = document.getElementById('pastePreviewContainer');
                 const tbody = document.getElementById('pastePreviewTbody');
+                const defaultDate = document.getElementById('modalEntryDate').value;
                 tbody.innerHTML = '';
                 parsedItems = [];
 
@@ -334,15 +446,16 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                     parts = parts.map(p => p.trim().replace(/^["']|["']$/g, ''));
 
                     const woNumber = parts[0] || '';
-                    if (!woNumber) return;
+                    if (!woNumber || /^(wo\s*#|wo\s*number)$/i.test(woNumber)) return;
 
                     const clientCode = parts[1] || '';
                     const workType = parts[2] || '';
                     let rawVal = parts[3] || '';
                     rawVal = rawVal.replace('$', '').replace(/,/g, '').trim();
                     const value = rawVal && !isNaN(rawVal) ? parseFloat(rawVal) : null;
+                    const entryDate = normalizeDateForInput(parts[4] || '', defaultDate);
 
-                    parsedItems.push({ woNumber, clientCode, workType, value });
+                    parsedItems.push({ woNumber, clientCode, workType, value, entryDate });
                 });
 
                 renderParsedPreview();
@@ -370,6 +483,10 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                                    placeholder="Select or type..." autocomplete="off">
                         </td>
                         <td class="font-monospace">${item.value != null ? '$' + item.value.toFixed(2) : '-'}</td>
+                        <td>
+                            <input type="date" class="form-control form-control-sm py-0 font-monospace"
+                                   value="${escapeHtml(item.entryDate || '')}" onchange="updateParsedItemEntryDate(${index}, this.value)">
+                        </td>
                         <td class="text-end">
                             <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 rounded-pill" onclick="removeParsedItem(${index})">
                                 <i class="fas fa-times fa-xs"></i>
@@ -394,15 +511,23 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                 }
             }
 
+            function updateParsedItemEntryDate(index, val) {
+                if (parsedItems[index]) {
+                    parsedItems[index].entryDate = val;
+                }
+            }
+
             // Manual Row Functions
             function addManualRow() {
                 const tbody = document.getElementById('manualTbody');
+                const defaultDate = document.getElementById('modalEntryDate') ? document.getElementById('modalEntryDate').value : '';
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><input type="text" class="form-control form-control-sm row-wo" placeholder="e.g. WO-12345" required></td>
                     <td><input type="text" class="form-control form-control-sm row-client" placeholder="e.g. CLIENT-A"></td>
                     <td><input type="text" list="workTypesList" class="form-control form-control-sm row-type" placeholder="Select or type..." autocomplete="off"></td>
                     <td><input type="number" step="0.01" class="form-control form-control-sm row-value" placeholder="0.00"></td>
+                    <td><input type="date" class="form-control form-control-sm row-date" value="${escapeHtml(defaultDate)}"></td>
                     <td class="text-end">
                         <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-circle" onclick="this.closest('tr').remove()">
                             <i class="fas fa-minus"></i>
@@ -415,6 +540,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
             // Submit Bulk Work Orders
             async function submitBulkWorkOrders() {
                 const activeTab = document.querySelector('#inputMethodTab .nav-link.active').id;
+                const defaultEntryDate = document.getElementById('modalEntryDate').value;
                 let items = [];
 
                 if (activeTab === 'paste-tab') {
@@ -432,7 +558,9 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                             const workType = row.querySelector('.row-type').value.trim();
                             const rawVal = row.querySelector('.row-value').value.trim();
                             const value = rawVal && !isNaN(rawVal) ? parseFloat(rawVal) : null;
-                            items.push({ woNumber, clientCode, workType, value });
+                            const rowDateInput = row.querySelector('.row-date');
+                            const rowEntryDate = rowDateInput && rowDateInput.value ? rowDateInput.value : defaultEntryDate;
+                            items.push({ woNumber, clientCode, workType, value, entryDate: rowEntryDate });
                         }
                     });
                 }
@@ -442,7 +570,8 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                     return;
                 }
 
-                const entryDate = document.getElementById('modalEntryDate').value;
+                const importerSelect = document.getElementById('modalImporterId');
+                const importerEmployeeId = importerSelect ? importerSelect.value : null;
                 const submitBtn = document.getElementById('submitBulkBtn');
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Submitting...`;
@@ -453,12 +582,17 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                         headers: {
                             'Content-Type': 'application/json'
                         },
-                        body: JSON.stringify({ entryDate, items })
+                        body: JSON.stringify({ entryDate: defaultEntryDate, importerEmployeeId, items })
                     });
 
                     const res = await response.json();
                     if (res.success) {
-                        window.location.href = `/processing-sheet/importer?date=${entryDate}`;
+                        const redirectDate = (items[0] && items[0].entryDate) ? items[0].entryDate : defaultEntryDate;
+                        let redirectUrl = `/processing-sheet/importer?date=${encodeURIComponent(redirectDate)}`;
+                        if (importerEmployeeId) {
+                            redirectUrl += `&importerId=${encodeURIComponent(importerEmployeeId)}`;
+                        }
+                        window.location.href = redirectUrl;
                     } else {
                         alert(res.message || 'Failed to submit work orders.');
                         submitBtn.disabled = false;
@@ -471,68 +605,69 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00"></textarea>
                 }
             }
 
-            // Inline Editing
+            // Inline Editing (delegated so it works across all DataTables pages)
             function setupInlineEditing() {
-                document.querySelectorAll('.editable-cell').forEach(cell => {
-                    cell.style.cursor = 'pointer';
-                    cell.addEventListener('click', function() {
-                        if (this.querySelector('input')) return;
+                const table = document.getElementById('importerTable');
+                if (!table) return;
 
-                        const id = this.getAttribute('data-id');
-                        const field = this.getAttribute('data-field');
-                        let currentValue = this.textContent.trim();
-                        if (currentValue === '-') currentValue = '';
-                        if (field === 'value' && currentValue.startsWith('$')) {
-                            currentValue = currentValue.replace('$', '').replace(/,/g, '');
+                table.addEventListener('click', function(e) {
+                    const cell = e.target.closest('.editable-cell');
+                    if (!cell || cell.querySelector('input')) return;
+
+                    const id = cell.getAttribute('data-id');
+                    const field = cell.getAttribute('data-field');
+                    let currentValue = cell.textContent.trim();
+                    if (currentValue === '-') currentValue = '';
+                    if (field === 'value' && currentValue.startsWith('$')) {
+                        currentValue = currentValue.replace('$', '').replace(/,/g, '');
+                    }
+
+                    const input = document.createElement('input');
+                    input.type = field === 'value' ? 'number' : 'text';
+                    if (field === 'value') input.step = '0.01';
+                    if (field === 'workType') {
+                        input.setAttribute('list', 'workTypesList');
+                        input.setAttribute('autocomplete', 'off');
+                        input.placeholder = 'Select or type...';
+                    }
+                    input.className = 'form-control form-control-sm font-monospace';
+                    input.value = currentValue;
+
+                    cell.innerHTML = '';
+                    cell.appendChild(input);
+                    input.focus();
+
+                    const save = async () => {
+                        const newVal = input.value.trim();
+                        if (newVal === currentValue) {
+                            renderCellValue(cell, field, currentValue);
+                            return;
                         }
 
-                        const input = document.createElement('input');
-                        input.type = field === 'value' ? 'number' : 'text';
-                        if (field === 'value') input.step = '0.01';
-                        if (field === 'workType') {
-                            input.setAttribute('list', 'workTypesList');
-                            input.setAttribute('autocomplete', 'off');
-                            input.placeholder = 'Select or type...';
+                        cell.innerHTML = `<span class="spinner-border spinner-border-sm text-primary"></span>`;
+
+                        try {
+                            const response = await fetch('/processing-sheet/importer/api/update-wo', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ id, field, value: newVal })
+                            });
+                            const res = await response.json();
+                            if (res.success) {
+                                renderCellValue(cell, field, newVal);
+                            } else {
+                                alert(res.message || 'Update failed');
+                                renderCellValue(cell, field, currentValue);
+                            }
+                        } catch (err) {
+                            alert('Network error');
+                            renderCellValue(cell, field, currentValue);
                         }
-                        input.className = 'form-control form-control-sm font-monospace';
-                        input.value = currentValue;
+                    };
 
-                        this.innerHTML = '';
-                        this.appendChild(input);
-                        input.focus();
-
-                        const save = async () => {
-                            const newVal = input.value.trim();
-                            if (newVal === currentValue) {
-                                renderCellValue(this, field, currentValue);
-                                return;
-                            }
-
-                            this.innerHTML = `<span class="spinner-border spinner-border-sm text-primary"></span>`;
-
-                            try {
-                                const response = await fetch('/processing-sheet/importer/api/update-wo', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ id, field, value: newVal })
-                                });
-                                const res = await response.json();
-                                if (res.success) {
-                                    renderCellValue(this, field, newVal);
-                                } else {
-                                    alert(res.message || 'Update failed');
-                                    renderCellValue(this, field, currentValue);
-                                }
-                            } catch (e) {
-                                alert('Network error');
-                                renderCellValue(this, field, currentValue);
-                            }
-                        };
-
-                        input.addEventListener('blur', save);
-                        input.addEventListener('keypress', function(e) {
-                            if (e.key === 'Enter') input.blur();
-                        });
+                    input.addEventListener('blur', save);
+                    input.addEventListener('keypress', function(ev) {
+                        if (ev.key === 'Enter') input.blur();
                     });
                 });
             }

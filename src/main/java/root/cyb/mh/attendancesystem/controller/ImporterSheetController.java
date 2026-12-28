@@ -23,8 +23,11 @@ import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Controller
 @RequestMapping("/processing-sheet/importer")
@@ -93,21 +96,81 @@ public class ImporterSheetController {
         return "Special / Other Series";
     }
 
+    private boolean isAdminUser(Principal principal) {
+        if (principal != null && "admin".equalsIgnoreCase(principal.getName())) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a.getAuthority()) || "ROLE_HR".equalsIgnoreCase(a.getAuthority()));
+    }
+
+    private LocalDate parseFlexibleDate(String raw, LocalDate fallback) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return fallback;
+        }
+        String trimmed = raw.trim();
+        DateTimeFormatter[] formatters = new DateTimeFormatter[] {
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("M/d/yyyy"),
+            DateTimeFormatter.ofPattern("MM/dd/yyyy"),
+            DateTimeFormatter.ofPattern("M-d-yyyy"),
+            DateTimeFormatter.ofPattern("MM-dd-yyyy"),
+            DateTimeFormatter.ofPattern("M/d/yy"),
+            DateTimeFormatter.ofPattern("MM/dd/yy"),
+            DateTimeFormatter.ofPattern("M-d-yy"),
+            DateTimeFormatter.ofPattern("MM-dd-yy"),
+            DateTimeFormatter.ofPattern("d/M/yyyy"),
+            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+            DateTimeFormatter.ofPattern("d-M-yyyy"),
+            DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+            DateTimeFormatter.ofPattern("yyyy/M/d")
+        };
+        for (DateTimeFormatter fmt : formatters) {
+            try {
+                return LocalDate.parse(trimmed, fmt);
+            } catch (Exception ignored) {
+            }
+        }
+        return fallback;
+    }
+
     @GetMapping
     public String importerDashboard(@RequestParam(required = false) String date,
+                                    @RequestParam(required = false) String importerId,
                                     Model model,
                                     Principal principal) {
-        LocalDate entryDate = (date != null && !date.trim().isEmpty())
-                ? LocalDate.parse(date.trim())
-                : LocalDate.now();
+        LocalDate entryDate = parseFlexibleDate(date, LocalDate.now());
         model.addAttribute("currentDate", entryDate);
 
         UserContext user = resolveUser(principal);
-        model.addAttribute("importerName", user.name);
-        model.addAttribute("importerId", user.employeeId);
+        boolean isAdmin = isAdminUser(principal);
+        model.addAttribute("isAdmin", isAdmin);
+
+        String activeImporterId = user.employeeId;
+        String activeImporterName = user.name;
+
+        if (isAdmin) {
+            List<Employee> employees = employeeRepository.findAll().stream()
+                    .filter(e -> !e.isGuest())
+                    .sorted(Comparator.comparing(Employee::getName, String.CASE_INSENSITIVE_ORDER))
+                    .collect(Collectors.toList());
+            model.addAttribute("employees", employees);
+
+            if (importerId != null && !importerId.trim().isEmpty()) {
+                Optional<Employee> selectedEmp = employeeRepository.findById(importerId.trim());
+                if (selectedEmp.isPresent()) {
+                    activeImporterId = selectedEmp.get().getId();
+                    activeImporterName = selectedEmp.get().getName();
+                }
+            }
+        }
+
+        model.addAttribute("importerName", activeImporterName);
+        model.addAttribute("importerId", activeImporterId);
 
         List<ImporterWorkOrder> wos = importerWorkOrderRepository
-                .findByEntryDateAndImporterEmployeeIdOrderByCreatedAtDesc(entryDate, user.employeeId);
+                .findByEntryDateAndImporterEmployeeIdOrderByCreatedAtDesc(entryDate, activeImporterId);
         model.addAttribute("workOrders", wos);
 
         long totalWo = wos.size();
@@ -148,14 +211,19 @@ public class ImporterSheetController {
         }
 
         UserContext user = resolveUser(principal);
+        boolean isAdmin = isAdminUser(principal);
 
-        LocalDate targetDate = LocalDate.now();
-        if (request.getEntryDate() != null && !request.getEntryDate().trim().isEmpty()) {
-            try {
-                targetDate = LocalDate.parse(request.getEntryDate().trim());
-            } catch (Exception ignored) {
+        String targetImporterId = user.employeeId;
+        String targetImporterName = user.name;
+        if (isAdmin && request.getImporterEmployeeId() != null && !request.getImporterEmployeeId().trim().isEmpty()) {
+            Optional<Employee> targetEmp = employeeRepository.findById(request.getImporterEmployeeId().trim());
+            if (targetEmp.isPresent()) {
+                targetImporterId = targetEmp.get().getId();
+                targetImporterName = targetEmp.get().getName();
             }
         }
+
+        LocalDate defaultTargetDate = parseFlexibleDate(request.getEntryDate(), LocalDate.now());
 
         List<ImporterWorkOrder> toSave = new ArrayList<>();
         for (ImporterWorkOrderBulkRequest.Item item : request.getItems()) {
@@ -163,14 +231,16 @@ public class ImporterSheetController {
                 continue;
             }
 
+            LocalDate rowTargetDate = parseFlexibleDate(item.getEntryDate(), defaultTargetDate);
+
             ImporterWorkOrder wo = ImporterWorkOrder.builder()
                     .woNumber(item.getWoNumber().trim())
                     .clientCode(item.getClientCode() != null ? item.getClientCode().trim() : null)
                     .workType(item.getWorkType() != null ? item.getWorkType().trim() : null)
                     .value(item.getValue())
-                    .importerName(user.name)
-                    .importerEmployeeId(user.employeeId)
-                    .entryDate(targetDate)
+                    .importerName(targetImporterName)
+                    .importerEmployeeId(targetImporterId)
+                    .entryDate(rowTargetDate)
                     .build();
 
             toSave.add(wo);
@@ -232,12 +302,8 @@ public class ImporterSheetController {
         UserContext user = resolveUser(principal);
 
         // Ownership check
-        if (!wo.getImporterEmployeeId().equals(user.employeeId)) {
-            // Check if admin
-            boolean isAdmin = principal != null && (principal.getName().equalsIgnoreCase("admin"));
-            if (!isAdmin) {
-                return ResponseEntity.status(403).body(Map.of("success", false, "message", "Unauthorized"));
-            }
+        if (!wo.getImporterEmployeeId().equals(user.employeeId) && !isAdminUser(principal)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "Unauthorized"));
         }
 
         String oldValue = "";
@@ -311,11 +377,8 @@ public class ImporterSheetController {
         ImporterWorkOrder wo = woOpt.get();
         UserContext user = resolveUser(principal);
 
-        if (!wo.getImporterEmployeeId().equals(user.employeeId)) {
-            boolean isAdmin = principal != null && (principal.getName().equalsIgnoreCase("admin"));
-            if (!isAdmin) {
-                return ResponseEntity.status(403).body(Map.of("success", false, "message", "Unauthorized"));
-            }
+        if (!wo.getImporterEmployeeId().equals(user.employeeId) && !isAdminUser(principal)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "Unauthorized"));
         }
 
         // Archive into DeletedImporterWorkOrder
