@@ -18,6 +18,9 @@ public class WorkStatusLifecycleService {
     @Autowired
     private EmployeeDailyWorkStatusRepository statusRepository;
 
+    @Autowired
+    private root.cyb.mh.attendancesystem.repository.AttendanceLogRepository attendanceLogRepository;
+
     // Run every 5 minutes — expire ENDED_WORK that didn't punch out within 30 mins
     @Scheduled(fixedRate = 300000)
     public void sweepMissingPunchOuts() {
@@ -67,7 +70,19 @@ public class WorkStatusLifecycleService {
             } else {
                 status.setStatus(WorkStatus.LEFT_WITHOUT_PUNCH);
                 if (status.getWorkEndTime() == null && status.getWorkStartTime() != null) {
-                    status.setWorkEndTime(statusDate.atTime(23, 59, 59));
+                    // Use the employee's real last punch-out on that date instead of fabricating 23:59:59
+                    LocalDateTime startOfDay = statusDate.atStartOfDay();
+                    LocalDateTime endOfDay = statusDate.atTime(23, 59, 59);
+                    java.util.Optional<LocalDateTime> lastPunch = attendanceLogRepository
+                            .findByEmployeeId(status.getEmployeeId()).stream()
+                            .map(root.cyb.mh.attendancesystem.model.AttendanceLog::getTimestamp)
+                            .filter(ts -> ts != null && !ts.isBefore(startOfDay) && !ts.isAfter(endOfDay))
+                            .filter(ts -> ts.isAfter(status.getWorkStartTime()))
+                            .max(LocalDateTime::compareTo);
+                    if (lastPunch.isPresent()) {
+                        status.setWorkEndTime(lastPunch.get());
+                    }
+                    // If no punch-out exists either, leave workEndTime null (don't fake 16h-21h!)
                 }
             }
             statusRepository.save(status);

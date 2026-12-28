@@ -305,13 +305,29 @@ public class PdfExportService {
                     java.util.Map<String, Object> sh = (shiftDataMap != null) ? shiftDataMap.get(dateStr) : null;
                     boolean hasShiftStart = sh != null && sh.get("start") != null && !sh.get("start").toString().isEmpty();
                     boolean hasShiftEnd = sh != null && sh.get("end") != null && !sh.get("end").toString().isEmpty();
+                    String shEndStr = hasShiftEnd ? sh.get("end").toString() : "";
+                    String shStatus = (sh != null && sh.get("status") != null) ? sh.get("status").toString().toUpperCase() : "";
                     long shNet = (sh != null && sh.get("netWorkedSecs") instanceof Number)
                             ? ((Number) sh.get("netWorkedSecs")).longValue() : 0;
                     long shBrk = (sh != null && sh.get("breakSecs") instanceof Number)
                             ? ((Number) sh.get("breakSecs")).longValue() : 0;
 
-                    boolean usedShift = hasShiftStart && hasShiftEnd && shNet > 0;
-                    long wSec = usedShift ? shNet : punchSec;
+                    long maxSaneSec = 12 * 3600L;
+                    boolean isAutoStopped = hasShiftStart && (
+                            (shNet > maxSaneSec) ||
+                            ((shEndStr.startsWith("23:59") || shEndStr.startsWith("23:58")) && "LEFT_WITHOUT_PUNCH".equals(shStatus)));
+
+                    boolean usedShift = !isAutoStopped && hasShiftStart && hasShiftEnd && shNet > 0;
+                    long wSec;
+                    if (isAutoStopped) {
+                        wSec = (punchSec > 0 && punchSec <= maxSaneSec) ? punchSec : 0;
+                    } else if (usedShift) {
+                        wSec = shNet;
+                    } else if (hasShiftStart && !hasShiftEnd) {
+                        wSec = (punchSec > 0 && punchSec <= maxSaneSec) ? punchSec : 0;
+                    } else {
+                        wSec = punchSec;
+                    }
                     double wHrs = wSec / 3600.0;
 
                     rowWorkSec[i] = wSec;
@@ -322,7 +338,11 @@ public class PdfExportService {
                     if (wSec > 0) {
                         workedDays++;
                         totalWorkSec += wSec;
-                        if (usedShift) {
+                        if (isAutoStopped) {
+                            noShiftDays++;
+                            rowTrackTag[i] = "Auto-Stopped";
+                            barNoShift[i] = true;
+                        } else if (usedShift) {
                             shiftDays++;
                             rowTrackTag[i] = "Work Started";
                             barNoShift[i] = false;
@@ -331,6 +351,9 @@ public class PdfExportService {
                             rowTrackTag[i] = "Not Started";
                             barNoShift[i] = true;
                         }
+                    } else if (isAutoStopped) {
+                        rowTrackTag[i] = "Auto-Stopped";
+                        barNoShift[i] = true;
                     } else if (hasShiftStart && !hasShiftEnd) {
                         rowTrackTag[i] = "Not Ended";
                         barNoShift[i] = false;

@@ -287,6 +287,12 @@
                                         </button>
                                     </form>
                                 </div>
+
+                                <!-- Auto-shown reminder when active shift exceeds 9 hours -->
+                                <div id="longShiftReminder" class="d-none mt-2 p-2 px-3 rounded-3 small fw-semibold"
+                                    style="background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;">
+                                    <i class="fas fa-bell me-1"></i>Working over 9 hours — don't forget to click <strong>End Work</strong> before leaving!
+                                </div>
                             </div>
 
                             <!-- Right: Focused Timer & Progress Sub-Panel -->
@@ -1178,6 +1184,10 @@
                                 display.style.color = '#15803D';
                                 progressBar.style.width = '100%';
                                 progressBar.classList.add('bg-success');
+                                const remBanner = document.getElementById('longShiftReminder');
+                                if (remBanner && activeMs >= 9 * 60 * 60 * 1000) {
+                                    remBanner.classList.remove('d-none');
+                                }
                             }
                         }
                     }

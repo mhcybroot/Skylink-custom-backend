@@ -282,6 +282,10 @@
                     return p(h) + ':' + p(m) + ':' + p(sec);
                 }
 
+                function shiftEndIsMidnight(endStr) {
+                    return !!(endStr && (endStr.startsWith('23:59') || endStr.startsWith('23:58')));
+                }
+
                 function classifyDay(statusRaw, workedSec, dateStr) {
                     const st = (statusRaw || '').toUpperCase();
                     if (workedSec > 0) {
@@ -350,21 +354,36 @@
                         const shiftInfo = (SHIFT_DATA_MAP && dateStr) ? SHIFT_DATA_MAP[dateStr] : null;
                         const hasShiftStart = !!(shiftInfo && shiftInfo.start);
                         const hasShiftEnd = !!(shiftInfo && shiftInfo.end);
+                        const shiftStatus = (shiftInfo && shiftInfo.status) ? shiftInfo.status.toUpperCase() : '';
                         const shiftNetSec = (shiftInfo && shiftInfo.netWorkedSecs > 0) ? shiftInfo.netWorkedSecs : 0;
                         const shiftBreakSec = (shiftInfo && shiftInfo.breakSecs > 0) ? shiftInfo.breakSecs : 0;
+                        const MAX_SANE_SEC = 12 * 3600; // >12h is likely a cron auto-stop at 23:59:59
 
-                        // Tracking state: SHIFT (started+ended), INCOMPLETE (started, not ended), NOSHIFT (punch only), NONE
+                        // Detect auto-stopped / abnormal shift (>12h or LEFT_WITHOUT_PUNCH at 23:59)
+                        const isAutoStoppedSpike = hasShiftStart && (
+                            (shiftEndIsMidnight(shiftInfo && shiftInfo.end) && shiftStatus === 'LEFT_WITHOUT_PUNCH') ||
+                            shiftNetSec > MAX_SANE_SEC
+                        );
+
+                        // Tracking state: SHIFT (valid started+ended), AUTO_STOPPED (cron closed), INCOMPLETE (started, not ended), NOSHIFT (punch only), NONE
                         let trackState = 'NONE';
-                        if (hasShiftStart && hasShiftEnd && shiftNetSec > 0) {
+                        let workedSec = 0;
+                        if (isAutoStoppedSpike) {
+                            trackState = 'AUTO_STOPPED';
+                            // Prefer realistic punch duration (<=12h) when available; otherwise exclude fake spike from totals
+                            workedSec = (punchWorkedSec > 0 && punchWorkedSec <= MAX_SANE_SEC) ? punchWorkedSec : 0;
+                        } else if (hasShiftStart && hasShiftEnd && shiftNetSec > 0) {
                             trackState = 'SHIFT';
+                            workedSec = shiftNetSec;
                         } else if (hasShiftStart && !hasShiftEnd) {
                             trackState = 'INCOMPLETE';
+                            workedSec = (punchWorkedSec > 0 && punchWorkedSec <= MAX_SANE_SEC) ? punchWorkedSec : 0;
                         } else if (punchWorkedSec > 0) {
                             trackState = 'NOSHIFT';
+                            workedSec = punchWorkedSec;
                         }
 
                         const usedShift = trackState === 'SHIFT';
-                        const workedSec = usedShift ? shiftNetSec : punchWorkedSec;
                         const workedHrs = workedSec / 3600;
                         const effectiveIn = (usedShift && !inStr && shiftInfo.start) ? shiftInfo.start : inStr;
                         const effectiveOut = (usedShift && !outStr && shiftInfo.end) ? shiftInfo.end : outStr;
@@ -376,9 +395,9 @@
                         if (trackState === 'SHIFT') {
                             shiftTrackedDays++;
                             shiftTotalSec += workedSec;
-                        } else if (trackState === 'NOSHIFT') {
+                        } else if (trackState === 'NOSHIFT' || trackState === 'AUTO_STOPPED') {
                             noShiftDays++;
-                            punchTotalSec += workedSec;
+                            if (workedSec > 0) punchTotalSec += workedSec;
                         } else if (trackState === 'INCOMPLETE') {
                             incompleteShiftDays++;
                         }
@@ -410,7 +429,7 @@
                         row.classList.remove('eah-row--noshift', 'eah-row--shift', 'eah-row--incomplete');
                         if (trackState === 'NOSHIFT') row.classList.add('eah-row--noshift');
                         if (trackState === 'SHIFT') row.classList.add('eah-row--shift');
-                        if (trackState === 'INCOMPLETE') row.classList.add('eah-row--incomplete');
+                        if (trackState === 'INCOMPLETE' || trackState === 'AUTO_STOPPED') row.classList.add('eah-row--incomplete');
 
                         // Update table cells
                         const hmsCell = row.querySelector('.eah-cell-hms');
@@ -419,14 +438,17 @@
 
                         if (hmsCell) {
                             const tipParts = [];
-                            if (usedShift && shiftInfo.start && shiftInfo.end) tipParts.push('Shift: ' + shiftInfo.start + ' → ' + shiftInfo.end);
-                            if (trackState === 'NOSHIFT') tipParts.push('Punch Only (No Shift Started)');
+                            if (usedShift && shiftInfo.start && shiftInfo.end) tipParts.push('Work: ' + shiftInfo.start + ' → ' + shiftInfo.end);
+                            if (trackState === 'AUTO_STOPPED') tipParts.push('Auto-stopped at day end (raw: ' + fmtHMS(shiftNetSec) + ')' + (workedSec > 0 ? ' — using punch time' : ' — excluded from total'));
+                            if (trackState === 'NOSHIFT') tipParts.push('Punch Only (Work Not Started)');
                             if (trackState === 'INCOMPLETE') tipParts.push('Started at ' + shiftInfo.start + ' — not ended');
                             if (workedSec > 0) tipParts.push(workedHrs.toFixed(2) + ' hrs');
 
                             let badgeHtml = '';
                             if (trackState === 'SHIFT') {
                                 badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Work Started</span></div>';
+                            } else if (trackState === 'AUTO_STOPPED') {
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-clock"></i>Auto-Stopped</span></div>';
                             } else if (trackState === 'NOSHIFT') {
                                 badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>Not Started</span></div>';
                             } else if (trackState === 'INCOMPLETE') {
@@ -471,6 +493,8 @@
                             let metaHtml = '';
                             if (trackState === 'SHIFT') {
                                 metaHtml += '<span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Work Started</span>';
+                            } else if (trackState === 'AUTO_STOPPED') {
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-clock"></i>Auto-Stopped</span>';
                             } else if (trackState === 'NOSHIFT') {
                                 metaHtml += '<span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>Work Not Started</span>';
                             } else if (trackState === 'INCOMPLETE') {
@@ -634,8 +658,8 @@
                             if (d.hrs > 0 && d.info.barColor) {
                                 const h = Math.max(2, (d.hrs / maxVal) * plotH);
                                 const y = padT + plotH - h;
-                                const isNoShift = d.trackState === 'NOSHIFT';
-                                const tip = d.date + ' • ' + (d.inStr || '-') + ' → ' + (d.outStr || '-') + ' • ' + d.hms + ' (' + d.info.text + (isNoShift ? ' — Work Not Started' : ' — Work Started') + ')';
+                                const isNoShift = d.trackState === 'NOSHIFT' || d.trackState === 'AUTO_STOPPED';
+                                const tip = d.date + ' • ' + (d.inStr || '-') + ' → ' + (d.outStr || '-') + ' • ' + d.hms + ' (' + d.info.text + (d.trackState === 'AUTO_STOPPED' ? ' — Auto-Stopped' : (d.trackState === 'NOSHIFT' ? ' — Work Not Started' : ' — Work Started')) + ')';
                                 svg += '<g><title>' + tip + '</title>';
                                 svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + d.info.barColor + '"' + (isNoShift ? ' fill-opacity="0.38" stroke="' + d.info.barColor + '" stroke-dasharray="3 2" stroke-width="1"' : '') + ' />';
                                 svg += '<text x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + (isNoShift ? '#6B7280' : '#111827') + '">' + d.hrs.toFixed(1) + '</text>';
