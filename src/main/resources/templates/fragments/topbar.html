@@ -1,43 +1,58 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <body th:fragment="topbar">
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm px-4">
-        <div class="d-flex w-100 justify-content-between align-items-center">
-            <button class="btn btn-outline-dark" id="sidebarToggle">
-                <i class="fas fa-bars"></i>
+    <nav class="navbar navbar-expand-lg sl-topbar">
+        <div class="d-flex w-100 justify-content-between align-items-center gap-2">
+            <!-- Brand Mark (replaces sidebar hamburger) -->
+            <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/dashboard" class="sl-brand-mark me-auto">
+                <span class="sl-brand-icon">S</span>
+                <span class="sl-brand-name" th:text="${companyName != null ? companyName : 'Skylink'}">Skylink</span>
+            </a>
+            <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" href="/employee/dashboard" class="sl-brand-mark me-auto">
+                <span class="sl-brand-icon">S</span>
+                <span class="sl-brand-name">Skylink</span>
+            </a>
+
+            <!-- Command Palette Trigger (ADMIN ONLY — matches command-palette.js) -->
+            <button sec:authorize="hasRole('ADMIN')"
+                class="btn sl-cmd-trigger d-none d-md-inline-flex align-items-center me-2"
+                id="cmdPaletteTrigger" type="button">
+                <i class="fas fa-search me-2"></i><span>Search... (Ctrl+K)</span>
             </button>
 
-            <!-- Command Palette Trigger -->
-            <button class="btn btn-light rounded-pill px-3 ms-3 me-auto text-secondary border shadow-sm"
-                id="cmdPaletteTrigger" style="min-width: 200px; text-align: left;">
-                <i class="fas fa-search me-2"></i> <span class="small">Search... (Ctrl+K)</span>
-            </button>
-
-            <!-- Notifications (Simplified) -->
-            <div class="nav-item me-3">
-                <a class="nav-link text-dark position-relative" th:href="@{/notifications/history}"
-                    title="View Notifications">
-                    <i class="fas fa-bell fa-lg"></i>
-                    <!-- No Badge, No Dropdown -->
+            <!-- Notifications -->
+            <div class="nav-item">
+                <a class="sl-icon-chip-btn" th:href="@{/notifications/history}" title="View Notifications">
+                    <i class="fas fa-bell"></i>
                 </a>
             </div>
 
+            <!-- User Dropdown with Plain Role Label -->
             <div class="dropdown">
-                <a class="nav-link dropdown-toggle text-secondary fw-bold" href="#" role="button" id="userDropdown"
+                <a class="dropdown-toggle sl-user-btn" href="#" role="button" id="userDropdown"
                     data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-user-circle me-1"></i>
+                    <i class="fas fa-user-circle" style="color: #6B7280;"></i>
                     <span sec:authentication="name">User</span>
-                    <span class="badge bg-secondary ms-1" sec:authentication="principal.authorities">[Role]</span>
+                    <span class="badge sl-role-pill" sec:authorize="hasRole('ADMIN')">Admin</span>
+                    <span class="badge sl-role-pill" sec:authorize="hasRole('HR') and !hasRole('ADMIN')">HR</span>
+                    <span class="badge sl-role-pill" sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')">Employee</span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                    <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
                     <li>
-                        <hr class="dropdown-divider">
+                        <a sec:authorize="hasRole('EMPLOYEE') and !hasAnyRole('ADMIN', 'HR')" class="dropdown-item rounded-2" href="/employee/change-password">
+                            <i class="fas fa-key me-2 text-muted"></i>Change Password
+                        </a>
+                        <a sec:authorize="hasAnyRole('ADMIN', 'HR')" class="dropdown-item rounded-2" href="/settings">
+                            <i class="fas fa-cog me-2 text-muted"></i>Settings
+                        </a>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider my-1">
                     </li>
                     <li>
                         <form th:action="@{/logout}" method="post" class="d-inline">
-                            <button type="submit" class="dropdown-item text-danger">
+                            <button type="submit" class="dropdown-item rounded-2 text-danger">
                                 <i class="fas fa-sign-out-alt me-2"></i>Logout
                             </button>
                         </form>
