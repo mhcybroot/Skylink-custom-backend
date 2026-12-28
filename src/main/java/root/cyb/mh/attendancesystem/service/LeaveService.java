@@ -207,17 +207,33 @@ public class LeaveService {
                         }
                     }
                     
-                    // Split Quota Deductions
-                    int sickPaid = Math.min(sickTaken, effectiveSickQuota);
-                    int sickUnpaid = Math.max(0, sickTaken - effectiveSickQuota);
+                    // Split Quota Deductions with Auto Cross-Pool Fallback (before marking Unpaid)
+                    int sickPaidOwn = Math.min(sickTaken, effectiveSickQuota);
+                    int sickOverflow = Math.max(0, sickTaken - effectiveSickQuota);
                     int sickRemaining = Math.max(0, effectiveSickQuota - sickTaken);
-                    double sickPercentage = effectiveSickQuota > 0 ? (sickTaken * 100.0 / effectiveSickQuota) : 0;
 
                     int casualTotalTaken = casualTaken + otherTaken;
-                    int casualPaid = Math.min(casualTotalTaken, effectiveCasualQuota);
-                    int casualUnpaid = Math.max(0, casualTotalTaken - effectiveCasualQuota);
+                    int casualPaidOwn = Math.min(casualTotalTaken, effectiveCasualQuota);
+                    int casualOverflow = Math.max(0, casualTotalTaken - effectiveCasualQuota);
                     int casualRemaining = Math.max(0, effectiveCasualQuota - casualTotalTaken);
-                    double casualPercentage = effectiveCasualQuota > 0 ? (casualTotalTaken * 100.0 / effectiveCasualQuota) : 0;
+
+                    // Cover overflow from the other pool's remaining paid balance
+                    int sickCoveredByCasual = Math.min(sickOverflow, casualRemaining);
+                    casualRemaining -= sickCoveredByCasual;
+                    int sickUnpaid = sickOverflow - sickCoveredByCasual;
+
+                    int casualCoveredBySick = Math.min(casualOverflow, sickRemaining);
+                    sickRemaining -= casualCoveredBySick;
+                    int casualUnpaid = casualOverflow - casualCoveredBySick;
+
+                    int sickPaid = sickPaidOwn + sickCoveredByCasual;
+                    int casualPaid = casualPaidOwn + casualCoveredBySick;
+
+                    int sickPoolUsed = sickPaidOwn + casualCoveredBySick + sickUnpaid;
+                    double sickPercentage = effectiveSickQuota > 0 ? (sickPoolUsed * 100.0 / effectiveSickQuota) : 0;
+
+                    int casualPoolUsed = casualPaidOwn + sickCoveredByCasual + casualUnpaid;
+                    double casualPercentage = effectiveCasualQuota > 0 ? (casualPoolUsed * 100.0 / effectiveCasualQuota) : 0;
 
                     int paidTaken = sickPaid + casualPaid;
                     int unpaidTaken = sickUnpaid + casualUnpaid;
@@ -288,6 +304,9 @@ public class LeaveService {
                     dto.setCasualUnpaidTaken(casualUnpaid);
                     dto.setCasualRemaining(casualRemaining);
                     dto.setCasualUsagePercentage(casualPercentage);
+
+                    dto.setSickCoveredByCasual(sickCoveredByCasual);
+                    dto.setCasualCoveredBySick(casualCoveredBySick);
                     
                     return dto;
                 })
@@ -331,8 +350,8 @@ public class LeaveService {
         int effectiveCasualQuota = employee.getEffectiveCasualQuota(defaultCasualQuota);
         int effectiveQuota = effectiveSickQuota + effectiveCasualQuota;
         
-        int cumulativeSickTaken = 0; // to calculate paid vs unpaid for sick
-        int cumulativeCasualTaken = 0; // to calculate paid vs unpaid for casual & other
+        int remainingSickQuota = effectiveSickQuota; // tracks remaining sick paid balance across the year
+        int remainingCasualQuota = effectiveCasualQuota; // tracks remaining casual & other paid balance across the year
         LocalDate joiningDate = employee.getJoiningDate() != null ? employee.getJoiningDate() : startOfYear;
 
         for (int m = 1; m <= 12; m++) {
@@ -373,9 +392,12 @@ public class LeaveService {
                         
                         if (type.contains("sick")) {
                             dto.getSickDates().add(dp);
-                            if (cumulativeSickTaken < effectiveSickQuota) {
+                            if (remainingSickQuota > 0) {
                                 dto.getPaidDates().add(dp);
-                                cumulativeSickTaken++;
+                                remainingSickQuota--;
+                            } else if (remainingCasualQuota > 0) {
+                                dto.getPaidDates().add(dp);
+                                remainingCasualQuota--;
                             } else {
                                 dto.getUnpaidDates().add(dp);
                             }
@@ -385,9 +407,12 @@ public class LeaveService {
                             } else {
                                 dto.getOtherDates().add(dp);
                             }
-                            if (cumulativeCasualTaken < effectiveCasualQuota) {
+                            if (remainingCasualQuota > 0) {
                                 dto.getPaidDates().add(dp);
-                                cumulativeCasualTaken++;
+                                remainingCasualQuota--;
+                            } else if (remainingSickQuota > 0) {
+                                dto.getPaidDates().add(dp);
+                                remainingSickQuota--;
                             } else {
                                 dto.getUnpaidDates().add(dp);
                             }

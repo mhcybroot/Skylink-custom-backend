@@ -52,13 +52,15 @@
                                             <div class="d-flex justify-content-center gap-1 flex-wrap">
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.7rem;" th:text="'Paid: ' + ${emp.sickPaidTaken}"></span>
                                                 <span th:if="${emp.sickUnpaidTaken > 0}" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill" style="font-size: 0.7rem;" th:text="'Unpaid: ' + ${emp.sickUnpaidTaken}"></span>
+                                                <span th:if="${emp.sickCoveredByCasual > 0}" class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill" style="font-size: 0.68rem;" th:text="${emp.sickCoveredByCasual} + ' from Casual'"></span>
+                                                <span th:if="${emp.casualCoveredBySick > 0}" class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 0.68rem;" th:text="${emp.casualCoveredBySick} + ' used by Casual'"></span>
                                                 <span class="badge bg-light text-muted border rounded-pill" style="font-size: 0.7rem;" th:text="'Left: ' + ${emp.sickRemaining}"></span>
                                             </div>
                                         </td>
                                         <!-- Casual & Others Quota -->
                                         <td class="text-center" style="min-width: 200px;">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <small class="text-muted"><span th:text="${emp.casualLeavesTaken + emp.otherLeavesTaken}">0</span> / <span th:text="${emp.casualQuota}">6</span> Days</small>
+                                                <small class="text-muted"><span th:text="${emp.casualLeavesTaken + emp.otherLeavesTaken + emp.sickCoveredByCasual}">0</span> / <span th:text="${emp.casualQuota}">6</span> Days</small>
                                                 <small class="fw-bold" th:classappend="${emp.casualUsagePercentage >= 100} ? 'text-danger' : 'text-secondary'" th:text="${#numbers.formatDecimal(emp.casualUsagePercentage, 1, 1)} + '%'"></small>
                                             </div>
                                             <div class="progress mb-2" style="height: 6px;">
@@ -68,6 +70,8 @@
                                             <div class="d-flex justify-content-center gap-1 flex-wrap">
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.7rem;" th:text="'Paid: ' + ${emp.casualPaidTaken}"></span>
                                                 <span th:if="${emp.casualUnpaidTaken > 0}" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill" style="font-size: 0.7rem;" th:text="'Unpaid: ' + ${emp.casualUnpaidTaken}"></span>
+                                                <span th:if="${emp.sickCoveredByCasual > 0}" class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill" style="font-size: 0.68rem;" th:text="${emp.sickCoveredByCasual} + ' used by Sick'"></span>
+                                                <span th:if="${emp.casualCoveredBySick > 0}" class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 0.68rem;" th:text="${emp.casualCoveredBySick} + ' from Sick'"></span>
                                                 <span class="badge bg-light text-muted border rounded-pill" style="font-size: 0.7rem;" th:text="'Left: ' + ${emp.casualRemaining}"></span>
                                             </div>
                                         </td>

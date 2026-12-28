@@ -747,8 +747,10 @@ public class ReportService {
 
                 int sickTakenBefore = countYearlyLeavesBeforeMonthByType(emp.getId(), year, month, allLeaves, true);
                 int casualTakenBefore = countYearlyLeavesBeforeMonthByType(emp.getId(), year, month, allLeaves, false);
-                int remainingSickQuota = Math.max(0, effectiveSick - sickTakenBefore);
-                int remainingCasualQuota = Math.max(0, effectiveCasual - casualTakenBefore);
+                int sickOverflowBefore = Math.max(0, sickTakenBefore - effectiveSick);
+                int casualOverflowBefore = Math.max(0, casualTakenBefore - effectiveCasual);
+                int remainingSickQuota = Math.max(0, Math.max(0, effectiveSick - sickTakenBefore) - casualOverflowBefore);
+                int remainingCasualQuota = Math.max(0, Math.max(0, effectiveCasual - casualTakenBefore) - sickOverflowBefore);
 
                 for (LocalDate date : monthDates) {
                     WorkSchedule schedule = resolveSchedule(emp.getId(), date, globalSchedule);
@@ -759,11 +761,25 @@ public class ReportService {
                         boolean isSick = matchedLeave.getLeaveType() != null && matchedLeave.getLeaveType().toLowerCase().contains("sick");
                         boolean isPaid;
                         if (isSick) {
-                            isPaid = remainingSickQuota > 0;
-                            if (isPaid) remainingSickQuota--;
+                            if (remainingSickQuota > 0) {
+                                remainingSickQuota--;
+                                isPaid = true;
+                            } else if (remainingCasualQuota > 0) {
+                                remainingCasualQuota--;
+                                isPaid = true;
+                            } else {
+                                isPaid = false;
+                            }
                         } else {
-                            isPaid = remainingCasualQuota > 0;
-                            if (isPaid) remainingCasualQuota--;
+                            if (remainingCasualQuota > 0) {
+                                remainingCasualQuota--;
+                                isPaid = true;
+                            } else if (remainingSickQuota > 0) {
+                                remainingSickQuota--;
+                                isPaid = true;
+                            } else {
+                                isPaid = false;
+                            }
                         }
 
                         if (isPaid) {
@@ -926,8 +942,10 @@ public class ReportService {
 
         int sickTakenBefore = countYearlyLeavesBeforeMonthByType(emp.getId(), year, month, allLeaves, true);
         int casualTakenBefore = countYearlyLeavesBeforeMonthByType(emp.getId(), year, month, allLeaves, false);
-        int remainingSickQuota = Math.max(0, effectiveSick - sickTakenBefore);
-        int remainingCasualQuota = Math.max(0, effectiveCasual - casualTakenBefore);
+        int sickOverflowBefore = Math.max(0, sickTakenBefore - effectiveSick);
+        int casualOverflowBefore = Math.max(0, casualTakenBefore - effectiveCasual);
+        int remainingSickQuota = Math.max(0, Math.max(0, effectiveSick - sickTakenBefore) - casualOverflowBefore);
+        int remainingCasualQuota = Math.max(0, Math.max(0, effectiveCasual - casualTakenBefore) - sickOverflowBefore);
 
         for (LocalDate date : monthDates) {
             WorkSchedule schedule = resolveSchedule(emp.getId(), date, globalSchedule);
@@ -950,11 +968,25 @@ public class ReportService {
                 boolean isSick = matchedLeave.getLeaveType() != null && matchedLeave.getLeaveType().toLowerCase().contains("sick");
                 boolean isPaid;
                 if (isSick) {
-                    isPaid = remainingSickQuota > 0;
-                    if (isPaid) remainingSickQuota--;
+                    if (remainingSickQuota > 0) {
+                        remainingSickQuota--;
+                        isPaid = true;
+                    } else if (remainingCasualQuota > 0) {
+                        remainingCasualQuota--;
+                        isPaid = true;
+                    } else {
+                        isPaid = false;
+                    }
                 } else {
-                    isPaid = remainingCasualQuota > 0;
-                    if (isPaid) remainingCasualQuota--;
+                    if (remainingCasualQuota > 0) {
+                        remainingCasualQuota--;
+                        isPaid = true;
+                    } else if (remainingSickQuota > 0) {
+                        remainingSickQuota--;
+                        isPaid = true;
+                    } else {
+                        isPaid = false;
+                    }
                 }
 
                 if (isPaid) {

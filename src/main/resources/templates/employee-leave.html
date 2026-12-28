@@ -8,206 +8,296 @@
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'leave')}">
         <section>
-            <div
-                class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                <h1 class="h2">Leave Requests</h1>
-            </div>
+            <div class="el-root">
+                <!-- Page-scoped DESIGN.md stylesheet inside <section> (layout.html discards child <head>) -->
+                <link href="/css/employee-leave-design.css" rel="stylesheet">
 
-            <!-- Quota Summary Cards (Sick Leave & Casual/Others) -->
-            <div class="row g-3 mb-4" th:if="${quota != null}">
-                <!-- Sick Leave Quota Card -->
-                <div class="col-md-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold text-danger">
-                                <i class="fas fa-notes-medical me-2"></i> Sick Leave Quota
-                            </h6>
-                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
-                                Remaining: <span th:text="${quota.sickRemaining}">6</span> Days
-                            </span>
+                <!-- ================================================================
+                     ZONE 1: Unified Header
+                     ================================================================ -->
+                <div class="card el-header-card mb-3">
+                    <div class="card-body py-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                        <div>
+                            <h1 class="mb-0 fw-bold" style="font-size: 1.2rem; color: #111827;">My Leave Requests</h1>
+                            <div class="small el-tabular mt-1" style="color: #4B5563;" th:if="${quota != null}">
+                                <i class="far fa-calendar-check me-1" style="color: #0F6B52;"></i>
+                                Annual Used: <strong style="color: #111827;" th:text="${quota.yearlyLeavesTaken}">0</strong>
+                                / <strong style="color: #111827;" th:text="${quota.annualQuota}">12</strong> Days
+                            </div>
                         </div>
-                        <div class="card-body pt-0">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted small">Used</span>
-                                <span class="fw-bold small">
-                                    <span th:text="${quota.sickLeavesTaken}">0</span> / <span th:text="${quota.sickQuota}">6</span> Days
-                                </span>
-                            </div>
-                            <div class="progress mb-3" style="height: 8px;">
-                                <div class="progress-bar bg-danger" role="progressbar"
-                                    th:style="'width: ' + ${quota.sickUsagePercentage > 100 ? 100 : quota.sickUsagePercentage} + '%'"
-                                    th:aria-valuenow="${quota.sickLeavesTaken}" aria-valuemin="0"
-                                    th:aria-valuemax="${quota.sickQuota}"></div>
-                            </div>
-                            <div class="row text-center g-2">
-                                <div class="col-6">
-                                    <div class="p-2 border rounded bg-light">
-                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Paid Taken</small>
-                                        <h6 class="mb-0 fw-bold text-success" th:text="${quota.sickPaidTaken}">0</h6>
+                        <a href="/employee/dashboard" class="btn el-btn-outline d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0">
+                            <i class="fas fa-arrow-left"></i><span>Back to Dashboard</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 2: Compact Horizontal Quota Summary Cards
+                     ================================================================ -->
+                <div class="row g-3 mb-3" th:if="${quota != null}">
+                    <!-- Sick Leave Quota -->
+                    <div class="col-md-6">
+                        <div class="card el-quota-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <div class="el-icon-chip el-icon-chip--danger">
+                                            <i class="fas fa-notes-medical"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-truncate" style="font-size: 0.92rem; color: #111827;">Sick Leave</div>
+                                            <div class="small el-tabular" style="color: #6B7280; font-size: 0.76rem;">
+                                                Used <strong style="color: #111827;" th:text="${quota.sickLeavesTaken}">0</strong> / <span th:text="${quota.sickQuota}">6</span> days
+                                            </div>
+                                        </div>
                                     </div>
+                                    <span class="el-pill el-pill--danger el-tabular flex-shrink-0">
+                                        <span th:text="${quota.sickRemaining}">6</span> Left
+                                    </span>
                                 </div>
-                                <div class="col-6">
-                                    <div class="p-2 border rounded bg-light">
-                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Unpaid Taken</small>
-                                        <h6 class="mb-0 fw-bold text-danger" th:text="${quota.sickUnpaidTaken}">0</h6>
+                                <div class="progress el-progress mb-2">
+                                    <div class="progress-bar bg-danger" role="progressbar"
+                                        th:style="'width: ' + ${quota.sickUsagePercentage > 100 ? 100 : quota.sickUsagePercentage} + '%'"
+                                        th:aria-valuenow="${quota.sickLeavesTaken}" aria-valuemin="0"
+                                        th:aria-valuemax="${quota.sickQuota}"></div>
+                                </div>
+                                <div class="el-quota-meta el-tabular">
+                                    <span>Paid: <strong style="color: #15803D;" th:text="${quota.sickPaidTaken}">0</strong></span>
+                                    <span class="el-dot">&middot;</span>
+                                    <span>Unpaid: <strong style="color: #C81E1E;" th:text="${quota.sickUnpaidTaken}">0</strong></span>
+                                    <span th:if="${quota.sickCoveredByCasual > 0}" class="el-pill el-pill--primary" style="font-size: 0.65rem; padding: 0.1rem 0.48rem;">
+                                        <span th:text="${quota.sickCoveredByCasual}">0</span> from Casual
+                                    </span>
+                                    <span th:if="${quota.casualCoveredBySick > 0}" class="el-pill el-pill--warning" style="font-size: 0.65rem; padding: 0.1rem 0.48rem;">
+                                        <span th:text="${quota.casualCoveredBySick}">0</span> used by Casual
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Casual & Others Quota -->
+                    <div class="col-md-6">
+                        <div class="card el-quota-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <div class="el-icon-chip el-icon-chip--warning">
+                                            <i class="fas fa-umbrella-beach"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-truncate" style="font-size: 0.92rem; color: #111827;">Casual &amp; Others</div>
+                                            <div class="small el-tabular" style="color: #6B7280; font-size: 0.76rem;">
+                                                Used <strong style="color: #111827;" th:text="${quota.casualLeavesTaken + quota.otherLeavesTaken + quota.sickCoveredByCasual}">0</strong> / <span th:text="${quota.casualQuota}">6</span> days
+                                            </div>
+                                        </div>
                                     </div>
+                                    <span class="el-pill el-pill--warning el-tabular flex-shrink-0">
+                                        <span th:text="${quota.casualRemaining}">6</span> Left
+                                    </span>
+                                </div>
+                                <div class="progress el-progress mb-2">
+                                    <div class="progress-bar bg-warning" role="progressbar"
+                                        th:style="'width: ' + ${quota.casualUsagePercentage > 100 ? 100 : quota.casualUsagePercentage} + '%'"
+                                        th:aria-valuenow="${quota.casualLeavesTaken + quota.otherLeavesTaken}" aria-valuemin="0"
+                                        th:aria-valuemax="${quota.casualQuota}"></div>
+                                </div>
+                                <div class="el-quota-meta el-tabular">
+                                    <span>Paid: <strong style="color: #15803D;" th:text="${quota.casualPaidTaken}">0</strong></span>
+                                    <span class="el-dot">&middot;</span>
+                                    <span>Unpaid: <strong style="color: #C81E1E;" th:text="${quota.casualUnpaidTaken}">0</strong></span>
+                                    <span th:if="${quota.sickCoveredByCasual > 0}" class="el-pill el-pill--warning" style="font-size: 0.65rem; padding: 0.1rem 0.48rem;">
+                                        <span th:text="${quota.sickCoveredByCasual}">0</span> used by Sick
+                                    </span>
+                                    <span th:if="${quota.casualCoveredBySick > 0}" class="el-pill el-pill--primary" style="font-size: 0.65rem; padding: 0.1rem 0.48rem;">
+                                        <span th:text="${quota.casualCoveredBySick}">0</span> from Sick
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Casual & Others Leave Quota Card -->
-                <div class="col-md-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold text-warning">
-                                <i class="fas fa-umbrella-beach me-2"></i> Casual & Others Quota
-                            </h6>
-                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">
-                                Remaining: <span th:text="${quota.casualRemaining}">6</span> Days
-                            </span>
-                        </div>
-                        <div class="card-body pt-0">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted small">Used</span>
-                                <span class="fw-bold small">
-                                    <span th:text="${quota.casualLeavesTaken + quota.otherLeavesTaken}">0</span> / <span th:text="${quota.casualQuota}">6</span> Days
-                                </span>
+                <!-- ================================================================
+                     ZONE 3: Organized 2-Column Workspace (No awkward tabs or dead space)
+                     Left: Apply Form  |  Right: Request History
+                     ================================================================ -->
+                <div class="row g-3 align-items-stretch">
+                    <!-- Left Column: Apply for Leave -->
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                                <h6 class="mb-0 fw-bold" style="color: #111827;">
+                                    <i class="far fa-paper-plane me-2" style="color: #0F6B52;"></i>Apply for Leave
+                                </h6>
+                                <span class="small" style="color: #6B7280;">New Request</span>
                             </div>
-                            <div class="progress mb-3" style="height: 8px;">
-                                <div class="progress-bar bg-warning" role="progressbar"
-                                    th:style="'width: ' + ${quota.casualUsagePercentage > 100 ? 100 : quota.casualUsagePercentage} + '%'"
-                                    th:aria-valuenow="${quota.casualLeavesTaken + quota.otherLeavesTaken}" aria-valuemin="0"
-                                    th:aria-valuemax="${quota.casualQuota}"></div>
+                            <div class="card-body d-flex flex-column">
+                                <form action="/leave/employee/apply" method="post" th:object="${newRequest}" id="leaveApplyForm" class="d-flex flex-column flex-grow-1">
+                                    <div class="mb-3">
+                                        <label class="form-label" for="leaveTypeSelect">Leave Type</label>
+                                        <select class="form-select" name="leaveType" id="leaveTypeSelect" required>
+                                            <option value="Sick">Sick Leave</option>
+                                            <option value="Casual" selected>Casual Leave</option>
+                                            <option value="Vacation">Vacation</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label" for="leaveStartDate">Start Date</label>
+                                            <input type="date" class="form-control el-tabular" name="startDate" id="leaveStartDate" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label" for="leaveEndDate">End Date</label>
+                                            <input type="date" class="form-control el-tabular" name="endDate" id="leaveEndDate" required>
+                                        </div>
+                                    </div>
+
+                                    <!-- Live Before -> After Quota Preview (neutral until dates selected) -->
+                                    <div id="quotaDeductionNotice" class="el-preview-box mb-3">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                            <span class="small fw-bold" id="quotaNoticeTitle" style="color: #111827;">
+                                                <i class="fas fa-info-circle me-1" style="color: #6B7280;"></i>Casual &amp; Others Balance
+                                            </span>
+                                            <span class="el-pill el-pill--primary el-tabular d-none" id="requestedDaysBadge">0 days</span>
+                                        </div>
+                                        <div id="quotaPreviewFlow" class="el-preview-flow">
+                                            <span class="el-preview-pill">Available: <strong id="previewBefore">6</strong> days</span>
+                                            <span class="small" style="color: #6B7280;">Pick dates to preview balance</span>
+                                        </div>
+                                        <div id="quotaWarningMsg" class="small fw-semibold mt-2 d-none" style="color: #C81E1E;"></div>
+                                    </div>
+
+                                    <div class="mb-3 flex-grow-1 d-flex flex-column">
+                                        <label class="form-label" for="leaveReason">Reason</label>
+                                        <textarea class="form-control flex-grow-1" name="reason" id="leaveReason" rows="3"
+                                            placeholder="Briefly describe the reason for your leave..." required></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn el-btn-primary w-100 mt-auto">
+                                        <i class="fas fa-paper-plane me-2"></i>Submit Leave Request
+                                    </button>
+                                </form>
                             </div>
-                            <div class="row text-center g-2">
-                                <div class="col-6">
-                                    <div class="p-2 border rounded bg-light">
-                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Paid Taken</small>
-                                        <h6 class="mb-0 fw-bold text-success" th:text="${quota.casualPaidTaken}">0</h6>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 border rounded bg-light">
-                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Unpaid Taken</small>
-                                        <h6 class="mb-0 fw-bold text-danger" th:text="${quota.casualUnpaidTaken}">0</h6>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tabs -->
-            <ul class="nav nav-tabs mb-4" id="leaveTabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="apply-tab" data-bs-toggle="tab" data-bs-target="#apply"
-                        type="button" role="tab">Apply for Leave</button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history"
-                        type="button" role="tab">My Request History</button>
-                </li>
-            </ul>
-
-            <div class="tab-content" id="leaveTabsContent">
-
-                <!-- Tab 1: Apply Form -->
-                <div class="tab-pane fade show active" id="apply" role="tabpanel">
-                    <div class="card shadow-sm col-md-8 mx-auto">
-                        <div class="card-body">
-                            <form action="/leave/employee/apply" method="post" th:object="${newRequest}">
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold">Leave Type</label>
-                                    <select class="form-select" field="*{leaveType}" name="leaveType" id="leaveTypeSelect" required onchange="handleLeaveTypeChange(this)">
-                                        <option value="Sick">Sick Leave</option>
-                                        <option value="Casual" selected>Casual Leave</option>
-                                        <option value="Vacation">Vacation</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                    <div id="quotaDeductionNotice" class="alert alert-warning py-2 px-3 small mt-2 d-flex align-items-center mb-0">
-                                        <i class="fas fa-info-circle me-2"></i>
-                                        <span id="quotaNoticeText">
-                                            This request will be deducted from your <strong>Casual & Others Leave Quota</strong>
-                                            <span th:if="${quota != null}">(Available: <strong th:text="${quota.casualRemaining}">6</strong> days)</span>.
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label">Start Date</label>
-                                        <input type="date" class="form-control" field="*{startDate}" name="startDate"
-                                            required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label">End Date</label>
-                                        <input type="date" class="form-control" field="*{endDate}" name="endDate"
-                                            required>
-                                    </div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Reason</label>
-                                    <textarea class="form-control" field="*{reason}" name="reason" rows="3"
-                                        required></textarea>
-                                </div>
-                                <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Submit Request</button>
-                                </div>
-                            </form>
                         </div>
                     </div>
-                </div>
 
-                <!-- Tab 2: History Table -->
-                <div class="tab-pane fade" id="history" role="tabpanel">
-                    <div class="card shadow-sm">
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-striped mb-0">
-                                    <thead class="table-light">
+                    <!-- Right Column: My Request History -->
+                    <div class="col-lg-7">
+                        <div class="card h-100 d-flex flex-column">
+                            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="mb-0 fw-bold" style="color: #111827;">
+                                        <i class="fas fa-history me-2" style="color: #0F6B52;"></i>My Request History
+                                    </h6>
+                                    <span class="el-tab-count" th:text="${history != null ? #lists.size(history) : 0}">0</span>
+                                </div>
+                                <span id="elVisibleCount" class="small el-tabular" style="color: #6B7280;"></span>
+                            </div>
+
+                            <!-- Status Filter Chips -->
+                            <div class="el-filter-bar d-flex flex-wrap align-items-center gap-1" id="elStatusFilters">
+                                <button type="button" class="el-chip is-active" data-filter="ALL">All</button>
+                                <button type="button" class="el-chip" data-filter="PENDING">Pending</button>
+                                <button type="button" class="el-chip" data-filter="APPROVED">Approved</button>
+                                <button type="button" class="el-chip" data-filter="REJECTED">Rejected</button>
+                                <button type="button" class="el-chip" data-filter="HR">HR Force</button>
+                            </div>
+
+                            <!-- Desktop Table -->
+                            <div class="table-responsive d-none d-md-block flex-grow-1 el-history-scroll">
+                                <table class="table align-middle mb-0">
+                                    <thead>
                                         <tr>
-                                            <th>Requested On</th>
                                             <th>Type</th>
                                             <th>Dates</th>
-                                            <th>Reason</th>
+                                            <th class="text-center">Days</th>
                                             <th>Status</th>
-                                            <th>Reviewer Comments</th>
+                                            <th>Reason / Note</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr th:each="req : ${history}">
+                                        <tr th:each="req : ${history}" class="el-hist-row"
+                                            th:attr="data-status=${req.status.name()},data-hr=${req.isHrAction ? '1' : '0'},data-start=${req.startDate},data-end=${req.endDate}">
                                             <td>
-                                                <div class="small fw-medium" th:text="${#temporals.format(req.createdAt, 'MMM dd, yyyy')}">Jan 01, 2024</div>
-                                                <div class="small text-muted" th:text="${#temporals.format(req.createdAt, 'hh:mm a')}">10:00 AM</div>
+                                                <span class="el-pill"
+                                                    th:classappend="${req.isHrAction or (req.leaveType != null and req.leaveType.contains('Force Leave')) ? 'el-pill--danger' : 'el-pill--primary'}"
+                                                    th:text="${req.leaveType}">Sick</span>
+                                                <div class="small el-tabular mt-1" style="color: #6B7280; font-size: 0.7rem;"
+                                                    th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy')}">01 Jan 2026</div>
+                                                <div th:if="${req.isHrAction}" class="mt-1">
+                                                    <span class="el-pill el-pill--warning" style="font-size: 0.62rem;">
+                                                        <i class="fas fa-exclamation-circle"></i>HR Force
+                                                    </span>
+                                                </div>
                                             </td>
+                                            <td class="el-tabular small fw-semibold" style="white-space: nowrap;">
+                                                <div th:text="${req.startDate}"></div>
+                                                <div style="color: #6B7280; font-weight: 500; font-size: 0.74rem;">
+                                                    to <span th:text="${req.endDate}"></span>
+                                                </div>
+                                            </td>
+                                            <td class="text-center el-tabular fw-bold el-days-cell">-</td>
                                             <td>
-                                                <span th:text="${req.leaveType}" class="badge mb-1" th:classappend="${req.isHrAction or (req.leaveType != null and req.leaveType.contains('Force Leave')) ? 'bg-danger' : 'bg-secondary'}">Sick</span>
-                                                <span th:if="${req.isHrAction}" class="badge bg-warning text-dark d-block" style="font-size: 0.7rem;">HR Action Force Leave Deduction</span>
+                                                <span class="el-pill"
+                                                    th:classappend="${req.status.name() == 'APPROVED' ? 'el-pill--success' : (req.status.name() == 'REJECTED' ? 'el-pill--danger' : 'el-pill--warning')}">
+                                                    <i class="fas"
+                                                        th:classappend="${req.status.name() == 'APPROVED' ? 'fa-check-circle' : (req.status.name() == 'REJECTED' ? 'fa-times-circle' : 'fa-clock')}"></i>
+                                                    <span th:text="${#strings.capitalize(#strings.toLowerCase(req.status.name()))}">Pending</span>
+                                                </span>
                                             </td>
-                                            <td>
-                                                <span th:text="${req.startDate}"></span> to <span
-                                                    th:text="${req.endDate}"></span>
-                                            </td>
-                                            <td th:text="${req.reason}">Fever</td>
-                                            <td>
-                                                <span class="badge"
-                                                    th:classappend="${req.status.name() == 'APPROVED' ? 'bg-success' : (req.status.name() == 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')}"
-                                                    th:text="${req.status}">PENDING</span>
-                                            </td>
-                                            <td class="small text-muted">
-                                                <div th:if="${req.adminComment != null}">
-                                                    <strong th:text="${req.reviewedBy}">Admin</strong>:
-                                                    <span th:text="${req.adminComment}"></span>
+                                            <td class="small" style="min-width: 160px;">
+                                                <div class="el-reason-text" th:text="${req.reason}">Fever</div>
+                                                <div class="mt-2 pt-2 el-note-text" style="border-top: 1px dashed #E5E7EB; color: #6B7280; font-size: 0.74rem;"
+                                                    th:if="${req.adminComment != null and !#strings.isEmpty(req.adminComment)}">
+                                                    <strong style="color: #111827;" th:text="${req.reviewedBy}">Admin</strong>:
+                                                    <span class="el-reason-text" style="color: #6B7280;" th:text="${req.adminComment}"></span>
                                                 </div>
                                             </td>
                                         </tr>
                                         <tr th:if="${history.isEmpty()}">
-                                            <td colspan="6" class="text-center text-muted">No leave requests found.</td>
+                                            <td colspan="5" class="text-center py-5" style="color: #4B5563;">
+                                                <i class="far fa-calendar-times d-block mb-2 fa-lg opacity-50"></i>
+                                                No leave requests found.
+                                            </td>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
+
+                            <!-- Mobile Stacked Leave Cards (< 768px) -->
+                            <div class="el-mobile-cards d-md-none" id="elMobileCards">
+                                <div th:each="req : ${history}" class="el-leave-card el-hist-card"
+                                    th:attr="data-status=${req.status.name()},data-hr=${req.isHrAction ? '1' : '0'},data-start=${req.startDate},data-end=${req.endDate}">
+                                    <div class="el-leave-card-top">
+                                        <div class="d-flex flex-wrap align-items-center gap-1">
+                                            <span class="el-pill"
+                                                th:classappend="${req.isHrAction or (req.leaveType != null and req.leaveType.contains('Force Leave')) ? 'el-pill--danger' : 'el-pill--primary'}"
+                                                th:text="${req.leaveType}">Sick</span>
+                                            <span th:if="${req.isHrAction}" class="el-pill el-pill--warning" style="font-size: 0.64rem;">HR Force</span>
+                                        </div>
+                                        <span class="el-pill"
+                                            th:classappend="${req.status.name() == 'APPROVED' ? 'el-pill--success' : (req.status.name() == 'REJECTED' ? 'el-pill--danger' : 'el-pill--warning')}">
+                                            <span th:text="${#strings.capitalize(#strings.toLowerCase(req.status.name()))}">Pending</span>
+                                        </span>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <div class="el-leave-card-dates">
+                                            <span th:text="${req.startDate}"></span> &rarr; <span th:text="${req.endDate}"></span>
+                                        </div>
+                                        <span class="small fw-bold el-tabular el-days-cell" style="color: #0F6B52;">-</span>
+                                    </div>
+                                    <div class="el-leave-card-reason el-reason-text" th:text="${req.reason}">Fever</div>
+                                    <div class="el-leave-card-note" th:if="${req.adminComment != null and !#strings.isEmpty(req.adminComment)}">
+                                        <strong style="color: #111827;" th:text="${req.reviewedBy}">Admin</strong>:
+                                        <span class="el-reason-text" style="color: #6B7280;" th:text="${req.adminComment}"></span>
+                                    </div>
+                                </div>
+                                <div th:if="${history.isEmpty()}" class="text-center py-4 small" style="color: #4B5563;">
+                                    No leave requests found.
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -216,12 +306,7 @@
         </section>
 
         <script th:inline="javascript">
-            function handleLeaveTypeChange(select) {
-                const val = select.value.toLowerCase();
-                const noticeText = document.getElementById('quotaNoticeText');
-                const noticeBox = document.getElementById('quotaDeductionNotice');
-                if (!noticeText || !noticeBox) return;
-
+            document.addEventListener('DOMContentLoaded', function () {
                 /*[# th:if="${quota != null}"]*/
                 const sickRemaining = /*[[${quota.sickRemaining}]]*/ 6;
                 const casualRemaining = /*[[${quota.casualRemaining}]]*/ 6;
@@ -231,14 +316,139 @@
                 const casualRemaining = 6;
                 /*[/]*/
 
-                if (val === 'sick') {
-                    noticeBox.className = "alert alert-danger py-2 px-3 small mt-2 d-flex align-items-center mb-0";
-                    noticeText.innerHTML = `This request will be deducted from your <strong>Sick Leave Quota</strong> (Available: <strong>${sickRemaining}</strong> days).`;
-                } else {
-                    noticeBox.className = "alert alert-warning py-2 px-3 small mt-2 d-flex align-items-center mb-0";
-                    noticeText.innerHTML = `This request will be deducted from your <strong>Casual & Others Leave Quota</strong> (Available: <strong>${casualRemaining}</strong> days).`;
+                const typeSel = document.getElementById('leaveTypeSelect');
+                const startInput = document.getElementById('leaveStartDate');
+                const endInput = document.getElementById('leaveEndDate');
+                const noticeBox = document.getElementById('quotaDeductionNotice');
+                const noticeTitle = document.getElementById('quotaNoticeTitle');
+                const daysBadge = document.getElementById('requestedDaysBadge');
+                const previewFlow = document.getElementById('quotaPreviewFlow');
+                const warnMsg = document.getElementById('quotaWarningMsg');
+
+                function calcInclusiveDays(s, e) {
+                    if (!s || !e) return 0;
+                    const d1 = new Date(s + 'T00:00:00');
+                    const d2 = new Date(e + 'T00:00:00');
+                    if (isNaN(d1) || isNaN(d2) || d2 < d1) return -1;
+                    return Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
                 }
-            }
+
+                function updatePreview() {
+                    if (!typeSel || !noticeBox) return;
+                    const isSick = typeSel.value.toLowerCase() === 'sick';
+                    const avail = isSick ? sickRemaining : casualRemaining;
+                    const otherAvail = isSick ? casualRemaining : sickRemaining;
+                    const totalAvail = avail + otherAvail;
+                    const label = isSick ? 'Sick Leave Balance' : 'Casual & Others Balance';
+                    const otherLabel = isSick ? 'Casual' : 'Sick';
+
+                    // Keep endDate >= startDate
+                    if (startInput && endInput) {
+                        if (startInput.value) {
+                            endInput.min = startInput.value;
+                            if (endInput.value && endInput.value < startInput.value) {
+                                endInput.value = startInput.value;
+                            }
+                        }
+                    }
+
+                    const days = calcInclusiveDays(startInput ? startInput.value : '', endInput ? endInput.value : '');
+                    warnMsg.classList.add('d-none');
+
+                    if (days > 0) {
+                        const fromOwn = Math.min(days, avail);
+                        const overflow = Math.max(0, days - avail);
+                        const fromOther = Math.min(overflow, otherAvail);
+                        const unpaid = Math.max(0, overflow - fromOther);
+                        const totalAfter = Math.max(0, totalAvail - days);
+
+                        daysBadge.classList.remove('d-none');
+                        daysBadge.textContent = days + ' day' + (days === 1 ? '' : 's');
+                        daysBadge.className = 'el-pill el-tabular ' + (unpaid > 0 ? 'el-pill--danger' : 'el-pill--primary');
+
+                        let flowHtml =
+                            '<span class="el-preview-pill">Available: <strong>' + totalAvail + '</strong></span>' +
+                            '<i class="fas fa-arrow-right small" style="color:#6B7280;"></i>' +
+                            '<span class="el-preview-pill">After: <strong style="color:' + (unpaid > 0 ? '#C81E1E' : '#0F6B52') + ';">' + totalAfter + '</strong> left</span>';
+
+                        if (fromOther > 0) {
+                            flowHtml += '<span class="small w-100 mt-1" style="color:#4B5563;">' +
+                                (fromOwn > 0 ? fromOwn + ' from ' + (isSick ? 'Sick' : 'Casual') + ' + ' : '') +
+                                '<strong>' + fromOther + ' auto from ' + otherLabel + '</strong>' +
+                                '</span>';
+                        }
+                        previewFlow.innerHTML = flowHtml;
+
+                        if (unpaid > 0) {
+                            noticeTitle.innerHTML = '<i class="fas fa-exclamation-circle me-1" style="color:#C81E1E;"></i>' + label;
+                            noticeBox.className = 'el-preview-box el-preview-box--sick mb-3';
+                            warnMsg.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>' + unpaid + ' day' + (unpaid === 1 ? '' : 's') + ' exceed your total paid balance and may be unpaid.';
+                            warnMsg.classList.remove('d-none');
+                        } else {
+                            noticeTitle.innerHTML = '<i class="fas fa-check-circle me-1" style="color:#0F6B52;"></i>' + label;
+                            noticeBox.className = 'el-preview-box el-preview-box--ok mb-3';
+                        }
+                    } else {
+                        daysBadge.classList.add('d-none');
+                        noticeTitle.innerHTML = '<i class="fas fa-info-circle me-1" style="color:#6B7280;"></i>' + label;
+                        noticeBox.className = 'el-preview-box mb-3';
+                        previewFlow.innerHTML =
+                            '<span class="el-preview-pill">Own: <strong>' + avail + '</strong></span>' +
+                            '<span class="el-preview-pill">Other (' + otherLabel + '): <strong>' + otherAvail + '</strong></span>';
+                    }
+                }
+
+                if (typeSel) typeSel.addEventListener('change', updatePreview);
+                if (startInput) startInput.addEventListener('change', updatePreview);
+                if (endInput) endInput.addEventListener('change', updatePreview);
+                updatePreview();
+
+                // Calculate inclusive Days inside History table + mobile cards
+                document.querySelectorAll('.el-hist-row, .el-hist-card').forEach(el => {
+                    const days = calcInclusiveDays(el.getAttribute('data-start'), el.getAttribute('data-end'));
+                    const cell = el.querySelector('.el-days-cell');
+                    if (cell && days > 0) {
+                        cell.textContent = days + (el.classList.contains('el-hist-card') ? (days === 1 ? ' day' : ' days') : '');
+                    }
+                });
+
+                // Client-side Status Filter Pills (both desktop table & mobile cards)
+                const filterWrap = document.getElementById('elStatusFilters');
+                const visibleCountEl = document.getElementById('elVisibleCount');
+                const histRows = Array.from(document.querySelectorAll('.el-hist-row'));
+                const histCards = Array.from(document.querySelectorAll('.el-hist-card'));
+
+                function applyFilter(filter) {
+                    const match = el => {
+                        if (filter === 'ALL') return true;
+                        if (filter === 'HR') return el.getAttribute('data-hr') === '1';
+                        return (el.getAttribute('data-status') || '').toUpperCase() === filter;
+                    };
+                    let shown = 0;
+                    histRows.forEach(r => {
+                        const ok = match(r);
+                        r.style.display = ok ? '' : 'none';
+                        if (ok) shown++;
+                    });
+                    histCards.forEach(c => {
+                        c.style.display = match(c) ? '' : 'none';
+                    });
+                    if (visibleCountEl) {
+                        visibleCountEl.textContent = shown + ' request' + (shown === 1 ? '' : 's');
+                    }
+                }
+
+                if (filterWrap) {
+                    filterWrap.querySelectorAll('.el-chip').forEach(btn => {
+                        btn.addEventListener('click', function () {
+                            filterWrap.querySelectorAll('.el-chip').forEach(b => b.classList.remove('is-active'));
+                            btn.classList.add('is-active');
+                            applyFilter(btn.getAttribute('data-filter'));
+                        });
+                    });
+                }
+                applyFilter('ALL');
+            });
         </script>
     </div>
 </body>

@@ -32,4 +32,8 @@ public class EmployeeLeaveQuotaDto {
     private int casualUnpaidTaken;
     private int casualRemaining;
     private double casualUsagePercentage;
+
+    // Cross-pool overflow tracking (auto-covered from the other pool before unpaid)
+    private int sickCoveredByCasual;
+    private int casualCoveredBySick;
 }

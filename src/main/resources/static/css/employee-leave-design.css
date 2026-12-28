@@ -1,0 +1,438 @@
+/* ==========================================================================
+   Employee Leave Requests — DESIGN.md (Latex Business Book Standard)
+   Strictly scoped under `.el-root` for /leave/employee ONLY.
+   ========================================================================== */
+
+.el-root {
+    --el-primary: #0F6B52;
+    --el-primary-hover: #0B5541;
+    --el-primary-soft: #ECFDF5;
+    --el-primary-border: #A7F3D0;
+
+    --el-canvas: #F6F7F9;
+    --el-surface: #FFFFFF;
+    --el-surface-alt: #F9FAFB;
+    --el-border: #E5E7EB;
+    --el-border-strong: #D1D5DB;
+
+    --el-text: #111827;
+    --el-text-secondary: #4B5563;
+    --el-text-muted: #6B7280;
+
+    --el-success: #15803D;
+    --el-success-bg: #F0FDF4;
+    --el-success-border: #BBF7D0;
+
+    --el-danger: #C81E1E;
+    --el-danger-bg: #FEF2F2;
+    --el-danger-border: #FECACA;
+
+    --el-warning: #B45309;
+    --el-warning-bg: #FFFBEB;
+    --el-warning-border: #FDE68A;
+
+    --el-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--el-font);
+    color: var(--el-text);
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    /* Clear space so the floating bottom dock never covers buttons or rows */
+    padding-bottom: 96px;
+}
+
+.el-root *,
+.el-root *::before,
+.el-root *::after {
+    box-sizing: border-box;
+}
+
+.el-root .el-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+.el-root .min-w-0 {
+    min-width: 0;
+}
+
+/* Flat Card Reset */
+.el-root .card {
+    background: var(--el-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--el-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+    overflow: hidden;
+}
+
+.el-root .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.el-root .card-header {
+    background: var(--el-surface) !important;
+    border-bottom: 1px solid var(--el-border) !important;
+    padding: 0.85rem 1.1rem !important;
+}
+
+.el-root .card-body {
+    padding: 1.05rem 1.1rem !important;
+}
+
+.el-root .el-header-card {
+    border-left: 4px solid var(--el-primary) !important;
+}
+
+/* Compact Quota Cards */
+.el-root .el-quota-card .card-body {
+    padding: 0.85rem 1.05rem !important;
+}
+
+.el-root .el-icon-chip {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.el-root .el-icon-chip--danger {
+    background: var(--el-danger-bg);
+    border: 1px solid var(--el-danger-border);
+    color: var(--el-danger);
+}
+
+.el-root .el-icon-chip--warning {
+    background: var(--el-warning-bg);
+    border: 1px solid var(--el-warning-border);
+    color: var(--el-warning);
+}
+
+.el-root .el-progress {
+    height: 7px;
+    background: var(--el-border);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.el-root .el-progress .progress-bar {
+    border-radius: 9999px;
+}
+
+.el-root .el-quota-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    color: var(--el-text-secondary);
+}
+
+.el-root .el-dot {
+    color: var(--el-border-strong);
+}
+
+/* Buttons */
+.el-root .btn {
+    font-family: var(--el-font) !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+.el-root .btn:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.el-root .el-btn-outline {
+    background: var(--el-surface) !important;
+    border: 1px solid var(--el-border) !important;
+    color: var(--el-text) !important;
+    padding: 0.46rem 0.9rem;
+    font-size: 0.84rem;
+}
+
+.el-root .el-btn-outline:hover {
+    background: var(--el-canvas) !important;
+    border-color: var(--el-border-strong) !important;
+}
+
+.el-root .el-btn-primary {
+    background: var(--el-primary) !important;
+    border: 1px solid var(--el-primary) !important;
+    color: #FFFFFF !important;
+    min-height: 46px;
+    font-size: 0.92rem;
+}
+
+.el-root .el-btn-primary:hover {
+    background: var(--el-primary-hover) !important;
+    border-color: var(--el-primary-hover) !important;
+}
+
+/* Form Controls */
+.el-root .form-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--el-text);
+    margin-bottom: 0.35rem;
+}
+
+.el-root .form-control,
+.el-root .form-select {
+    font-family: var(--el-font) !important;
+    background: var(--el-surface) !important;
+    border: 1px solid var(--el-border) !important;
+    border-radius: 10px !important;
+    color: var(--el-text) !important;
+    font-size: 0.88rem !important;
+    padding: 0.56rem 0.8rem !important;
+    box-shadow: none !important;
+}
+
+.el-root .form-control:focus,
+.el-root .form-select:focus {
+    border-color: var(--el-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+/* Live Before -> After Quota Preview Box */
+.el-root .el-preview-box {
+    border-radius: 10px;
+    border: 1px solid var(--el-border);
+    background: var(--el-surface-alt);
+    padding: 0.72rem 0.88rem;
+}
+
+.el-root .el-preview-box--sick {
+    background: var(--el-danger-bg);
+    border-color: var(--el-danger-border);
+}
+
+.el-root .el-preview-box--ok {
+    background: var(--el-primary-soft);
+    border-color: var(--el-primary-border);
+}
+
+.el-root .el-preview-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.el-root .el-preview-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: var(--el-surface);
+    border: 1px solid var(--el-border);
+    border-radius: 7px;
+    padding: 0.2rem 0.52rem;
+    color: var(--el-text);
+}
+
+/* Count Badge */
+.el-root .el-tab-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.12rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--el-canvas);
+    border: 1px solid var(--el-border);
+    color: var(--el-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Status Filter Bar */
+.el-root .el-filter-bar {
+    padding: 0.65rem 1.1rem;
+    background: var(--el-surface-alt);
+    border-bottom: 1px solid var(--el-border);
+}
+
+/* Semantic Pills */
+.el-root .el-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 0.2rem 0.58rem;
+    border-radius: 9999px;
+    border: 1px solid var(--el-border);
+    background: var(--el-canvas);
+    color: var(--el-text-secondary);
+    white-space: nowrap;
+}
+
+.el-root .el-pill--success {
+    background: var(--el-success-bg);
+    border-color: var(--el-success-border);
+    color: var(--el-success);
+}
+
+.el-root .el-pill--danger {
+    background: var(--el-danger-bg);
+    border-color: var(--el-danger-border);
+    color: var(--el-danger);
+}
+
+.el-root .el-pill--warning {
+    background: var(--el-warning-bg);
+    border-color: var(--el-warning-border);
+    color: var(--el-warning);
+}
+
+.el-root .el-pill--primary {
+    background: var(--el-primary-soft);
+    border-color: var(--el-primary-border);
+    color: var(--el-primary);
+}
+
+/* Status Filter Chips */
+.el-root .el-chip {
+    border: 1px solid var(--el-border);
+    background: var(--el-surface);
+    color: var(--el-text-secondary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.24rem 0.66rem;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.el-root .el-chip:hover {
+    background: var(--el-canvas);
+    color: var(--el-text);
+}
+
+.el-root .el-chip.is-active {
+    background: var(--el-primary-soft);
+    border-color: var(--el-primary-border);
+    color: var(--el-primary);
+}
+
+/* Scrollable History Table Area */
+.el-root .el-history-scroll {
+    max-height: 460px;
+    overflow-y: auto;
+}
+
+/* Clean Hairline Table (Matching Attendance Report) */
+.el-root .table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+    font-size: 0.82rem !important;
+}
+
+.el-root .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #1B3A57 !important;
+    color: #FFFFFF !important;
+    font-size: 0.69rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    border: 0 !important;
+    padding: 0.6rem 0.78rem !important;
+    white-space: nowrap;
+}
+
+.el-root .table tbody tr {
+    background: var(--el-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    animation: none !important;
+    transform: none !important;
+    border-bottom: 1px solid var(--el-border) !important;
+}
+
+.el-root .table tbody tr:hover {
+    background: var(--el-surface-alt) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.el-root .table tbody td {
+    padding: 0.68rem 0.78rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--el-text);
+    vertical-align: top;
+}
+
+/* Mobile Stacked Leave Cards (< 768px) */
+.el-root .el-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.85rem;
+}
+
+.el-root .el-leave-card {
+    background: var(--el-surface);
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    padding: 0.78rem 0.88rem;
+}
+
+.el-root .el-leave-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.42rem;
+}
+
+.el-root .el-leave-card-dates {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--el-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.el-root .el-reason-text {
+    color: #374151;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.48;
+}
+
+.el-root .el-leave-card-reason {
+    font-size: 0.8rem;
+    color: var(--el-text-secondary);
+    margin-top: 0.25rem;
+}
+
+.el-root .el-leave-card-note {
+    font-size: 0.74rem;
+    color: var(--el-text-muted);
+    margin-top: 0.42rem;
+    padding-top: 0.42rem;
+    border-top: 1px solid var(--el-border);
+}
