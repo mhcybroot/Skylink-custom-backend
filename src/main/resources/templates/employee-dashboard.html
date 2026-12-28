@@ -8,333 +8,1070 @@
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'dashboard')}">
         <section>
-            <!-- 1. Hero Header -->
-            <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4 shadow-sm" role="alert">
-                <i class="fas fa-check-circle me-1"></i> <span th:text="${success}">Success</span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
+            <div class="emp-dash-root">
+                <!-- Load Noto Sans + Bengali & page-scoped DESIGN.md stylesheet inside <section>
+                     because layout.html discards <head> of child templates during th:replace. -->
+                <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+                <link href="/css/employee-dashboard-design.css" rel="stylesheet">
 
-            <!-- Live Clock Status Bar -->
-            <div class="d-flex align-items-center justify-content-between px-3 py-2 mb-3"
-                style="background: linear-gradient(135deg, #0d1b2a, #1a3050); border-radius: 10px; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-                <div class="d-flex align-items-center gap-3">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span
-                            style="width:10px; height:10px; background:#22c55e; border-radius:50%; display:inline-block; animation:emp-pulse-dot 1.5s infinite;"></span>
-                        <span
-                            style="font-size:0.75rem; font-weight:600; letter-spacing:0.08em; color:#86efac; text-transform:uppercase;">Online</span>
-                    </div>
-                    <div style="width:1px; height:24px; background:rgba(255,255,255,0.15);"></div>
-                    <span id="emp-status-date" style="font-size:0.8rem; color:#94a3b8; font-weight:500;"></span>
+                <!-- ================================================================
+                     ZONE 1: Alerts + Unified Header & Identity Card
+                     (Merges Live Clock Bar + Welcome Card + Shift + Profile Card)
+                     ================================================================ -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-3 d-flex align-items-center" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}">Success</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-                <span id="emp-status-clock"
-                    style="font-size:1.2rem; font-weight:700; letter-spacing:0.05em; font-variant-numeric:tabular-nums;"></span>
+
+                <div class="card ed-header-card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                            <!-- Left: Interactive Avatar + Identity -->
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <form id="avatarForm" action="/employee/profile/upload" method="post"
+                                    enctype="multipart/form-data" style="display: none;">
+                                    <input type="file" name="file" id="avatarInput" accept="image/*"
+                                        onchange="document.getElementById('avatarForm').submit();">
+                                </form>
+
+                                <div class="ed-avatar-wrap"
+                                    onclick="document.getElementById('avatarInput').click();"
+                                    title="Click to change photo">
+                                    <div th:if="${employee.avatarPath != null}" class="ed-avatar-img">
+                                        <img th:src="${employee.avatarPath}" alt="Profile" class="w-100 h-100"
+                                            style="object-fit: cover;">
+                                    </div>
+                                    <div th:if="${employee.avatarPath == null}" class="ed-avatar-fallback">
+                                        <span th:text="${employee.name != null and !#strings.isEmpty(employee.name) ? #strings.substring(employee.name,0,1) : 'U'}">U</span>
+                                    </div>
+                                    <span class="ed-avatar-cam" aria-hidden="true">
+                                        <i class="fas fa-camera"></i>
+                                    </span>
+                                </div>
+
+                                <div class="min-w-0">
+                                    <h5 class="mb-1 fw-bold ed-truncate" style="font-size: 1.2rem; color: #111827;"
+                                        th:text="${'Welcome back, ' + employee.name}">Welcome back, User</h5>
+                                    <div class="d-flex flex-wrap align-items-center gap-x-2 gap-y-1 small" style="color: #4B5563;">
+                                        <span class="ed-tabular me-2">
+                                            <i class="fas fa-id-badge me-1"></i><span th:text="${employee.id}">ID</span>
+                                        </span>
+                                        <span class="me-2">
+                                            <i class="fas fa-building me-1"></i><span th:text="${employee.department != null ? employee.department.name : 'Unassigned'}">Dept</span>
+                                        </span>
+                                        <span class="me-2" th:if="${employee.role != null}">
+                                            <i class="fas fa-user-tag me-1"></i><span th:text="${employee.role}">Role</span>
+                                        </span>
+                                        <a href="/employee/change-password"
+                                            class="text-decoration-none fw-semibold"
+                                            style="color: #0F6B52;">
+                                            <i class="fas fa-key me-1"></i>Change Password
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Live Clock + Today's Shift -->
+                            <div class="ed-header-meta flex-shrink-0">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="ed-online-pill">
+                                            <span class="ed-pulse-dot"></span>Online
+                                        </span>
+                                    </div>
+                                    <div id="emp-status-clock" class="ed-clock-time">--:--:--</div>
+                                    <div id="emp-status-date" class="small" style="color: #4B5563; font-size: 0.72rem;"></div>
+                                </div>
+
+                                <div class="ed-header-divider"></div>
+
+                                <div>
+                                    <div class="ed-eyebrow mb-1">Today's Shift</div>
+                                    <div th:if="${workSchedule != null}">
+                                        <div class="fw-bold ed-tabular" style="color: #0F6B52; font-size: 1rem;"
+                                            th:text="${workSchedule.startTime + ' - ' + workSchedule.endTime}">09:00 - 18:00</div>
+                                        <div class="small ed-tabular" style="color: #4B5563; font-size: 0.75rem;">
+                                            Tolerance: <span th:text="${workSchedule.lateToleranceMinutes}">15</span>m
+                                        </div>
+                                    </div>
+                                    <div th:if="${workSchedule == null}">
+                                        <div class="fw-bold" style="color: #111827; font-size: 0.95rem;">Standard Shift</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 2: Focused Shift Control Hub + Compact Quick Access
+                     ================================================================ -->
+                <div class="card mb-3"
+                    th:with="st=${dailyStatus.status.name()},
+                             isNotEntered=${st == 'NOT_ENTERED'},
+                             isReady=${st == 'LOGGED_IN' or st == 'ENTERED_OFFICE'},
+                             isWorking=${st == 'WORKING'},
+                             isBreak=${st == 'ON_BREAK'},
+                             isEnded=${st == 'ENDED_WORK' or st == 'COMPLETED_DAY' or st == 'LEFT_WITHOUT_PUNCH'}">
+                    <!-- Header: Plain Status Pill + 4-Step Flow Indicator -->
+                    <div class="card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="ed-eyebrow">Today's Shift</span>
+                            <span class="ed-status-pill"
+                                th:classappend="${isWorking ? 'ed-status-pill--working' : (isBreak or isNotEntered ? 'ed-status-pill--break' : (isEnded ? 'ed-status-pill--ended' : 'ed-status-pill--idle'))}">
+                                <i class="fas"
+                                    th:classappend="${isWorking ? 'fa-circle-play' : (isBreak ? 'fa-mug-hot' : (isNotEntered ? 'fa-exclamation-triangle' : (isEnded ? 'fa-circle-check' : 'fa-clock')))}"></i>
+                                <span th:text="${isNotEntered ? 'Not Punched In' : (isReady ? 'Ready to Start' : (isWorking ? 'Working' : (isBreak ? 'On Break' : (isEnded ? 'Shift Completed' : st))))}">Not Punched In</span>
+                            </span>
+                        </div>
+
+                        <!-- 4-Step Flow Stepper -->
+                        <div class="ed-stepper d-none d-sm-flex" aria-label="Shift progress">
+                            <span class="ed-step"
+                                th:classappend="${isNotEntered ? 'ed-step--active-warn' : 'ed-step--done'}">
+                                <span class="ed-step-dot">
+                                    <i th:if="${!isNotEntered}" class="fas fa-check"></i>
+                                    <span th:if="${isNotEntered}">1</span>
+                                </span>
+                                Punch In
+                            </span>
+                            <span class="ed-step-line" th:classappend="${isReady or isWorking or isBreak or isEnded ? 'ed-step-line--done' : ''}"></span>
+
+                            <span class="ed-step"
+                                th:classappend="${isReady ? 'ed-step--active' : (isWorking or isBreak or isEnded ? 'ed-step--done' : '')}">
+                                <span class="ed-step-dot">
+                                    <i th:if="${isWorking or isBreak or isEnded}" class="fas fa-check"></i>
+                                    <span th:if="${!(isWorking or isBreak or isEnded)}">2</span>
+                                </span>
+                                Start
+                            </span>
+                            <span class="ed-step-line" th:classappend="${isWorking or isBreak or isEnded ? 'ed-step-line--done' : ''}"></span>
+
+                            <span class="ed-step"
+                                th:classappend="${isWorking ? 'ed-step--active' : (isBreak ? 'ed-step--active-warn' : (isEnded ? 'ed-step--done' : ''))}">
+                                <span class="ed-step-dot">
+                                    <i th:if="${isEnded}" class="fas fa-check"></i>
+                                    <span th:if="${!isEnded}">3</span>
+                                </span>
+                                Working
+                            </span>
+                            <span class="ed-step-line" th:classappend="${isEnded ? 'ed-step-line--done' : ''}"></span>
+
+                            <span class="ed-step" th:classappend="${isEnded ? 'ed-step--done' : ''}">
+                                <span class="ed-step-dot">
+                                    <i th:if="${isEnded}" class="fas fa-check"></i>
+                                    <span th:if="${!isEnded}">4</span>
+                                </span>
+                                Done
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Main Body: Action/Instruction First (Left) + Timer Sub-Panel (Right) -->
+                    <div class="card-body">
+                        <div class="row align-items-stretch g-3">
+                            <!-- Left: Clear Callout & Primary Actions -->
+                            <div th:class="${workSchedule != null} ? 'col-lg-7 d-flex flex-column justify-content-center gap-3' : 'col-12 d-flex flex-column justify-content-center gap-3'">
+                                <!-- Callout: Not Punched In -->
+                                <div class="ed-callout ed-callout--warning" th:if="${isNotEntered}">
+                                    <span class="ed-callout-icon" style="color: #B45309;">
+                                        <i class="fas fa-id-card"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold" style="color: #111827;">Punch your card at the office machine</div>
+                                        <div class="small mt-1" style="color: #92400E;">Once your punch is recorded, the <strong>Start Work</strong> button will appear here.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Callout: Ready to Start -->
+                                <div class="ed-callout ed-callout--primary" th:if="${isReady}">
+                                    <span class="ed-callout-icon" style="color: #0F6B52;">
+                                        <i class="fas fa-play"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold" style="color: #111827;">You are punched in and ready to start</div>
+                                        <div class="small mt-1" style="color: #4B5563;">Click <strong>Start Work</strong> below to begin tracking your 8-hour shift.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Callout: Working -->
+                                <div class="ed-callout ed-callout--primary" th:if="${isWorking}">
+                                    <span class="ed-callout-icon" style="color: #0F6B52;">
+                                        <i class="fas fa-briefcase"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold" style="color: #111827;">Your shift is active</div>
+                                        <div class="small mt-1" style="color: #4B5563;">Take a break anytime or end your shift once your work is done.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Callout: On Break -->
+                                <div class="ed-callout ed-callout--warning" th:if="${isBreak}">
+                                    <span class="ed-callout-icon" style="color: #B45309;">
+                                        <i class="fas fa-mug-hot"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold" style="color: #111827;">You are currently on break</div>
+                                        <div class="small mt-1" style="color: #92400E;">Your shift countdown is paused. Click <strong>Restart Work</strong> when you're back.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Callout: Shift Completed -->
+                                <div class="ed-callout ed-callout--success" th:if="${isEnded}">
+                                    <span class="ed-callout-icon" style="color: #15803D;">
+                                        <i class="fas fa-circle-check"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold" style="color: #111827;">Shift completed for today</div>
+                                        <div class="small mt-1" style="color: #166534;">Please don't forget to punch out at the office machine within 30 minutes.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Today's Shift Breakdown (Worked Time, Break Time, Start → End) -->
+                                <div class="row g-2" th:if="${isEnded}">
+                                    <div class="col-6 col-sm-4">
+                                        <div class="ed-summary-stat">
+                                            <div class="ed-eyebrow mb-1">
+                                                <i class="fas fa-briefcase me-1" style="color: #0F6B52;"></i>Worked
+                                            </div>
+                                            <div id="ended-worked-summary" class="ed-summary-stat-value" style="color: #0F6B52;">--</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-sm-4">
+                                        <div class="ed-summary-stat">
+                                            <div class="ed-eyebrow mb-1">
+                                                <i class="fas fa-mug-hot me-1" style="color: #B45309;"></i>Break
+                                            </div>
+                                            <div id="ended-break-summary" class="ed-summary-stat-value" style="color: #B45309;">--</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <div class="ed-summary-stat">
+                                            <div class="ed-eyebrow mb-1">
+                                                <i class="far fa-clock me-1" style="color: #4B5563;"></i>Time Range
+                                            </div>
+                                            <div class="ed-summary-stat-value">
+                                                <span th:text="${dailyStatus.workStartTime != null ? #temporals.format(dailyStatus.workStartTime, 'HH:mm') : '--:--'}">--:--</span>
+                                                <span style="color: #6B7280; font-weight: 500;">→</span>
+                                                <span th:text="${dailyStatus.workEndTime != null ? #temporals.format(dailyStatus.workEndTime, 'HH:mm') : '--:--'}">--:--</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons (only shown when actionable) -->
+                                <div class="d-flex flex-wrap gap-2 ed-action-group"
+                                    th:if="${isReady or isWorking or isBreak}">
+                                    <form action="/employee/work-status/start-work" method="post" th:if="${isReady}">
+                                        <button type="submit" class="btn ed-btn-success ed-btn-lg">
+                                            <i class="fas fa-play"></i>Start Work
+                                        </button>
+                                    </form>
+                                    <form action="/employee/work-status/start-break" method="post" th:if="${isWorking}">
+                                        <button type="submit" class="btn ed-btn-warning ed-btn-lg">
+                                            <i class="fas fa-coffee"></i>Take Break
+                                        </button>
+                                    </form>
+                                    <!-- 2-Step End Work Trigger -->
+                                    <button type="button" class="btn ed-btn-danger ed-btn-lg"
+                                        th:if="${isWorking}"
+                                        data-bs-toggle="modal" data-bs-target="#endShiftModal">
+                                        <i class="fas fa-stop"></i>End Work
+                                    </button>
+                                    <form action="/employee/work-status/restart-work" method="post" th:if="${isBreak}">
+                                        <button type="submit" class="btn ed-btn-primary ed-btn-lg">
+                                            <i class="fas fa-play-circle"></i>Restart Work
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Right: Focused Timer & Progress Sub-Panel -->
+                            <div class="col-lg-5" th:if="${workSchedule != null}">
+                                <div class="ed-timer-panel">
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                        <span class="ed-eyebrow">
+                                            <i class="fas fa-hourglass-half me-1" style="color: #0F6B52;"></i>Shift Countdown
+                                        </span>
+                                        <span class="badge ed-pill-neutral ed-tabular">8h target</span>
+                                    </div>
+
+                                    <div id="countdown-display" class="ed-shift-timer my-1"
+                                        th:data-status="${dailyStatus.status.name()}"
+                                        th:data-work-start="${dailyStatus.workStartTime != null ? dailyStatus.workStartTime : ''}"
+                                        th:data-work-end="${dailyStatus.workEndTime != null ? dailyStatus.workEndTime : ''}"
+                                        th:data-break-start="${dailyStatus.currentBreakStartTime != null ? dailyStatus.currentBreakStartTime : ''}"
+                                        th:data-total-break-secs="${dailyStatus.totalBreakSeconds}">
+                                        --:--:--
+                                    </div>
+
+                                    <p id="countdown-subtext" class="small mb-2" style="color: #4B5563;">
+                                        Calculating time remaining...
+                                    </p>
+
+                                    <div class="progress ed-progress">
+                                        <div id="countdown-progress" class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between small ed-tabular mt-1" style="color: #6B7280; font-size: 0.7rem;">
+                                        <span>0h</span>
+                                        <span>8h target</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Special Access Quick Row (only renders if granted) -->
+                <div class="row g-3 mb-4"
+                    th:if="${employee != null and (employee.canViewAllPaymentRequests or employee.canAccessWorkOrders)}">
+                    <div th:class="${employee.canAccessWorkOrders} ? 'col-lg-6' : 'col-12'"
+                        th:if="${employee.canViewAllPaymentRequests}">
+                        <div class="card h-100">
+                            <div class="card-body d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="ed-icon-chip ed-icon-chip--primary">
+                                        <i class="fas fa-file-invoice-dollar"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="d-flex align-items-center flex-wrap gap-2">
+                                            <span class="fw-bold" style="font-size: 0.95rem;">Payment Requests</span>
+                                            <span class="badge ed-pill-neutral"><i class="fas fa-search me-1"></i>View &amp; Filter</span>
+                                        </div>
+                                        <div class="small" style="color: #4B5563;">Search and view all company payment requests.</div>
+                                    </div>
+                                </div>
+                                <a href="/payment-requests" class="btn ed-btn-primary btn-sm flex-shrink-0 px-3 py-2">
+                                    <i class="fas fa-external-link-alt me-1"></i>Browse
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:class="${employee.canViewAllPaymentRequests} ? 'col-lg-6' : 'col-12'"
+                        th:if="${employee.canAccessWorkOrders}">
+                        <div class="card h-100">
+                            <div class="card-body d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="ed-icon-chip ed-icon-chip--info">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="d-flex align-items-center flex-wrap gap-2">
+                                            <span class="fw-bold" style="font-size: 0.95rem;">Work Orders &amp; Imports</span>
+                                            <span class="badge ed-pill-neutral"><i class="fas fa-database me-1"></i>Isolated</span>
+                                        </div>
+                                        <div class="small" style="color: #4B5563;">Import CSV data, browse orders, and generate reports.</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 flex-shrink-0">
+                                    <a href="/employee/imports" class="btn ed-btn-outline btn-sm px-3 py-2">
+                                        <i class="fas fa-history me-1"></i>Imports
+                                    </a>
+                                    <a href="/employee/work-orders" class="btn ed-btn-primary btn-sm px-3 py-2">
+                                        <i class="fas fa-external-link-alt me-1"></i>Orders
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 3: Monthly Snapshot KPIs + Compact Earned Badges Strip
+                     ================================================================ -->
+                <div class="ed-section-heading-row mt-2">
+                    <h6 class="ed-section-title">
+                        <i class="fas fa-chart-simple" style="color: #0F6B52;"></i>This Month's Summary
+                    </h6>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="ed-icon-chip ed-icon-chip--success">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="ed-kpi-label ed-truncate">Present</div>
+                                    <div class="ed-kpi-value" th:text="${daysPresent}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="ed-icon-chip ed-icon-chip--warning">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="ed-kpi-label ed-truncate">Late</div>
+                                    <div class="ed-kpi-value" th:text="${lateCount}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="ed-icon-chip ed-icon-chip--danger">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="ed-kpi-label ed-truncate">Early Exit</div>
+                                    <div class="ed-kpi-value" th:text="${earlyCount}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <div class="ed-icon-chip ed-icon-chip--primary">
+                                    <i class="fas fa-calendar-minus"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="ed-kpi-label ed-truncate">Leaves</div>
+                                    <div class="ed-kpi-value" th:text="${leaveCount}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Earned Badges Strip -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-4" th:if="${badges != null and !badges.isEmpty()}">
+                    <span class="ed-eyebrow me-1"><i class="fas fa-award me-1" style="color: #B45309;"></i>My Badges</span>
+                    <span th:if="${badges.contains('iron_man')}" class="ed-badge-pill ed-pill-warning"
+                        data-bs-toggle="tooltip" title="Iron Man: 20+ Days Present, 0 Late">
+                        <i class="fas fa-robot"></i>Iron Man
+                    </span>
+                    <span th:if="${badges.contains('punctual_pro')}" class="ed-badge-pill"
+                        style="background: #ECFDF5; border-color: #A7F3D0; color: #0F6B52;"
+                        data-bs-toggle="tooltip" title="Punctual Pro: 10+ Days Present, 0 Late">
+                        <i class="fas fa-clock"></i>Punctual Pro
+                    </span>
+                    <span th:if="${badges.contains('dedication')}" class="ed-badge-pill ed-pill-danger"
+                        data-bs-toggle="tooltip" title="Dedication: 25+ Days Present">
+                        <i class="fas fa-heart"></i>Dedication
+                    </span>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 4: Zero-Gap Horizontal Workspace
+                     Row 1: Recent Activity (Full Width, sticky header, max 360px)
+                     Row 2: Leave Quotas | Recent Leaves (Exact equal-height matched!)
+                     ================================================================ -->
+                <!-- Row 1: Recent Activity (Full Width) -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="ed-section-title">
+                            <i class="fas fa-history" style="color: #0F6B52;"></i>Recent Activity
+                        </h6>
+                        <a href="/employee/attendance/history" class="btn ed-btn-outline btn-sm px-3">
+                            View All
+                        </a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive ed-activity-scroll">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Device</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="log : ${recentLogs}">
+                                        <td class="fw-semibold ed-tabular"
+                                            th:text="${#temporals.format(log.timestamp, 'dd MMM yyyy')}">01 Jan 2026</td>
+                                        <td class="ed-tabular fw-semibold" style="color: #0F6B52;"
+                                            th:text="${#temporals.format(log.timestamp, 'HH:mm:ss')}">09:00:00</td>
+                                        <td>
+                                            <span class="badge ed-pill-neutral ed-tabular" th:text="${log.deviceId}">1</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge ed-pill-success">
+                                                <i class="fas fa-check me-1"></i>Recorded
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${recentLogs.isEmpty()}">
+                                        <td colspan="4" class="text-center py-4" style="color: #4B5563;">
+                                            <i class="fas fa-clipboard mb-2 d-block fa-lg opacity-50"></i>
+                                            No recent attendance logs found.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Leave Quotas + Recent Leaves & HR Actions (Exact Equal Height) -->
+                <div class="row g-4 mb-4 align-items-stretch"
+                    th:with="hasRecentLeaves=${recentLeaves != null and !recentLeaves.isEmpty()}">
+                    <!-- Leave Quotas (auto col-12 with side-by-side quotas when no recent leaves) -->
+                    <div th:class="${hasRecentLeaves} ? 'col-lg-5' : 'col-12'">
+                        <!-- Split Leave Quotas -->
+                        <div class="card h-100" th:if="${leaveQuota != null}">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="ed-section-title">
+                                    <i class="fas fa-calendar-check" style="color: #0F6B52;"></i>Leave Quotas
+                                </h6>
+                                <span class="badge ed-pill-neutral ed-tabular">
+                                    Total: <span th:text="${leaveQuota.yearlyLeavesTaken}">0</span> / <span th:text="${leaveQuota.annualQuota}">12</span> Days
+                                </span>
+                            </div>
+                            <div class="card-body"
+                                th:classappend="${hasRecentLeaves} ? 'ed-leave-matched-body ed-leave-matched-body--quotas gap-3' : ''">
+                                <div th:class="${hasRecentLeaves} ? 'd-flex flex-column gap-3 h-100' : 'row g-3'">
+                                    <!-- Sick Quota -->
+                                    <div th:class="${hasRecentLeaves} ? 'flex-fill d-flex' : 'col-md-6'">
+                                        <div class="ed-quota-box w-100">
+                                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                                <span class="fw-bold small" style="color: #C81E1E;">
+                                                    <i class="fas fa-notes-medical me-1"></i>Sick Leave
+                                                </span>
+                                                <span class="badge ed-pill-danger ed-tabular">
+                                                    <span th:text="${leaveQuota.sickRemaining}">6</span> Days Left
+                                                </span>
+                                            </div>
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span style="color: #4B5563;">Used</span>
+                                                <span class="fw-bold ed-tabular">
+                                                    <span th:text="${leaveQuota.sickLeavesTaken}">0</span> / <span th:text="${leaveQuota.sickQuota}">6</span> Days
+                                                </span>
+                                            </div>
+                                            <div class="progress ed-progress mb-2" style="height: 6px;">
+                                                <div class="progress-bar bg-danger" role="progressbar"
+                                                    th:style="'width: ' + ${leaveQuota.sickUsagePercentage > 100 ? 100 : leaveQuota.sickUsagePercentage} + '%'"
+                                                    th:aria-valuenow="${leaveQuota.sickLeavesTaken}" aria-valuemin="0"
+                                                    th:aria-valuemax="${leaveQuota.sickQuota}"></div>
+                                            </div>
+                                            <div class="d-flex justify-content-between small ed-tabular" style="color: #4B5563;">
+                                                <span>Paid: <strong style="color: #15803D;" th:text="${leaveQuota.sickPaidTaken}">0</strong></span>
+                                                <span>Unpaid: <strong style="color: #C81E1E;" th:text="${leaveQuota.sickUnpaidTaken}">0</strong></span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Casual & Others Quota -->
+                                    <div th:class="${hasRecentLeaves} ? 'flex-fill d-flex' : 'col-md-6'">
+                                        <div class="ed-quota-box w-100">
+                                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                                <span class="fw-bold small" style="color: #B45309;">
+                                                    <i class="fas fa-umbrella-beach me-1"></i>Casual &amp; Others
+                                                </span>
+                                                <span class="badge ed-pill-warning ed-tabular">
+                                                    <span th:text="${leaveQuota.casualRemaining}">6</span> Days Left
+                                                </span>
+                                            </div>
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span style="color: #4B5563;">Used</span>
+                                                <span class="fw-bold ed-tabular">
+                                                    <span th:text="${leaveQuota.casualLeavesTaken + leaveQuota.otherLeavesTaken}">0</span> / <span th:text="${leaveQuota.casualQuota}">6</span> Days
+                                                </span>
+                                            </div>
+                                            <div class="progress ed-progress mb-2" style="height: 6px;">
+                                                <div class="progress-bar bg-warning" role="progressbar"
+                                                    th:style="'width: ' + ${leaveQuota.casualUsagePercentage > 100 ? 100 : leaveQuota.casualUsagePercentage} + '%'"
+                                                    th:aria-valuenow="${leaveQuota.casualLeavesTaken + leaveQuota.otherLeavesTaken}" aria-valuemin="0"
+                                                    th:aria-valuemax="${leaveQuota.casualQuota}"></div>
+                                            </div>
+                                            <div class="d-flex justify-content-between small ed-tabular" style="color: #4B5563;">
+                                                <span>Paid: <strong style="color: #15803D;" th:text="${leaveQuota.casualPaidTaken}">0</strong></span>
+                                                <span>Unpaid: <strong style="color: #C81E1E;" th:text="${leaveQuota.casualUnpaidTaken}">0</strong></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fallback Annual Leave Quota -->
+                        <div class="card h-100" th:if="${leaveQuota == null}">
+                            <div class="card-header">
+                                <h6 class="ed-section-title">
+                                    <i class="fas fa-umbrella-beach" style="color: #B45309;"></i>Annual Leave Quota
+                                </h6>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-center"
+                                th:classappend="${hasRecentLeaves} ? 'ed-leave-matched-body' : ''">
+                                <div class="d-flex justify-content-between small mb-2">
+                                    <span style="color: #4B5563;">Used</span>
+                                    <span class="fw-bold ed-tabular">
+                                        <span th:text="${yearlyLeavesTaken}">5</span> / <span th:text="${annualQuota}">12</span> Days
+                                    </span>
+                                </div>
+                                <div class="progress ed-progress mb-3">
+                                    <div class="progress-bar" role="progressbar"
+                                        th:style="'width: ' + ${(annualQuota > 0 ? (yearlyLeavesTaken * 100.0 / annualQuota) : 0)} + '%'"
+                                        th:aria-valuenow="${yearlyLeavesTaken}" aria-valuemin="0"
+                                        th:aria-valuemax="${annualQuota}"></div>
+                                </div>
+                                <div class="row g-2 text-center">
+                                    <div class="col-6">
+                                        <div class="ed-quota-box">
+                                            <div class="ed-eyebrow">Paid Taken</div>
+                                            <div class="fw-bold fs-5 ed-tabular mt-1" style="color: #15803D;" th:text="${paidLeavesTaken}">5</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="ed-quota-box">
+                                            <div class="ed-eyebrow">Unpaid Taken</div>
+                                            <div class="fw-bold fs-5 ed-tabular mt-1" style="color: #C81E1E;" th:text="${unpaidLeavesTaken}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Leaves & HR Actions (exact matched height with scroll) -->
+                    <div class="col-lg-7" th:if="${hasRecentLeaves}">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="ed-section-title">
+                                    <i class="fas fa-file-signature" style="color: #0F6B52;"></i>Recent Leaves &amp; HR Actions
+                                </h6>
+                                <a href="/leave/employee" class="btn ed-btn-outline btn-sm px-3">View All</a>
+                            </div>
+                            <div class="card-body p-0 ed-leave-matched-body">
+                                <ul class="list-group list-group-flush">
+                                    <li th:each="req, reqStat : ${recentLeaves}" class="list-group-item px-3 py-2" th:if="${reqStat.index < 5}">
+                                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-1">
+                                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                                <span class="badge"
+                                                    th:classappend="${req.isHrAction or (req.leaveType != null and req.leaveType.contains('Force Leave')) ? 'ed-pill-danger' : 'ed-pill-neutral'}"
+                                                    th:text="${req.leaveType}">Sick</span>
+                                                <span th:if="${req.isHrAction}" class="badge ed-pill-warning">
+                                                    <i class="fas fa-exclamation-circle me-1"></i>HR Force Deduction
+                                                </span>
+                                            </div>
+                                            <span class="badge"
+                                                th:classappend="${req.status.name() == 'APPROVED' ? 'ed-pill-success' : (req.status.name() == 'REJECTED' ? 'ed-pill-danger' : 'ed-pill-warning')}"
+                                                th:text="${req.status}">APPROVED</span>
+                                        </div>
+                                        <div class="small fw-semibold ed-tabular" style="color: #111827;">
+                                            <i class="far fa-calendar me-1" style="color: #4B5563;"></i>
+                                            <span th:text="${req.startDate}"></span> to <span th:text="${req.endDate}"></span>
+                                        </div>
+                                        <div class="small text-truncate mt-1" style="color: #4B5563;" th:text="${req.reason}">Reason</div>
+                                        <div th:if="${req.reviewedBy != null}" class="small mt-1" style="color: #6B7280; font-size: 0.72rem;">
+                                            <i class="fas fa-user-check me-1"></i>Approver/Creator: <span th:text="${req.reviewedBy}">HR Admin</span>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                        <!-- Hidden per request: Advance Salary Card
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                                <h6 class="ed-section-title">
+                                    <i class="fas fa-money-bill-wave" style="color: #0F6B52;"></i>Advance Salary
+                                </h6>
+                                <div class="d-flex align-items-center gap-2">
+                                    <button type="button" class="btn ed-btn-outline btn-sm px-2"
+                                        th:if="${advanceRequests != null and !advanceRequests.isEmpty()}"
+                                        data-bs-toggle="modal" data-bs-target="#advanceHistoryModal">
+                                        View All
+                                    </button>
+                                    <button type="button" class="btn ed-btn-primary btn-sm px-3"
+                                        data-bs-toggle="modal" data-bs-target="#advanceModal">
+                                        <i class="fas fa-plus me-1"></i>Request
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div th:if="${param.advanceRequested}" class="alert alert-success small p-2 mb-3">
+                                    <i class="fas fa-check-circle me-1"></i>Request submitted!
+                                </div>
+                                <div class="small text-center py-2" style="color: #4B5563;"
+                                    th:if="${advanceRequests == null or advanceRequests.isEmpty()}">
+                                    No active requests.
+                                </div>
+                                <ul class="list-group list-group-flush" th:if="${advanceRequests != null}">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2"
+                                        th:each="req, stat : ${advanceRequests}" th:if="${stat.index < 5}">
+                                        <div>
+                                            <div class="fw-bold ed-tabular" th:text="${'BDT ' + req.amount}">BDT 500</div>
+                                            <small class="ed-tabular" style="color: #4B5563;"
+                                                th:text="${#temporals.format(req.requestDate, 'dd MMM')}">Date</small>
+                                        </div>
+                                        <span
+                                            th:class="${'badge ' + (
+                                                req.status.name() == 'APPROVED' ? 'ed-pill-success' :
+                                                (req.status.name() == 'REJECTED' ? 'ed-pill-danger' :
+                                                (req.status.name() == 'PAID' ? 'ed-pill-neutral' : 'ed-pill-warning')))}"
+                                            th:text="${req.status}">PENDING</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        -->
+
+                <!-- ================================================================
+                     ZONE 5: Work Tools — My Shared Resources
+                     ================================================================ -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="ed-section-title">
+                                <i class="fas fa-key" style="color: #0F6B52;"></i>My Shared Resources
+                            </h6>
+                            <span class="badge ed-pill-neutral ed-tabular" th:text="${sharedResources != null ? #lists.size(sharedResources) : 0}">0</span>
+                        </div>
+                        <button type="button" class="btn ed-btn-primary btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#addResourceModal">
+                            <i class="fas fa-plus me-1"></i>Add Credential
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3" th:if="${sharedResources != null and !#lists.isEmpty(sharedResources)}">
+                            <div class="col-12 col-md-6 col-xl-4" th:each="resource : ${sharedResources}">
+                                <div class="ed-resource-card d-flex flex-column justify-content-between">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 pb-2 mb-3" style="border-bottom: 1px solid #E5E7EB;">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <div class="ed-icon-chip ed-icon-chip--primary" style="width: 34px; height: 34px; font-size: 0.85rem;">
+                                                <i class="fas fa-network-wired"></i>
+                                            </div>
+                                            <h6 class="fw-bold mb-0 ed-truncate" style="font-size: 0.92rem;"
+                                                th:text="${resource.resourceName}">Portal</h6>
+                                        </div>
+                                        <a th:if="${resource.resourceLink != null and !resource.resourceLink.isEmpty()}"
+                                            th:href="${resource.resourceLink}" target="_blank"
+                                            class="btn ed-btn-outline btn-sm flex-shrink-0 px-2 py-1"
+                                            title="Open Link">
+                                            Open <i class="fas fa-external-link-alt ms-1"></i>
+                                        </a>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <label class="ed-eyebrow mb-1 d-block"><i class="fas fa-user-circle me-1"></i>Username / ID</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control ed-tabular fw-semibold"
+                                                th:value="${resource.loginId}" readonly>
+                                            <button class="btn" type="button"
+                                                onclick="navigator.clipboard.writeText(this.parentElement.querySelector('input').value); this.innerHTML='<i class=\'fas fa-check text-success\'></i>'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy\'></i>', 2000);"
+                                                title="Copy ID">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="ed-eyebrow mb-1 d-block"><i class="fas fa-lock me-1"></i>Password</label>
+                                        <input type="password" class="form-control form-control-sm fw-semibold"
+                                            value="********" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compact Empty State -->
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 py-2"
+                            th:if="${sharedResources == null or #lists.isEmpty(sharedResources)}">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="ed-icon-chip" style="background: #F6F7F9; color: #6B7280; border: 1px solid #E5E7EB;">
+                                    <i class="fas fa-folder-open"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold" style="color: #111827;">No shared credentials yet</div>
+                                    <div class="small" style="color: #4B5563;">Save a work portal login or wait for your admin to share one.</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn ed-btn-outline btn-sm flex-shrink-0 px-3 py-2" data-bs-toggle="modal" data-bs-target="#addResourceModal">
+                                <i class="fas fa-plus me-1"></i>Add Credential
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 6: Upcoming Events & Team Highlights
+                     ================================================================ -->
+                <div class="ed-section-heading-row">
+                    <h6 class="ed-section-title">
+                        <i class="fas fa-users" style="color: #0F6B52;"></i>Upcoming &amp; Team Highlights
+                    </h6>
+                </div>
+
+                <!-- Upcoming Holiday, Next Birthday & Most Consistent (Unified Balanced Row) -->
+                <div class="row g-3 mb-3" th:if="${nextHoliday != null or nextBirthday != null or streakEmployee != null}">
+                    <div class="col-12 col-md" th:if="${nextHoliday != null}">
+                        <div class="card ed-event-holiday h-100">
+                            <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="ed-icon-chip ed-icon-chip--success" style="background: #FFFFFF;">
+                                        <i class="fas fa-umbrella-beach"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="ed-eyebrow" style="color: #15803D;">Upcoming Holiday</div>
+                                        <div class="fw-bold ed-truncate" style="color: #111827;" th:text="${nextHoliday.name}">New Year</div>
+                                        <div class="small ed-tabular" style="color: #15803D;"
+                                            th:text="${#temporals.format(nextHoliday.date, 'EEEE, dd MMMM yyyy')}">Monday, 01 January 2024</div>
+                                    </div>
+                                </div>
+                                <div class="text-end flex-shrink-0">
+                                    <div class="fw-bold fs-4 ed-tabular" style="color: #15803D;" th:text="${daysUntilHoliday}">5</div>
+                                    <div class="small" style="color: #15803D;">Days</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md" th:if="${nextBirthday != null}">
+                        <div class="card ed-event-birthday h-100"
+                            th:classappend="${nextBirthday.isToday ? 'ed-event-birthday--today' : ''}">
+                            <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="ed-icon-chip ed-icon-chip--warning" style="background: #FFFFFF;">
+                                        <i class="fas fa-birthday-cake"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="ed-eyebrow" style="color: #B45309;">Next Birthday</div>
+                                        <div class="fw-bold ed-truncate" style="color: #111827;">
+                                            <span th:text="${nextBirthday.employeeName}">John Doe</span>
+                                            <span class="fw-normal small" style="color: #4B5563;">turning <strong th:text="${nextBirthday.turningAge}">30</strong></span>
+                                        </div>
+                                        <div class="small ed-tabular" style="color: #B45309;"
+                                            th:text="${#temporals.format(nextBirthday.nextBirthday, 'EEEE, dd MMMM yyyy')}">Monday, 01 January 2024</div>
+                                    </div>
+                                </div>
+                                <div class="text-end flex-shrink-0">
+                                    <div class="fw-bold ed-tabular" style="color: #B45309; font-size: 1.25rem;"
+                                        th:text="${nextBirthday.isToday ? 'TODAY!' : daysUntilBirthday}">5</div>
+                                    <div class="small" style="color: #B45309;" th:if="${!nextBirthday.isToday}">Days</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md" th:if="${streakEmployee != null}">
+                        <div class="card ed-streak-banner h-100">
+                            <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="ed-icon-chip ed-icon-chip--primary">
+                                        <i class="fas fa-fire"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="ed-eyebrow" style="color: #0F6B52;">On Fire &bull; Most Consistent</div>
+                                        <div class="fw-bold ed-truncate" style="color: #111827;" th:text="${streakEmployee.employeeName}">John Doe</div>
+                                        <div class="small" style="color: #4B5563;">Top attendance this month</div>
+                                    </div>
+                                </div>
+                                <span class="badge ed-pill-primary ed-tabular flex-shrink-0 px-3 py-2"
+                                    th:text="${streakEmployee.presentCount + ' Days'}">20 Days</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leaderboards (Champions & Health hidden) -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h6 class="ed-section-title" style="font-size: 0.88rem;">
+                                    <i class="fas fa-star" style="color: #0F6B52;"></i>Punctuality Stars
+                                </h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2"
+                                        th:each="star, stat : ${punctualityStars}">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <span class="ed-rank-chip ed-rank-chip--primary" th:text="${stat.count}">1</span>
+                                            <span class="ed-truncate small fw-semibold" th:text="${star.employeeName}">John Doe</span>
+                                        </div>
+                                        <span class="small ed-tabular flex-shrink-0 ms-2" style="color: #4B5563;"
+                                            th:text="${star.presentCount + ' Days'}">20 Days</span>
+                                    </li>
+                                    <li class="list-group-item text-center small py-4" style="color: #4B5563;"
+                                        th:if="${punctualityStars.isEmpty()}">No Data</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h6 class="ed-section-title" style="font-size: 0.88rem;">
+                                    <i class="fas fa-sun" style="color: #15803D;"></i>Early Birds (Today)
+                                </h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-3 py-2"
+                                        th:each="bird, stat : ${earlyBirds}">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <span class="ed-rank-chip ed-rank-chip--success" th:text="${stat.count}">1</span>
+                                            <span class="ed-truncate small fw-semibold" th:text="${bird.employeeName}">Jane Smith</span>
+                                        </div>
+                                        <span class="small ed-tabular flex-shrink-0 ms-2" style="color: #4B5563;"
+                                            th:text="${#temporals.format(bird.inTime, 'HH:mm')}">08:00</span>
+                                    </li>
+                                    <li class="list-group-item text-center small py-4" style="color: #4B5563;"
+                                        th:if="${earlyBirds.isEmpty()}">No Arrivals Yet</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden per request: Champions & Health
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h6 class="ed-section-title" style="font-size: 0.88rem;">
+                                    <i class="fas fa-trophy" style="color: #0369A1;"></i>Champions &amp; Health
+                                </h6>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="ed-icon-chip ed-icon-chip--info">
+                                        <i class="fas fa-medal"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="ed-eyebrow">Department Champion</div>
+                                        <div class="fw-bold ed-truncate" style="color: #111827;" th:text="${championDept}">IT</div>
+                                        <div class="small ed-tabular" style="color: #4B5563;">
+                                            <span th:text="${championPercent}">95</span>% Present Today
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="border-top: 1px solid #E5E7EB; padding-top: 0.85rem;">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="ed-eyebrow">Attendance Health</span>
+                                        <span class="fw-bold ed-tabular" style="color: #111827;" th:text="${healthScore + '%'}">85%</span>
+                                    </div>
+                                    <div class="progress ed-progress" style="height: 10px;">
+                                        <div class="progress-bar" role="progressbar"
+                                            th:style="'width: ' + ${healthScore} + '%'"
+                                            th:classappend="${healthScore > 90 ? 'bg-success' : (healthScore > 70 ? 'bg-warning' : 'bg-danger')}"
+                                            aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <div class="small mt-1" style="color: #4B5563;">Company-wide On-Time %</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    -->
+                </div>
+
+                <!-- Advance Salary Modal -->
+                <div class="modal fade" id="advanceModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <form action="/advance/request" method="post">
+                                <div class="modal-header">
+                                    <h5 class="modal-title fw-bold">Request Advance Salary</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold small">Amount (BDT)</label>
+                                        <input type="number" name="amount" class="form-control ed-tabular" required min="100" max="50000">
+                                        <small style="color: #4B5563;">Max 50% of salary recommended.</small>
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label fw-semibold small">Reason</label>
+                                        <textarea name="reason" class="form-control" rows="3" required placeholder="e.g., Medical Emergency"></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-success">Submit Request</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advance History Modal -->
+                <div class="modal fade" id="advanceHistoryModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title fw-bold">Advance Salary History</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Amount</th>
+                                                <th>Reason</th>
+                                                <th>Status</th>
+                                                <th>Note</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="req : ${advanceRequests}">
+                                                <td class="ed-tabular" th:text="${#temporals.format(req.requestDate, 'dd MMM yyyy')}">Date</td>
+                                                <td class="fw-bold ed-tabular" th:text="${'BDT ' + req.amount}">500</td>
+                                                <td>
+                                                    <span class="d-inline-block text-truncate" style="max-width: 160px;"
+                                                        th:text="${req.reason}" th:title="${req.reason}"
+                                                        data-bs-toggle="tooltip">Reason</span>
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        th:class="${'badge ' + (
+                                                            req.status.name() == 'APPROVED' ? 'bg-success' :
+                                                            (req.status.name() == 'REJECTED' ? 'bg-danger' :
+                                                            (req.status.name() == 'PAID' ? 'bg-secondary' : 'bg-warning text-dark')))}"
+                                                        th:text="${req.status}">STATUS</span>
+                                                </td>
+                                                <td class="small" style="color: #4B5563;" th:text="${req.adminComment}">-</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <style>
-                @keyframes emp-pulse-dot {
-                    0% {
-                        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
-                    }
 
-                    70% {
-                        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
-                    }
-
-                    100% {
-                        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-                    }
-                }
-            </style>
+            <!-- Inline scripts inside <section> are collected by layout's ~{::script} -->
             <script>
+                document.body.classList.add('emp-dash-page');
                 (function () {
                     const TZ = 'Etc/GMT+5';
                     function updateEmpClock() {
+                        const clockEl = document.getElementById('emp-status-clock');
+                        const dateEl = document.getElementById('emp-status-date');
+                        if (!clockEl || !dateEl) return;
                         const now = new Date();
                         const t = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(now);
-                        document.getElementById('emp-status-clock').textContent =
+                        clockEl.textContent =
                             t.find(p => p.type === 'hour').value + ':' + t.find(p => p.type === 'minute').value + ':' + t.find(p => p.type === 'second').value;
-                        document.getElementById('emp-status-date').textContent =
-                            new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now) + ' • ET';
+                        dateEl.textContent =
+                            new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }).format(now) + ' • ET';
                     }
                     updateEmpClock();
                     setInterval(updateEmpClock, 1000);
                 })();
             </script>
 
-            <div class="card bg-primary text-white shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <div class="row align-items-center">
-                        <div class="col-md-8">
-                            <h5 class="mb-1 fw-bold" th:text="${'Welcome back, ' + employee.name}">Welcome back, User
-                            </h5>
-                            <p class="mb-0 opacity-75 small">
-                                <i class="fas fa-id-badge me-1"></i> <span th:text="${employee.id}">ID</span> &bull;
-                                <i class="fas fa-building me-1 ms-2"></i> <span
-                                    th:text="${employee.department != null ? employee.department.name : 'Unassigned'}">Dept</span>
-                            </p>
-                        </div>
-                        <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                            <div class="bg-white text-dark p-3 rounded shadow-sm d-inline-block text-start"
-                                style="min-width: 200px;">
-                                <small class="text-uppercase text-muted fw-bold d-block mb-1"
-                                    style="font-size: 0.7rem;">Today's Shift</small>
-                                <div th:if="${workSchedule != null}">
-                                    <h6 class="mb-0 fw-bold text-primary"
-                                        th:text="${workSchedule.startTime + ' - ' + workSchedule.endTime}">09:00 - 18:00
-                                    </h6>
-                                    <small class="text-muted d-block mt-1">
-                                        Tolerance: <span th:text="${workSchedule.lateToleranceMinutes}">15</span>m
-                                    </small>
-                                </div>
-                                <div th:if="${workSchedule == null}">
-                                    <h5 class="mb-0">Standard Shift</h5>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Payment Requests Directory Quick Access (Special Access) -->
-            <div class="row mb-4" th:if="${employee != null and employee.canViewAllPaymentRequests}">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm rounded-4 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
-                        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 position-relative" style="z-index: 2;">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-primary bg-opacity-25 text-info rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0"
-                                    style="width: 52px; height: 52px; border: 1px solid rgba(13, 110, 253, 0.3);">
-                                    <i class="fas fa-file-invoice-dollar fs-4"></i>
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <h5 class="mb-0 fw-bold text-white">Payment Requests Directory</h5>
-                                        <span class="badge bg-primary px-2.5 py-1 rounded-pill small fw-semibold"><i class="fas fa-search me-1"></i>View & Filter Access</span>
-                                    </div>
-                                    <p class="text-white-50 small mb-0 mt-1">
-                                        You have special permissions to search, filter (by date, contractor, client, status), and view all company payment requests.
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="flex-shrink-0">
-                                <a href="/payment-requests" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                    <i class="fas fa-external-link-alt me-1"></i> Browse & Search Requests
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Work Orders & Imports Quick Access (Special Access) -->
-            <div class="row mb-4" th:if="${employee != null and employee.canAccessWorkOrders}">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm rounded-4 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #312e81 0%, #1e1b4b 100%);">
-                        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 position-relative" style="z-index: 2;">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-white bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0"
-                                    style="width: 52px; height: 52px; border: 1px solid rgba(255, 255, 255, 0.2);">
-                                    <i class="fas fa-file-invoice fs-4"></i>
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <h5 class="mb-0 fw-bold text-white">Work Orders & Import Hub</h5>
-                                        <span class="badge rounded-pill small fw-semibold" style="background-color: #6366f1;"><i class="fas fa-database me-1"></i>Isolated Table</span>
-                                    </div>
-                                    <p class="text-white-50 small mb-0 mt-1">
-                                        Import CSV data, browse work orders, filter records, and generate financial reports on your dedicated database table.
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="flex-shrink-0 d-flex gap-2">
-                                <a href="/employee/imports" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold btn-sm">
-                                    <i class="fas fa-history me-1"></i> Import History
-                                </a>
-                                <a href="/employee/work-orders" class="btn rounded-pill px-4 py-2 fw-bold shadow-sm text-white" style="background-color: #6366f1;">
-                                    <i class="fas fa-external-link-alt me-1"></i> Open Work Orders
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Current Status -->
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card shadow-sm border-0 bg-white">
-                        <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
-                            <div>
-                                <h6 class="mb-1 fw-bold text-dark"><i class="fas fa-briefcase me-2 text-primary"></i>
-                                    Current Status:
-                                    <span class="text-primary" th:text="${dailyStatus.status}">LOGGED_IN</span>
-                                </h6>
-                                <p class="text-muted mb-0 small" th:if="${dailyStatus.status.name() == 'NOT_ENTERED'}">
-                                    <i class="fas fa-exclamation-triangle text-warning me-1"></i> Please punch your card
-                                    at the office machine before starting work.
-                                </p>
-                                <p class="text-muted mb-0 small" th:if="${dailyStatus.status.name() == 'ENDED_WORK'}">
-                                    <i class="fas fa-info-circle text-info me-1"></i> Shift Ended! Please don't forget
-                                    to punch out at the machine within 30 minutes.
-                                </p>
-                            </div>
-                            <div class="d-flex gap-2 mt-3 mt-md-0">
-                                <form action="/employee/work-status/start-work" method="post"
-                                    th:if="${dailyStatus.status.name() == 'LOGGED_IN' or dailyStatus.status.name() == 'ENTERED_OFFICE'}">
-                                    <button type="submit" class="btn btn-success fw-bold px-4 rounded-pill shadow-sm"><i
-                                            class="fas fa-play me-2"></i>Start Work</button>
-                                </form>
-                                <form action="/employee/work-status/start-break" method="post"
-                                    th:if="${dailyStatus.status.name() == 'WORKING'}">
-                                    <button type="submit"
-                                        class="btn btn-warning text-dark fw-bold px-4 rounded-pill shadow-sm"><i
-                                            class="fas fa-coffee me-2"></i>Take Break</button>
-                                </form>
-                                <!-- 2-Step End Work Trigger -->
-                                <button type="button" class="btn btn-danger fw-bold px-4 rounded-pill shadow-sm"
-                                    th:if="${dailyStatus.status.name() == 'WORKING'}"
-                                    data-bs-toggle="modal" data-bs-target="#endShiftModal">
-                                    <i class="fas fa-stop me-2"></i>End Work
-                                </button>
-                                <form action="/employee/work-status/restart-work" method="post"
-                                    th:if="${dailyStatus.status.name() == 'ON_BREAK'}">
-                                    <button type="submit" class="btn btn-primary fw-bold px-4 rounded-pill shadow-sm"><i
-                                            class="fas fa-play-circle me-2"></i>Restart Work</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Workday Countdown Widget -->
-            <div class="row mb-4" th:if="${workSchedule != null}">
-                <div class="col-12">
-                    <div class="card bg-white shadow-sm border-0 position-relative overflow-hidden">
-                        <div class="card-body text-center p-4">
-                            <div class="d-flex justify-content-center align-items-center mb-2">
-                                <i class="fas fa-hourglass-half text-primary fa-lg me-2"></i>
-                                <h6 class="text-muted text-uppercase fw-bold mb-0">Shift Countdown</h6>
-                            </div>
-
-                            <!-- Timer Display -->
-                            <!-- Timer Display -->
-                            <div id="countdown-display" class="fs-4 fw-bold text-dark my-2"
-                                th:data-status="${dailyStatus.status.name()}"
-                                th:data-work-start="${dailyStatus.workStartTime != null ? dailyStatus.workStartTime : ''}"
-                                th:data-break-start="${dailyStatus.currentBreakStartTime != null ? dailyStatus.currentBreakStartTime : ''}"
-                                th:data-total-break-secs="${dailyStatus.totalBreakSeconds}">
-                                --:--:--
-                            </div>
-
-                            <!-- Dynamic Subtext -->
-                            <p id="countdown-subtext" class="text-muted mb-0 fst-italic">Calculating time remaining...
-                            </p>
-
-                            <!-- Progress Bar -->
-                            <div class="progress mt-3" style="height: 6px;">
-                                <div id="countdown-progress"
-                                    class="progress-bar bg-primary progress-bar-striped progress-bar-animated"
-                                    role="progressbar" style="width: 0%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- My Shared Resources -->
-            <div class="row mb-4">
-                <div class="col-12">
-                    <!-- My Shared Resources Widget -->
-                    <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4">
-                        <div class="card-header bg-gradient bg-primary text-white border-bottom-0 py-4 d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center shadow-sm me-3"
-                                    style="width: 48px; height: 48px;">
-                                    <i class="fas fa-key fa-lg"></i>
-                                </div>
-                                <h6 class="mb-0 fw-bold">My Shared Resources</h6>
-                            </div>
-                            <button type="button" class="btn btn-light text-primary fw-bold rounded-pill shadow-sm px-4" data-bs-toggle="modal" data-bs-target="#addResourceModal">
-                                <i class="fas fa-plus me-1"></i> Add Credential
-                            </button>
-                        </div>
-                        <div class="card-body bg-light p-4">
-                            <div class="row g-4">
-                                <div class="col-lg-4 col-md-6" th:each="resource : ${sharedResources}">
-                                    <div class="card h-100 border shadow-sm rounded-4">
-                                        <div class="card-body p-4">
-                                            <!-- Header -->
-                                            <div
-                                                class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 pb-3 border-bottom border-light gap-2">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-3 flex-shrink-0"
-                                                        style="width: 42px; height: 42px;">
-                                                        <i class="fas fa-network-wired"></i>
-                                                    </div>
-                                                    <h6 class="card-title fw-bold mb-0 text-dark"
-                                                        th:text="${resource.resourceName}">Portal</h6>
-                                                </div>
-                                                <div class="d-flex gap-2 w-100 w-sm-auto justify-content-end">
-                                                    <a th:if="${resource.resourceLink != null and !resource.resourceLink.isEmpty()}"
-                                                        th:href="${resource.resourceLink}" target="_blank"
-                                                        class="btn btn-outline-primary btn-sm rounded-pill shadow-sm px-3"
-                                                        title="Open Link">
-                                                        Open Link <i class="fas fa-external-link-alt ms-1"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-
-                                            <!-- Credentials -->
-                                            <div class="mb-3">
-                                                <label class="form-label text-muted small fw-bold text-uppercase"><i
-                                                        class="fas fa-user-circle me-1"></i> Username / ID</label>
-                                                <div class="input-group">
-                                                    <input type="text"
-                                                        class="form-control bg-light text-dark fw-bold font-monospace border-end-0"
-                                                        th:value="${resource.loginId}" readonly>
-                                                    <button class="btn border border-start-0 bg-light text-secondary"
-                                                        type="button"
-                                                        onclick="navigator.clipboard.writeText(this.parentElement.querySelector('input').value); this.innerHTML='<i class=\'fas fa-check text-success\'></i>'; setTimeout(() => this.innerHTML='<i class=\'fas fa-copy\'></i>', 2000);"
-                                                        title="Copy ID">
-                                                        <i class="fas fa-copy"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label class="form-label text-muted small fw-bold text-uppercase"><i
-                                                        class="fas fa-lock me-1"></i> Password</label>
-                                                <div class="input-group">
-                                                    <input type="password"
-                                                        class="form-control bg-light text-dark fw-bold font-monospace"
-                                                        value="********" readonly>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Empty State -->
-                            <div class="col-12" th:if="${#lists.isEmpty(sharedResources)}">
-                                <div class="card border-0 bg-white shadow-sm rounded-4 p-5 text-center">
-                                    <div class="mb-4">
-                                        <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle text-muted"
-                                            style="width: 100px; height: 100px;">
-                                            <i class="fas fa-folder-open fa-3x"></i>
-                                        </div>
-                                    </div>
-                                    <h4 class="fw-bold text-dark mb-2">No Shared Resources Found</h4>
-                                    <p class="text-muted mb-0 mx-auto" style="max-width: 400px;">Your administrator has
-                                        not shared any system portals or secure credentials with you yet.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- JavaScript for Countdown -->
             <script th:inline="javascript">
                 document.addEventListener('DOMContentLoaded', function () {
                     const display = document.getElementById('countdown-display');
@@ -342,16 +1079,27 @@
 
                     const status = display.getAttribute('data-status');
                     const workStartStr = display.getAttribute('data-work-start');
+                    const workEndStr = display.getAttribute('data-work-end');
                     const breakStartStr = display.getAttribute('data-break-start');
                     const totalBreakSecs = parseInt(display.getAttribute('data-total-break-secs') || "0");
 
                     const progressBar = document.getElementById('countdown-progress');
                     const subtext = document.getElementById('countdown-subtext');
 
+                    function formatDurationWords(totalMs) {
+                        const safeMs = Math.max(0, totalMs);
+                        const totalSecs = Math.floor(safeMs / 1000);
+                        const hours = Math.floor(totalSecs / 3600);
+                        const minutes = Math.floor((totalSecs % 3600) / 60);
+                        const seconds = totalSecs % 60;
+                        if (hours > 0) return hours + 'h ' + minutes + 'm';
+                        if (minutes > 0) return minutes + 'm ' + (seconds > 0 ? seconds + 's' : '').trim();
+                        return seconds + 's';
+                    }
+
                     function updateTimer() {
                         const now = new Date();
 
-                        // Handle formatting display helper
                         function formatTime(diffMs) {
                             if (diffMs < 0) return "00:00:00";
                             const hours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -370,61 +1118,64 @@
                         }
 
                         if (status === 'ENDED_WORK' || status === 'LEFT_WITHOUT_PUNCH' || status === 'COMPLETED_DAY') {
-                            display.textContent = "Shift Ended";
-                            subtext.textContent = "Great work today! Go enjoy your evening.";
-                            display.classList.add('text-success');
-                            progressBar.style.width = '100%';
+                            const breakMs = totalBreakSecs * 1000;
+                            let activeMs = 0;
+                            if (workStartStr && workEndStr) {
+                                const workStart = new Date(workStartStr.trim() + '-05:00');
+                                const workEnd = new Date(workEndStr.trim() + '-05:00');
+                                activeMs = Math.max(0, (workEnd - workStart) - breakMs);
+                            }
+
+                            const eightHoursMs = 8 * 60 * 60 * 1000;
+                            const percent = Math.min(100, Math.max(0, (activeMs / eightHoursMs) * 100));
+
+                            display.textContent = formatTime(activeMs);
+                            subtext.textContent = "Total active work time today (" + Math.round(percent) + "% of 8h target)";
+                            display.style.color = '#15803D';
+                            progressBar.style.width = percent + '%';
                             progressBar.classList.add('bg-success');
+
+                            const workedEl = document.getElementById('ended-worked-summary');
+                            const breakEl = document.getElementById('ended-break-summary');
+                            if (workedEl) workedEl.textContent = formatDurationWords(activeMs);
+                            if (breakEl) breakEl.textContent = formatDurationWords(breakMs);
                             return;
                         }
 
                         if (status === 'ON_BREAK') {
-                            // Break timer counts UP since break started + previously saved breaks
                             if (!breakStartStr) return;
-                            // Append UTC-5 offset so browser parses as fixed UTC-5 regardless of local TZ
                             const breakStart = new Date(breakStartStr.replace('T', 'T').trim() + '-05:00');
                             let breakElapsed = now - breakStart;
-
-                            // Add previously accumulated break time
                             let previousBreakMs = totalBreakSecs * 1000;
                             let totalBreakElapsed = breakElapsed + previousBreakMs;
 
                             display.textContent = formatTime(totalBreakElapsed);
                             subtext.textContent = "You are currently on break. Timer is pausing shift.";
-                            display.classList.add('text-warning');
+                            display.style.color = '#B45309';
                             progressBar.classList.add('bg-warning');
-                            // Keep progress bar stuck where it was
                             return;
                         }
 
                         if (status === 'WORKING') {
                             if (!workStartStr) return;
-                            // Append UTC-5 offset so browser parses as fixed UTC-5 regardless of local TZ
                             const workStart = new Date(workStartStr.trim() + '-05:00');
-
-                            // Target is 8 hours (8 * 60 * 60 * 1000 ms) of ACTIVE working time.
                             const eightHoursMs = 8 * 60 * 60 * 1000;
                             const breakMs = totalBreakSecs * 1000;
 
-                            // Active working time so far = Elapsed wall clock time MINUS total break time
                             let activeMs = (now - workStart) - breakMs;
                             let remainingMs = eightHoursMs - activeMs;
 
                             if (remainingMs > 0) {
                                 display.textContent = formatTime(remainingMs);
                                 subtext.textContent = "Time remaining until 8 hours is complete!";
-                                display.classList.add('text-primary');
-                                display.classList.remove('text-warning');
-
+                                display.style.color = '#0F6B52';
                                 let percent = Math.min(100, Math.max(0, (activeMs / eightHoursMs) * 100));
                                 progressBar.style.width = percent + '%';
                                 progressBar.classList.remove('bg-warning');
                             } else {
-                                // Overtime
                                 display.textContent = "Target Reached!";
                                 subtext.textContent = "You have completed your 8 hour shift!";
-                                display.classList.add('text-success');
-                                display.classList.remove('text-primary');
+                                display.style.color = '#15803D';
                                 progressBar.style.width = '100%';
                                 progressBar.classList.add('bg-success');
                             }
@@ -435,662 +1186,45 @@
                     setInterval(updateTimer, 1000);
                 });
             </script>
-
-            <!-- JavaScript for Countdown -->
-            <script th:inline="javascript">
-                // ... existing script ...
-            </script>
-
-            <!-- Holiday & Birthday Widget Row -->
-            <div class="row mb-4">
-                <!-- Holiday Widget -->
-                <div th:class="${nextBirthday != null} ? 'col-md-6 mb-3 mb-md-0' : 'col-12'" th:if="${nextHoliday != null}">
-                    <div class="card text-white shadow-sm border-0 position-relative overflow-hidden h-100"
-                        style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
-                        <div class="card-body text-center p-4">
-                            <div class="d-flex justify-content-center align-items-center mb-2">
-                                <i class="fas fa-umbrella-beach fa-2x me-3"></i>
-                                <h5 class="text-uppercase fw-bold mb-0">Upcoming Holiday</h5>
-                            </div>
-
-                            <h5 class="fw-bold my-2" th:text="${daysUntilHoliday + ' Days'}">5 Days</h5>
-                            <p class="mb-0 opacity-75">
-                                until <span th:text="${nextHoliday.name}">New Year</span>
-                                <small class="d-block mt-1" style="font-size: 0.8rem;"
-                                    th:text="${#temporals.format(nextHoliday.date, 'EEEE, dd MMMM yyyy')}">Monday, 01
-                                    January 2024</small>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Next Birthday Widget -->
-                <div th:class="${nextHoliday != null} ? 'col-md-6' : 'col-12'" th:if="${nextBirthday != null}">
-                    <div class="card shadow-sm border-0 position-relative overflow-hidden h-100"
-                        th:style="${nextBirthday.isToday} ? 'background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white;' : 'background: linear-gradient(135deg, #fff9e6 0%, #fff2cc 100%); color: #333;'">
-                        <div class="card-body text-center p-4">
-                            <div class="d-flex justify-content-center align-items-center mb-2">
-                                <i class="fas fa-birthday-cake fa-2x me-3" th:classappend="${nextBirthday.isToday ? 'text-white' : 'text-danger'}"></i>
-                                <h5 class="text-uppercase fw-bold mb-0">Next Birthday</h5>
-                            </div>
-
-                            <h5 class="fw-bold my-2" th:text="${nextBirthday.isToday ? 'TODAY!' : daysUntilBirthday + ' Days'}">5 Days</h5>
-                            <p class="mb-0" th:classappend="${nextBirthday.isToday ? 'opacity-100' : 'opacity-75'}">
-                                <span class="fw-bold" th:text="${nextBirthday.employeeName}">John Doe</span> is turning <span class="fw-bold" th:text="${nextBirthday.turningAge}">30</span>
-                                <small class="d-block mt-1 fw-bold" style="font-size: 0.8rem;"
-                                    th:text="${#temporals.format(nextBirthday.nextBirthday, 'EEEE, dd MMMM yyyy')}">Monday, 01
-                                    January 2024</small>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Styles for Inspiration Widgets -->
-            <style>
-                .card-header-custom {
-                    background-color: transparent;
-                    border-bottom: 1px solid #e9ecef;
-                    padding: 15px 20px;
-                    font-weight: bold;
-                    font-size: 16px;
-                }
-            </style>
-
-            <!-- Inspiration & Leaderboards -->
-            <div class="row mb-4 mt-4">
-                <!-- Streak Card (Full Width for Impact) -->
-                <div class="col-12 mb-3" th:if="${streakEmployee != null}">
-                    <div class="card bg-gradient-dark text-white shadow"
-                        style="background: linear-gradient(45deg, #212529, #343a40);">
-                        <div class="card-body d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0 text-warning"><i class="fas fa-fire me-2"></i> ON FIRE!</h6>
-                                <p class="mb-0 text-light opacity-75 small">Most Consistent Employee this Month</p>
-                            </div>
-                            <div class="text-end">
-                                <h6 class="mb-0" th:text="${streakEmployee.employeeName}">John Doe</h6>
-                                <span class="badge bg-warning text-dark"
-                                    th:text="${streakEmployee.presentCount + ' Days Present'}">20 Days Present</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Leaderboards and Stats -->
-                <div class="col-lg-4 mb-3">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-header-custom text-primary bg-white">
-                            <i class="fas fa-star me-2"></i> Punctuality Stars
-                        </div>
-                        <div class="card-body p-0">
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center border-0"
-                                    th:each="star, stat : ${punctualityStars}">
-                                    <div>
-                                        <span class="badge bg-primary rounded-pill me-2"
-                                            th:text="${stat.count}">1</span>
-                                        <span th:text="${star.employeeName}">John Doe</span>
-                                    </div>
-                                    <span class="small text-muted" th:text="${star.presentCount + ' Days'}">20
-                                        Days</span>
-                                </li>
-                                <li class="list-group-item text-center text-muted border-0"
-                                    th:if="${punctualityStars.isEmpty()}">No Data</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 mb-3">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-header-custom text-success bg-white">
-                            <i class="fas fa-sun me-2"></i> Early Birds (Today)
-                        </div>
-                        <div class="card-body p-0">
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center border-0"
-                                    th:each="bird, stat : ${earlyBirds}">
-                                    <div>
-                                        <span class="badge bg-success rounded-pill me-2"
-                                            th:text="${stat.count}">1</span>
-                                        <span th:text="${bird.employeeName}">Jane Smith</span>
-                                    </div>
-                                    <span class="small text-muted"
-                                        th:text="${#temporals.format(bird.inTime, 'HH:mm')}">08:00</span>
-                                </li>
-                                <li class="list-group-item text-center text-muted border-0"
-                                    th:if="${earlyBirds.isEmpty()}">No Arrivals Yet</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 mb-3">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-header-custom text-info bg-white">
-                            <i class="fas fa-trophy me-2"></i> Champions & Health
-                        </div>
-                        <div class="card-body">
-                            <!-- Dept Champion -->
-                            <div class="mb-4 text-center">
-                                <h6 class="text-muted text-uppercase small fw-bold mb-3">Department Champion</h6>
-                                <div class="d-flex align-items-center justify-content-center">
-                                    <i class="fas fa-medal fa-2x text-info me-3"></i>
-                                    <div class="text-start">
-                                        <h6 class="mb-0 fw-bold" th:text="${championDept}">IT</h6>
-                                        <div class="small text-muted"><span th:text="${championPercent}">95</span>%
-                                            Present Today</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <hr>
-                            <!-- Health Score -->
-                            <div class="text-center">
-                                <h6 class="text-muted text-uppercase small fw-bold mb-2">Attendance Health</h6>
-                                <div class="progress" style="height: 25px;">
-                                    <div class="progress-bar fw-bold" role="progressbar"
-                                        th:style="'width: ' + ${healthScore} + '%'"
-                                        th:classappend="${healthScore > 90 ? 'bg-success' : (healthScore > 70 ? 'bg-warning' : 'bg-danger')}"
-                                        th:text="${healthScore} + '%'" aria-valuemin="0" aria-valuemax="100">85%</div>
-                                </div>
-                                <div class="small text-muted mt-1">Company-wide On-Time %</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. Monthly Stats Row -->
-            <div class="row mb-4">
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3 text-success">
-                                <i class="fas fa-check-circle fa-2x"></i>
-                            </div>
-                            <div>
-                                <h6 class="text-muted text-uppercase small mb-1">Present</h6>
-                                <h5 class="mb-0 fw-bold" th:text="${daysPresent}">0</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="bg-warning bg-opacity-10 p-3 rounded-circle me-3 text-warning">
-                                <i class="fas fa-clock fa-2x"></i>
-                            </div>
-                            <div>
-                                <h6 class="text-muted text-uppercase small mb-1">Late</h6>
-                                <h5 class="mb-0 fw-bold" th:text="${lateCount}">0</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="bg-danger bg-opacity-10 p-3 rounded-circle me-3 text-danger">
-                                <i class="fas fa-sign-out-alt fa-2x"></i>
-                            </div>
-                            <div>
-                                <h6 class="text-muted text-uppercase small mb-1">Early Exit</h6>
-                                <h5 class="mb-0 fw-bold" th:text="${earlyCount}">0</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="bg-info bg-opacity-10 p-3 rounded-circle me-3 text-info">
-                                <i class="fas fa-calendar-minus fa-2x"></i>
-                            </div>
-                            <div>
-                                <h6 class="text-muted text-uppercase small mb-1">Leaves</h6>
-                                <h5 class="mb-0 fw-bold" th:text="${leaveCount}">0</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. Main Content Split -->
-            <div class="row">
-                <!-- Left: Recent Activity -->
-                <div class="col-lg-8 mb-4">
-                    <div class="card shadow-sm h-100">
-                        <div
-                            class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold"><i class="fas fa-history text-primary me-2"></i> Recent Activity
-                            </h6>
-                            <a href="/employee/attendance/history"
-                                class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="bg-light text-muted small text-uppercase">
-                                        <tr>
-                                            <th class="ps-4">Date</th>
-                                            <th>Time</th>
-                                            <th>Device ID</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="border-top-0">
-                                        <tr th:each="log : ${recentLogs}">
-                                            <td class="ps-4 fw-bold text-dark"
-                                                th:text="${#temporals.format(log.timestamp, 'dd MMM yyyy')}">01 Jan</td>
-                                            <td class="font-monospace text-primary"
-                                                th:text="${#temporals.format(log.timestamp, 'HH:mm:ss')}">09:00:00</td>
-                                            <td><span class="badge bg-light text-dark border"
-                                                    th:text="${log.deviceId}">1</span></td>
-                                            <td><span
-                                                    class="badge bg-success bg-opacity-75 rounded-pill px-3">Recorded</span>
-                                            </td>
-                                        </tr>
-                                        <tr th:if="${recentLogs.isEmpty()}">
-                                            <td colspan="4" class="text-center text-muted py-5">
-                                                <i class="fas fa-clipboard mb-3 d-block fa-2x opacity-25"></i>
-                                                No recent attendance logs found.
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right: Profile & Quota -->
-                <div class="col-lg-4 mb-4">
-                    <!-- Profile Card -->
-                    <!-- Profile Card -->
-                    <div class="card shadow-sm mb-4 border-0">
-                        <!-- ... (Keep existing profile card content intact) ... -->
-                        <div class="card-body text-center py-4">
-                            <!-- Avatar Upload Form -->
-                            <form id="avatarForm" action="/employee/profile/upload" method="post"
-                                enctype="multipart/form-data" style="display: none;">
-                                <input type="file" name="file" id="avatarInput" accept="image/*"
-                                    onchange="document.getElementById('avatarForm').submit();">
-                            </form>
-
-                            <!-- Interactive Avatar -->
-                            <div class="position-relative d-inline-block mb-3" style="cursor: pointer;"
-                                onclick="document.getElementById('avatarInput').click();" title="Click to change photo">
-                                <div th:if="${employee.avatarPath != null}"
-                                    class="rounded-circle shadow-sm overflow-hidden"
-                                    style="width: 100px; height: 100px;">
-                                    <img th:src="${employee.avatarPath}" alt="Profile" class="w-100 h-100"
-                                        style="object-fit: cover;">
-                                </div>
-                                <div th:if="${employee.avatarPath == null}"
-                                    class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                                    style="width: 100px; height: 100px; font-size: 2.5rem;">
-                                    <span th:text="${#strings.substring(employee.name,0,1)}">U</span>
-                                </div>
-                                <span
-                                    class="position-absolute bottom-0 end-0 bg-light text-primary border border-2 border-white rounded-circle p-1"
-                                    style="font-size: 0.8rem;">
-                                    <i class="fas fa-camera"></i>
-                                </span>
-                            </div>
-
-                            <h5 class="fw-bold mb-1" th:text="${employee.name}">User Name</h5>
-                            <p class="text-muted small mb-0" th:text="${employee.role}">Role</p>
-
-                            <div class="mt-3 pt-2 border-top w-75 mx-auto">
-                                <a href="/employee/change-password"
-                                    class="text-decoration-none small text-muted hover-primary">
-                                    <i class="fas fa-key me-1"></i> Change Password
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Advance Salary Widget -->
-                    <div class="card shadow-sm mb-4 border-0">
-                        <div
-                            class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold"><i class="fas fa-money-bill-wave text-success me-2"></i> Advance
-                                Salary</h6>
-                            <div>
-                                <button class="btn btn-sm btn-link text-decoration-none me-1"
-                                    th:if="${advanceRequests != null and !advanceRequests.isEmpty()}"
-                                    data-bs-toggle="modal" data-bs-target="#advanceHistoryModal">
-                                    View All
-                                </button>
-                                <button class="btn btn-sm btn-outline-success rounded-pill" data-bs-toggle="modal"
-                                    data-bs-target="#advanceModal">
-                                    Request
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div th:if="${param.advanceRequested}" class="alert alert-success small p-2">
-                                Request submitted!
-                            </div>
-                            <div class="small text-muted text-center"
-                                th:if="${advanceRequests == null or advanceRequests.isEmpty()}">
-                                No active requests.
-                            </div>
-                            <!-- List recent requests if any (Limit 5) -->
-                            <ul class="list-group list-group-flush" th:if="${advanceRequests != null}">
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0"
-                                    th:each="req, stat : ${advanceRequests}" th:if="${stat.index < 5}">
-                                    <div>
-                                        <div class="fw-bold" th:text="${'BDT ' + req.amount}">BDT 500</div>
-                                        <small class="text-muted"
-                                            th:text="${#temporals.format(req.requestDate, 'dd MMM')}">Date</small>
-                                    </div>
-                                    <span
-                                        th:class="${'badge ' + (
-                                                req.status.name() == 'APPROVED' ? 'bg-success' : 
-                                                (req.status.name() == 'REJECTED' ? 'bg-danger' : 
-                                                (req.status.name() == 'PAID' ? 'bg-secondary' : 'bg-warning text-dark')))}"
-                                        th:text="${req.status}">PENDING</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-
-                </div>
-
-                <!-- Advance Salary Modal -->
-                <div class="modal fade" id="advanceModal" tabindex="-1">
-                    <div class="modal-dialog">
-                        <div class="modal-content">
-                            <form action="/advance/request" method="post">
-                                <div class="modal-header">
-                                    <h5 class="modal-title">Request Advance Salary</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
-                                    <div class="mb-3">
-                                        <label class="form-label">Amount (BDT)</label>
-                                        <input type="number" name="amount" class="form-control" required min="100"
-                                            max="50000">
-                                        <small class="text-muted">Max 50% of salary recommended.</small>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Reason</label>
-                                        <textarea name="reason" class="form-control" rows="3" required
-                                            placeholder="e.g., Medical Emergency"></textarea>
-                                    </div>
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary"
-                                        data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-success">Submit Request</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Advance History Modal -->
-                <div class="modal fade" id="advanceHistoryModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">Advance Salary History</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle mb-0">
-                                        <thead class="bg-light">
-                                            <tr>
-                                                <th class="ps-3">Date</th>
-                                                <th>Amount</th>
-                                                <th>Reason</th>
-                                                <th>Status</th>
-                                                <th class="pe-3">Note</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr th:each="req : ${advanceRequests}">
-                                                <td class="ps-3"
-                                                    th:text="${#temporals.format(req.requestDate, 'dd MMM yyyy')}">
-                                                    Date</td>
-                                                <td class="fw-bold" th:text="${'BDT ' + req.amount}">500</td>
-                                                <td>
-                                                    <span class="d-inline-block text-truncate" style="max-width: 150px;"
-                                                        th:text="${req.reason}" th:title="${req.reason}"
-                                                        data-bs-toggle="tooltip">Reason</span>
-                                                </td>
-                                                <td>
-                                                    <span
-                                                        th:class="${'badge ' + (
-                                                                    req.status.name() == 'APPROVED' ? 'bg-success' : 
-                                                                    (req.status.name() == 'REJECTED' ? 'bg-danger' : 
-                                                                    (req.status.name() == 'PAID' ? 'bg-secondary' : 'bg-warning text-dark')))}"
-                                                        th:text="${req.status}">STATUS</span>
-                                                </td>
-                                                <td class="pe-3 small text-muted" th:text="${req.adminComment}">-
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Badges Card -->
-                <div class="card shadow-sm mb-4 border-0" th:if="${!badges.isEmpty()}">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-award text-warning me-2"></i> My Badges</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-flex flex-wrap justify-content-center gap-3">
-                            <!-- Badge: Iron Man -->
-                            <div th:if="${badges.contains('iron_man')}" class="text-center" data-bs-toggle="tooltip"
-                                title="Iron Man: 20+ Days Present, 0 Late">
-                                <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-3 mb-1 mx-auto"
-                                    style="width: 60px; height: 60px; display: grid; place-items: center;">
-                                    <i class="fas fa-robot fa-2x"></i>
-                                </div>
-                                <small class="fw-bold d-block" style="font-size: 0.7rem;">Iron Man</small>
-                            </div>
-                            <!-- Badge: Punctual Pro -->
-                            <div th:if="${badges.contains('punctual_pro')}" class="text-center" data-bs-toggle="tooltip"
-                                title="Punctual Pro: 10+ Days Present, 0 Late">
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3 mb-1 mx-auto"
-                                    style="width: 60px; height: 60px; display: grid; place-items: center;">
-                                    <i class="fas fa-clock fa-2x"></i>
-                                </div>
-                                <small class="fw-bold d-block" style="font-size: 0.7rem;">Punctual</small>
-                            </div>
-                            <!-- Badge: Dedication -->
-                            <div th:if="${badges.contains('dedication')}" class="text-center" data-bs-toggle="tooltip"
-                                title="Dedication: 25+ Days Present">
-                                <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3 mb-1 mx-auto"
-                                    style="width: 60px; height: 60px; display: grid; place-items: center;">
-                                    <i class="fas fa-heart fa-2x"></i>
-                                </div>
-                                <small class="fw-bold d-block" style="font-size: 0.7rem;">Dedicated</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Split Leave Quotas (Sick & Casual) -->
-                <div class="card shadow-sm border-0 mb-3" th:if="${leaveQuota != null}">
-                    <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-calendar-check text-primary me-2"></i> Leave Quotas</h6>
-                        <span class="badge bg-light text-muted border">Total: <span th:text="${leaveQuota.yearlyLeavesTaken}">0</span> / <span th:text="${leaveQuota.annualQuota}">12</span> Days</span>
-                    </div>
-                    <div class="card-body pt-0">
-                        <!-- Sick Quota Sub-card -->
-                        <div class="p-3 border rounded-3 mb-3 bg-light-subtle">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold small text-danger"><i class="fas fa-notes-medical me-1"></i> Sick Leave Quota</span>
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">
-                                    <span th:text="${leaveQuota.sickRemaining}">6</span> Days Left
-                                </span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">Used</span>
-                                <span class="fw-bold small">
-                                    <span th:text="${leaveQuota.sickLeavesTaken}">0</span> / <span th:text="${leaveQuota.sickQuota}">6</span> Days
-                                </span>
-                            </div>
-                            <div class="progress mb-2" style="height: 6px;">
-                                <div class="progress-bar bg-danger" role="progressbar"
-                                    th:style="'width: ' + ${leaveQuota.sickUsagePercentage > 100 ? 100 : leaveQuota.sickUsagePercentage} + '%'"
-                                    th:aria-valuenow="${leaveQuota.sickLeavesTaken}" aria-valuemin="0"
-                                    th:aria-valuemax="${leaveQuota.sickQuota}"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small text-muted">
-                                <span>Paid: <strong class="text-success" th:text="${leaveQuota.sickPaidTaken}">0</strong></span>
-                                <span>Unpaid: <strong class="text-danger" th:text="${leaveQuota.sickUnpaidTaken}">0</strong></span>
-                            </div>
-                        </div>
-
-                        <!-- Casual & Others Sub-card -->
-                        <div class="p-3 border rounded-3 bg-light-subtle">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold small text-warning"><i class="fas fa-umbrella-beach me-1"></i> Casual & Others Quota</span>
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">
-                                    <span th:text="${leaveQuota.casualRemaining}">6</span> Days Left
-                                </span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">Used</span>
-                                <span class="fw-bold small">
-                                    <span th:text="${leaveQuota.casualLeavesTaken + leaveQuota.otherLeavesTaken}">0</span> / <span th:text="${leaveQuota.casualQuota}">6</span> Days
-                                </span>
-                            </div>
-                            <div class="progress mb-2" style="height: 6px;">
-                                <div class="progress-bar bg-warning" role="progressbar"
-                                    th:style="'width: ' + ${leaveQuota.casualUsagePercentage > 100 ? 100 : leaveQuota.casualUsagePercentage} + '%'"
-                                    th:aria-valuenow="${leaveQuota.casualLeavesTaken + leaveQuota.otherLeavesTaken}" aria-valuemin="0"
-                                    th:aria-valuemax="${leaveQuota.casualQuota}"></div>
-                            </div>
-                            <div class="d-flex justify-content-between small text-muted">
-                                <span>Paid: <strong class="text-success" th:text="${leaveQuota.casualPaidTaken}">0</strong></span>
-                                <span>Unpaid: <strong class="text-danger" th:text="${leaveQuota.casualUnpaidTaken}">0</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Fallback Annual Leave Quota -->
-                <div class="card shadow-sm border-0" th:if="${leaveQuota == null}">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-umbrella-beach text-warning me-2"></i> Annual
-                            Leave Quota</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between mb-2">
-                            <span class="text-muted small">Used</span>
-                            <span class="fw-bold small">
-                                <span th:text="${yearlyLeavesTaken}">5</span> / <span th:text="${annualQuota}">12</span>
-                                Days
-                            </span>
-                        </div>
-                        <div class="progress mb-4" style="height: 10px;">
-                            <div class="progress-bar bg-primary" role="progressbar"
-                                th:style="'width: ' + ${(annualQuota > 0 ? (yearlyLeavesTaken * 100.0 / annualQuota) : 0)} + '%'"
-                                th:aria-valuenow="${yearlyLeavesTaken}" aria-valuemin="0"
-                                aria-valuemax="${annualQuota}"></div>
-                        </div>
-
-                        <div class="row text-center g-2">
-                            <div class="col-6">
-                                <div class="p-2 border rounded bg-light">
-                                    <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Paid
-                                        Taken</small>
-                                    <h5 class="mb-0 fw-bold text-success" th:text="${paidLeavesTaken}">5</h5>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2 border rounded bg-light">
-                                    <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Unpaid
-                                        Taken</small>
-                                    <h5 class="mb-0 fw-bold text-danger" th:text="${unpaidLeavesTaken}">0</h5>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Recent Leaves & HR Actions -->
-                <div class="card shadow-sm border-0 mt-3" th:if="${recentLeaves != null and !recentLeaves.isEmpty()}">
-                    <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold"><i class="fas fa-calendar-check text-primary me-2"></i> Recent Leaves & HR Actions</h6>
-                        <a href="/leave/employee" class="btn btn-sm btn-link text-decoration-none">View All</a>
-                    </div>
-                    <div class="card-body p-0">
-                        <ul class="list-group list-group-flush">
-                            <li th:each="req, reqStat : ${recentLeaves}" class="list-group-item p-3" th:if="${reqStat.index < 5}">
-                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <div>
-                                        <span class="badge" th:classappend="${req.isHrAction or (req.leaveType != null and req.leaveType.contains('Force Leave')) ? 'bg-danger' : 'bg-primary'}" th:text="${req.leaveType}">Sick</span>
-                                        <span th:if="${req.isHrAction}" class="badge bg-warning text-dark ms-1">HR Action Force Leave Deduction</span>
-                                    </div>
-                                    <span class="badge" th:classappend="${req.status.name() == 'APPROVED' ? 'bg-success' : (req.status.name() == 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')}" th:text="${req.status}">APPROVED</span>
-                                </div>
-                                <div class="small fw-medium text-dark">
-                                    <i class="far fa-calendar me-1"></i> <span th:text="${req.startDate}"></span> to <span th:text="${req.endDate}"></span>
-                                </div>
-                                <div class="small text-muted text-truncate mt-1" style="max-width: 280px;" th:text="${req.reason}">Reason</div>
-                                <div th:if="${req.reviewedBy != null}" class="small text-muted mt-1" style="font-size: 0.75rem;">
-                                    <i class="fas fa-user-check me-1"></i> Approver/Creator: <span th:text="${req.reviewedBy}">HR Admin</span>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
+        </section>
     </div>
-    </section>
 
     <!-- 2-Step End Shift Modal -->
     <div class="modal fade" id="endShiftModal" tabindex="-1" aria-labelledby="endShiftModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header bg-danger text-white border-0">
-                    <h5 class="modal-title fw-bold" id="endShiftModalLabel"><i class="fas fa-stop-circle me-2"></i>End Shift</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="endShiftModalLabel">
+                        <i class="fas fa-stop-circle me-2" style="color: #C81E1E;"></i>End Shift
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
                     <!-- Step 1: Confirmation -->
                     <div id="endShiftStep1">
-                        <h6 class="mb-3 text-center fs-5">Are you sure you want to end your shift?</h6>
-                        <p class="text-muted text-center small mb-4">You will not be able to restart your work automatically once ended.</p>
-                        <div class="d-flex justify-content-center gap-3">
-                            <button type="button" class="btn btn-light fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
-                            <button type="button" class="btn btn-danger fw-bold px-4" onclick="showEndShiftStep2()">Yes, continue</button>
+                        <h6 class="mb-2 text-center fw-bold fs-5" style="color: #111827;">Are you sure you want to end your shift?</h6>
+                        <p class="text-center small mb-4" style="color: #4B5563;">You will not be able to restart your work automatically once ended.</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-danger px-4" onclick="showEndShiftStep2()">Yes, continue</button>
                         </div>
                     </div>
-                    
+
                     <!-- Step 2: Work Count -->
                     <div id="endShiftStep2" class="d-none">
-                        <h6 class="mb-3 text-center fs-5">How many hours did you work today?</h6>
-                        <p class="text-muted text-center small mb-2">Please confirm your total hours worked (e.g., 8.5).</p>
-                        <p class="text-primary text-center fw-bold fs-6 mb-4" id="calculatedHoursDisplay">Suggested answer: -- hours</p>
-                        
+                        <h6 class="mb-2 text-center fw-bold fs-5" style="color: #111827;">How many hours did you work today?</h6>
+                        <p class="text-center small mb-2" style="color: #4B5563;">Please confirm your total hours worked (e.g., 8.5).</p>
+                        <p class="text-center fw-bold fs-6 mb-3" style="color: #0F6B52;" id="calculatedHoursDisplay">Suggested answer: -- hours</p>
+
                         <form action="/employee/work-status/end-work" method="post" id="endWorkForm">
                             <div class="mb-4">
-                                <input type="number" class="form-control form-control-lg text-center" 
-                                    name="completedWorkCount" id="completedWorkCount" 
+                                <input type="number" class="form-control form-control-lg text-center"
+                                    name="completedWorkCount" id="completedWorkCount"
                                     placeholder="Enter hours (e.g., 8.5)" required min="0" step="0.1">
                             </div>
-                            <div class="d-flex justify-content-center gap-3">
-                                <button type="button" class="btn btn-light fw-bold px-4" onclick="showEndShiftStep1()">Back</button>
-                                <button type="submit" class="btn btn-success fw-bold px-4">Submit & End Shift</button>
+                            <div class="d-flex justify-content-center gap-2">
+                                <button type="button" class="btn btn-light px-4" onclick="showEndShiftStep1()">Back</button>
+                                <button type="submit" class="btn btn-primary px-4" style="background:#0F6B52;border-color:#0F6B52;color:#fff;">Submit &amp; End Shift</button>
                             </div>
                         </form>
                     </div>
@@ -1103,8 +1237,7 @@
         function showEndShiftStep2() {
             document.getElementById('endShiftStep1').classList.add('d-none');
             document.getElementById('endShiftStep2').classList.remove('d-none');
-            
-            // Calculate and display suggested hours
+
             const display = document.getElementById('countdown-display');
             let calculatedHours = "0.0";
             if (display) {
@@ -1128,7 +1261,6 @@
             document.getElementById('endShiftStep1').classList.remove('d-none');
         }
 
-        // Reset modal state when closed
         const endShiftModal = document.getElementById('endShiftModal');
         if (endShiftModal) {
             endShiftModal.addEventListener('hidden.bs.modal', function () {
@@ -1137,38 +1269,38 @@
             });
         }
     </script>
-    </div>
+
     <!-- Add Resource Modal -->
     <div class="modal fade" id="addResourceModal" tabindex="-1" aria-labelledby="addResourceModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow-lg">
-                <div class="modal-header bg-primary text-white rounded-top-4 border-0 p-4">
+            <div class="modal-content">
+                <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="addResourceModalLabel">
-                        <i class="fas fa-plus-circle me-2"></i>Add New Credential
+                        <i class="fas fa-plus-circle me-2" style="color: #0F6B52;"></i>Add New Credential
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
                     <form th:action="@{/employee/resource/add}" method="post" id="addResourceForm">
                         <div class="mb-3">
-                            <label for="resourceName" class="form-label text-muted fw-bold small text-uppercase">Website / App Name</label>
-                            <input type="text" class="form-control bg-light" id="resourceName" name="resourceName" placeholder="e.g. Property Pres Wizard" required>
+                            <label for="resourceName" class="form-label fw-semibold small text-uppercase" style="color: #4B5563;">Website / App Name</label>
+                            <input type="text" class="form-control" id="resourceName" name="resourceName" placeholder="e.g. Property Pres Wizard" required>
                         </div>
                         <div class="mb-3">
-                            <label for="resourceLink" class="form-label text-muted fw-bold small text-uppercase">URL / Link</label>
-                            <input type="url" class="form-control bg-light" id="resourceLink" name="resourceLink" placeholder="https://..." required>
+                            <label for="resourceLink" class="form-label fw-semibold small text-uppercase" style="color: #4B5563;">URL / Link</label>
+                            <input type="url" class="form-control" id="resourceLink" name="resourceLink" placeholder="https://..." required>
                         </div>
                         <div class="mb-3">
-                            <label for="loginId" class="form-label text-muted fw-bold small text-uppercase">Username / ID</label>
-                            <input type="text" class="form-control bg-light" id="loginId" name="loginId" required>
+                            <label for="loginId" class="form-label fw-semibold small text-uppercase" style="color: #4B5563;">Username / ID</label>
+                            <input type="text" class="form-control" id="loginId" name="loginId" required>
                         </div>
                         <div class="mb-4">
-                            <label for="password" class="form-label text-muted fw-bold small text-uppercase">Password</label>
-                            <input type="password" class="form-control bg-light" id="password" name="password" required>
+                            <label for="password" class="form-label fw-semibold small text-uppercase" style="color: #4B5563;">Password</label>
+                            <input type="password" class="form-control" id="password" name="password" required>
                         </div>
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary rounded-pill fw-bold py-2">Save Credential</button>
-                            <button type="button" class="btn btn-light rounded-pill fw-bold text-muted py-2" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary py-2">Save Credential</button>
+                            <button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">Cancel</button>
                         </div>
                     </form>
                 </div>
@@ -1179,15 +1311,15 @@
     <!-- Birthday Reminder Modal -->
     <div th:if="${nextBirthday != null && nextBirthday.isToday}" class="modal fade" id="birthdayReminderModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg text-center p-4" style="background: linear-gradient(135deg, #fff9e6 0%, #fff2cc 100%); border-radius: 20px;">
-                <div class="modal-header border-0 pb-0 justify-content-end">
+            <div class="modal-content text-center p-4">
+                <div class="modal-header border-0 pb-0 justify-content-end" style="background: transparent !important; border: 0 !important;">
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body pt-0">
-                    <div style="font-size: 4rem; animation: bounce 2s infinite;" class="mb-3">🎂</div>
-                    <h3 class="fw-bold text-dark mb-3">It's <span th:text="${nextBirthday.employeeName}">John Doe</span>'s Birthday!</h3>
-                    <p class="text-muted fs-5 mb-4">They are turning <span class="fw-bold text-primary" th:text="${nextBirthday.turningAge}">30</span> today. Don't forget to wish them a very Happy Birthday! 🎉</p>
-                    <button type="button" class="btn btn-warning btn-lg rounded-pill fw-bold text-dark px-5 shadow-sm" data-bs-dismiss="modal">Got it!</button>
+                    <div style="font-size: 3.5rem;" class="mb-3">🎂</div>
+                    <h3 class="fw-bold mb-2" style="color: #111827;">It's <span th:text="${nextBirthday.employeeName}">John Doe</span>'s Birthday!</h3>
+                    <p class="mb-4" style="color: #4B5563;">They are turning <strong style="color: #B45309;" th:text="${nextBirthday.turningAge}">30</strong> today. Don't forget to wish them a very Happy Birthday!</p>
+                    <button type="button" class="btn px-5 py-2" style="background: #B45309; color: #FFFFFF;" data-bs-dismiss="modal">Got it!</button>
                 </div>
             </div>
         </div>
@@ -1196,19 +1328,17 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script th:inline="javascript">
         document.addEventListener("DOMContentLoaded", function() {
-            /*[[${nextBirthday != null && nextBirthday.isToday}]]*/
             var isBirthdayToday = /*[[${nextBirthday != null && nextBirthday.isToday}]]*/ false;
-            
+
             if (isBirthdayToday) {
                 var employeeName = /*[[${nextBirthday != null ? nextBirthday.employeeName : ''}]]*/ '';
                 var storageKey = 'birthday_shown_' + employeeName.replace(/\s+/g, '_') + '_' + new Date().toLocaleDateString();
-                
+
                 if (!localStorage.getItem(storageKey)) {
                     var birthdayModal = new bootstrap.Modal(document.getElementById('birthdayReminderModal'));
                     birthdayModal.show();
                     localStorage.setItem(storageKey, 'true');
-                    
-                    // Confetti Animation
+
                     var duration = 3 * 1000;
                     var end = Date.now() + duration;
 
@@ -1218,14 +1348,14 @@
                             angle: 60,
                             spread: 55,
                             origin: { x: 0 },
-                            colors: ['#ffc107', '#ff9800', '#dc3545', '#0d6efd', '#20c997']
+                            colors: ['#0F6B52', '#15803D', '#B45309', '#F59E0B', '#0369A1']
                         });
                         confetti({
                             particleCount: 5,
                             angle: 120,
                             spread: 55,
                             origin: { x: 1 },
-                            colors: ['#ffc107', '#ff9800', '#dc3545', '#0d6efd', '#20c997']
+                            colors: ['#0F6B52', '#15803D', '#B45309', '#F59E0B', '#0369A1']
                         });
 
                         if (Date.now() < end) {

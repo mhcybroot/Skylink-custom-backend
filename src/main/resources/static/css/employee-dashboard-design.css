@@ -1,0 +1,1048 @@
+/* ==========================================================================
+   Employee Dashboard Design System (Latex Business Book / DESIGN.md Standard)
+   Strictly scoped to /employee/dashboard ONLY.
+   Zero impact on layout.html, global CSS, sidebar, or other pages.
+   ========================================================================== */
+
+:root,
+.emp-dash-root,
+body.emp-dash-page {
+    --ed-primary: #0F6B52;
+    --ed-primary-hover: #0B5541;
+    --ed-primary-soft: #ECFDF5;
+    --ed-primary-border: #A7F3D0;
+    --ed-on-primary: #FFFFFF;
+
+    --ed-canvas: #F6F7F9;
+    --ed-surface: #FFFFFF;
+    --ed-surface-alt: #F9FAFB;
+    --ed-border: #E5E7EB;
+    --ed-border-strong: #D1D5DB;
+
+    --ed-text: #111827;
+    --ed-text-secondary: #4B5563;
+    --ed-text-muted: #6B7280;
+
+    --ed-success: #15803D;
+    --ed-success-bg: #F0FDF4;
+    --ed-success-border: #BBF7D0;
+
+    --ed-danger: #C81E1E;
+    --ed-danger-bg: #FEF2F2;
+    --ed-danger-border: #FECACA;
+
+    --ed-warning: #B45309;
+    --ed-warning-bg: #FFFBEB;
+    --ed-warning-border: #FDE68A;
+
+    --ed-info: #0369A1;
+    --ed-info-bg: #F0F9FF;
+    --ed-info-border: #BAE6FD;
+
+    --ed-radius-card: 12px;
+    --ed-radius-control: 10px;
+    --ed-radius-pill: 9999px;
+
+    --ed-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   1. Page Canvas Override (ONLY on /employee/dashboard)
+   -------------------------------------------------------------------------- */
+body.emp-dash-page,
+body:has(.emp-dash-root) {
+    background: var(--ed-canvas) !important;
+    background-image: none !important;
+    animation: none !important;
+    font-family: var(--ed-font) !important;
+    color: var(--ed-text) !important;
+}
+
+body.emp-dash-page #wrapper,
+body:has(.emp-dash-root) #wrapper {
+    background: var(--ed-canvas) !important;
+    background-image: none !important;
+}
+
+body.emp-dash-page #page-content-wrapper > nav.navbar,
+body:has(.emp-dash-root) #page-content-wrapper > nav.navbar {
+    background: var(--ed-surface) !important;
+    border-bottom: 1px solid var(--ed-border) !important;
+    box-shadow: none !important;
+}
+
+body.emp-dash-page #page-content-wrapper > .container-fluid,
+body:has(.emp-dash-root) #page-content-wrapper > .container-fluid {
+    max-width: 1380px;
+    padding-top: 1.25rem !important;
+    padding-bottom: 2.5rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Root Typography, Tabular Numbers & Flat Reset
+   -------------------------------------------------------------------------- */
+.emp-dash-root {
+    font-family: var(--ed-font);
+    color: var(--ed-text);
+    line-height: 1.45;
+}
+
+.emp-dash-root .ed-tabular,
+.emp-dash-root .font-monospace {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-family: var(--ed-font) !important;
+}
+
+/* Neutralize modern-theme.css glassmorphism, shadows & hover jumps */
+.emp-dash-root .card,
+#endShiftModal .modal-content,
+#addResourceModal .modal-content,
+#birthdayReminderModal .modal-content,
+#advanceModal .modal-content,
+#advanceHistoryModal .modal-content {
+    background: var(--ed-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--ed-border) !important;
+    border-radius: var(--ed-radius-card) !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+    transition: border-color 150ms ease !important;
+    overflow: hidden;
+}
+
+.emp-dash-root .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    border-color: var(--ed-border-strong) !important;
+}
+
+.emp-dash-root .card-header {
+    background: var(--ed-surface) !important;
+    border-bottom: 1px solid var(--ed-border) !important;
+    padding: 0.9rem 1.15rem !important;
+    color: var(--ed-text) !important;
+}
+
+.emp-dash-root .card-body {
+    padding: 1.15rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Section Labels & Headings
+   -------------------------------------------------------------------------- */
+.emp-dash-root .ed-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ed-text);
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.emp-dash-root .ed-section-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    gap: 0.75rem;
+}
+
+.emp-dash-root .ed-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ed-text-muted);
+}
+
+.emp-dash-root .ed-truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   4. Buttons & Form Controls (DESIGN.md spec)
+   -------------------------------------------------------------------------- */
+.emp-dash-root .btn,
+#endShiftModal .btn,
+#addResourceModal .btn,
+#birthdayReminderModal .btn,
+#advanceModal .btn,
+#advanceHistoryModal .btn {
+    font-family: var(--ed-font) !important;
+    font-weight: 600 !important;
+    border-radius: var(--ed-radius-control) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+.emp-dash-root .btn:hover,
+#endShiftModal .btn:hover,
+#addResourceModal .btn:hover,
+#advanceModal .btn:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.emp-dash-root .btn-primary::after,
+#addResourceModal .btn-primary::after {
+    display: none !important;
+}
+
+.emp-dash-root .ed-btn-lg {
+    min-height: 48px;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9375rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.emp-dash-root .ed-action-group {
+    width: 100%;
+    gap: 0.625rem !important;
+}
+
+.emp-dash-root .ed-action-group > form,
+.emp-dash-root .ed-action-group > button {
+    flex: 1 1 0;
+    min-width: 140px;
+}
+
+.emp-dash-root .ed-action-group > form > button {
+    width: 100%;
+}
+
+.emp-dash-root .ed-btn-primary,
+.emp-dash-root .btn-primary,
+#addResourceModal .btn-primary,
+#advanceModal .btn-success {
+    background: var(--ed-primary) !important;
+    border: 1px solid var(--ed-primary) !important;
+    color: var(--ed-on-primary) !important;
+}
+
+.emp-dash-root .ed-btn-primary:hover,
+.emp-dash-root .btn-primary:hover,
+#addResourceModal .btn-primary:hover,
+#advanceModal .btn-success:hover {
+    background: var(--ed-primary-hover) !important;
+    border-color: var(--ed-primary-hover) !important;
+    color: var(--ed-on-primary) !important;
+}
+
+.emp-dash-root .ed-btn-success,
+.emp-dash-root .btn-success {
+    background: var(--ed-success) !important;
+    border: 1px solid var(--ed-success) !important;
+    color: #FFFFFF !important;
+}
+
+.emp-dash-root .ed-btn-success:hover,
+.emp-dash-root .btn-success:hover {
+    background: #166534 !important;
+    border-color: #166534 !important;
+    color: #FFFFFF !important;
+}
+
+.emp-dash-root .ed-btn-warning {
+    background: var(--ed-warning-bg) !important;
+    border: 1px solid var(--ed-warning-border) !important;
+    color: var(--ed-warning) !important;
+}
+
+.emp-dash-root .ed-btn-warning:hover {
+    background: #FEF3C7 !important;
+    border-color: #FCD34D !important;
+    color: #92400E !important;
+}
+
+.emp-dash-root .ed-btn-danger,
+.emp-dash-root .btn-danger,
+#endShiftModal .btn-danger {
+    background: var(--ed-danger) !important;
+    border: 1px solid var(--ed-danger) !important;
+    color: #FFFFFF !important;
+}
+
+.emp-dash-root .ed-btn-danger:hover,
+.emp-dash-root .btn-danger:hover,
+#endShiftModal .btn-danger:hover {
+    background: #991B1B !important;
+    border-color: #991B1B !important;
+    color: #FFFFFF !important;
+}
+
+.emp-dash-root .ed-btn-outline,
+.emp-dash-root .btn-outline-primary,
+.emp-dash-root .btn-outline-success,
+.emp-dash-root .btn-outline-secondary,
+#endShiftModal .btn-light,
+#addResourceModal .btn-light,
+#advanceModal .btn-secondary,
+#advanceHistoryModal .btn-secondary {
+    background: var(--ed-surface) !important;
+    border: 1px solid var(--ed-border) !important;
+    color: var(--ed-text) !important;
+}
+
+.emp-dash-root .ed-btn-outline:hover,
+.emp-dash-root .btn-outline-primary:hover,
+.emp-dash-root .btn-outline-success:hover,
+.emp-dash-root .btn-outline-secondary:hover,
+#endShiftModal .btn-light:hover,
+#addResourceModal .btn-light:hover,
+#advanceModal .btn-secondary:hover,
+#advanceHistoryModal .btn-secondary:hover {
+    background: var(--ed-canvas) !important;
+    border-color: var(--ed-border-strong) !important;
+    color: var(--ed-text) !important;
+}
+
+.emp-dash-root .form-control,
+.emp-dash-root .form-select,
+#endShiftModal .form-control,
+#addResourceModal .form-control,
+#advanceModal .form-control {
+    font-family: var(--ed-font) !important;
+    background: var(--ed-surface) !important;
+    border: 1px solid var(--ed-border) !important;
+    border-radius: var(--ed-radius-control) !important;
+    color: var(--ed-text) !important;
+    padding: 0.65rem 0.85rem !important;
+    box-shadow: none !important;
+}
+
+.emp-dash-root .form-control:focus,
+.emp-dash-root .form-select:focus,
+#endShiftModal .form-control:focus,
+#addResourceModal .form-control:focus,
+#advanceModal .form-control:focus {
+    border-color: var(--ed-primary) !important;
+    border-width: 1.5px !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Zone 1 — Unified Header & Identity Card
+   -------------------------------------------------------------------------- */
+.emp-dash-root .ed-header-card {
+    border-left: 4px solid var(--ed-primary) !important;
+}
+
+.emp-dash-root .ed-avatar-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.emp-dash-root .ed-avatar-img,
+.emp-dash-root .ed-avatar-fallback {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 1px solid var(--ed-border);
+    overflow: hidden;
+    object-fit: cover;
+}
+
+.emp-dash-root .ed-avatar-fallback {
+    background: var(--ed-primary);
+    color: #FFFFFF;
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.emp-dash-root .ed-avatar-cam {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ed-surface);
+    border: 1px solid var(--ed-border);
+    color: var(--ed-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+}
+
+.emp-dash-root .ed-header-meta {
+    background: var(--ed-canvas);
+    border: 1px solid var(--ed-border);
+    border-radius: var(--ed-radius-control);
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.emp-dash-root .ed-header-divider {
+    width: 1px;
+    height: 36px;
+    background: var(--ed-border);
+    flex-shrink: 0;
+}
+
+.emp-dash-root .ed-online-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--ed-success-bg);
+    border: 1px solid var(--ed-success-border);
+    color: var(--ed-success);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: var(--ed-radius-pill);
+}
+
+.emp-dash-root .ed-pulse-dot {
+    width: 8px;
+    height: 8px;
+    background: #16A34A;
+    border-radius: 50%;
+    display: inline-block;
+    animation: ed-pulse 1.8s infinite;
+}
+
+@keyframes ed-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+    70% { box-shadow: 0 0 0 6px rgba(22, 163, 74, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.emp-dash-root .ed-clock-time {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ed-text);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* --------------------------------------------------------------------------
+   6. Zone 2 — Shift Control Hub & Quick Access
+   -------------------------------------------------------------------------- */
+/* Zone 2 — Focused Shift Control Hub */
+.emp-dash-root .ed-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.emp-dash-root .ed-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ed-text-muted);
+    white-space: nowrap;
+}
+
+.emp-dash-root .ed-step-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ed-border-strong);
+    background: var(--ed-surface);
+    color: var(--ed-text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.emp-dash-root .ed-step-line {
+    width: 18px;
+    height: 1.5px;
+    background: var(--ed-border);
+    flex-shrink: 0;
+}
+
+.emp-dash-root .ed-step--done {
+    color: var(--ed-success);
+}
+
+.emp-dash-root .ed-step--done .ed-step-dot {
+    background: var(--ed-success);
+    border-color: var(--ed-success);
+    color: #FFFFFF;
+}
+
+.emp-dash-root .ed-step-line--done {
+    background: var(--ed-success);
+}
+
+.emp-dash-root .ed-step--active {
+    color: var(--ed-primary);
+}
+
+.emp-dash-root .ed-step--active .ed-step-dot {
+    background: var(--ed-primary-soft);
+    border-color: var(--ed-primary);
+    color: var(--ed-primary);
+}
+
+.emp-dash-root .ed-step--active-warn {
+    color: var(--ed-warning);
+}
+
+.emp-dash-root .ed-step--active-warn .ed-step-dot {
+    background: var(--ed-warning-bg);
+    border-color: var(--ed-warning);
+    color: var(--ed-warning);
+}
+
+.emp-dash-root .ed-callout {
+    border-radius: var(--ed-radius-control);
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--ed-border);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.emp-dash-root .ed-callout--warning {
+    background: var(--ed-warning-bg);
+    border-color: var(--ed-warning-border);
+    color: #92400E;
+}
+
+.emp-dash-root .ed-callout--success {
+    background: var(--ed-success-bg);
+    border-color: var(--ed-success-border);
+    color: #166534;
+}
+
+.emp-dash-root .ed-callout--primary {
+    background: var(--ed-primary-soft);
+    border-color: var(--ed-primary-border);
+    color: var(--ed-primary);
+}
+
+.emp-dash-root .ed-callout-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--ed-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.emp-dash-root .ed-timer-panel {
+    background: var(--ed-canvas);
+    border: 1px solid var(--ed-border);
+    border-radius: var(--ed-radius-control);
+    padding: 0.95rem 1.1rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.emp-dash-root .ed-summary-stat {
+    background: var(--ed-canvas);
+    border: 1px solid var(--ed-border);
+    border-radius: var(--ed-radius-control);
+    padding: 0.65rem 0.85rem;
+    height: 100%;
+}
+
+.emp-dash-root .ed-summary-stat-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ed-text);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    line-height: 1.25;
+}
+
+.emp-dash-root .ed-shift-timer {
+    font-size: 1.625rem;
+    font-weight: 700;
+    color: var(--ed-text);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+.emp-dash-root .ed-progress {
+    height: 8px;
+    background: var(--ed-border);
+    border-radius: var(--ed-radius-pill);
+    overflow: hidden;
+}
+
+.emp-dash-root .ed-progress .progress-bar {
+    background-color: var(--ed-primary);
+    border-radius: var(--ed-radius-pill);
+    transition: width 300ms ease;
+}
+
+.emp-dash-root .ed-progress .progress-bar.bg-warning {
+    background-color: #D97706 !important;
+}
+
+.emp-dash-root .ed-progress .progress-bar.bg-success {
+    background-color: var(--ed-success) !important;
+}
+
+.emp-dash-root .ed-progress .progress-bar.bg-danger {
+    background-color: var(--ed-danger) !important;
+}
+
+.emp-dash-root .ed-shift-divider-lg {
+    border-top: 1px solid var(--ed-border);
+    padding-top: 1rem;
+    margin-top: 1rem;
+}
+
+@media (min-width: 992px) {
+    .emp-dash-root .ed-shift-divider-lg {
+        border-top: 0;
+        border-left: 1px solid var(--ed-border);
+        padding-top: 0;
+        margin-top: 0;
+        padding-left: 1.5rem;
+    }
+}
+
+.emp-dash-root .ed-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.3rem 0.7rem;
+    border-radius: var(--ed-radius-pill);
+    border: 1px solid var(--ed-border);
+    background: var(--ed-canvas);
+    color: var(--ed-text);
+}
+
+.emp-dash-root .ed-status-pill--working {
+    background: var(--ed-primary-soft);
+    border-color: var(--ed-primary-border);
+    color: var(--ed-primary);
+}
+
+.emp-dash-root .ed-status-pill--break {
+    background: var(--ed-warning-bg);
+    border-color: var(--ed-warning-border);
+    color: var(--ed-warning);
+}
+
+.emp-dash-root .ed-status-pill--ended {
+    background: var(--ed-success-bg);
+    border-color: var(--ed-success-border);
+    color: var(--ed-success);
+}
+
+.emp-dash-root .ed-status-pill--idle {
+    background: var(--ed-canvas);
+    border-color: var(--ed-border);
+    color: var(--ed-text-secondary);
+}
+
+/* Soft semantic icon chips */
+.emp-dash-root .ed-icon-chip {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+.emp-dash-root .ed-icon-chip--primary {
+    background: var(--ed-primary-soft);
+    color: var(--ed-primary);
+    border: 1px solid var(--ed-primary-border);
+}
+
+.emp-dash-root .ed-icon-chip--success {
+    background: var(--ed-success-bg);
+    color: var(--ed-success);
+    border: 1px solid var(--ed-success-border);
+}
+
+.emp-dash-root .ed-icon-chip--warning {
+    background: var(--ed-warning-bg);
+    color: var(--ed-warning);
+    border: 1px solid var(--ed-warning-border);
+}
+
+.emp-dash-root .ed-icon-chip--danger {
+    background: var(--ed-danger-bg);
+    color: var(--ed-danger);
+    border: 1px solid var(--ed-danger-border);
+}
+
+.emp-dash-root .ed-icon-chip--info {
+    background: var(--ed-info-bg);
+    color: var(--ed-info);
+    border: 1px solid var(--ed-info-border);
+}
+
+/* --------------------------------------------------------------------------
+   7. Zone 3 — KPI Cards & Badges Strip
+   -------------------------------------------------------------------------- */
+.emp-dash-root .ed-kpi-value {
+    font-size: 1.625rem;
+    font-weight: 700;
+    color: var(--ed-text);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+.emp-dash-root .ed-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ed-text-secondary);
+}
+
+.emp-dash-root .ed-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--ed-radius-pill);
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--ed-border);
+    background: var(--ed-surface);
+    color: var(--ed-text);
+}
+
+/* --------------------------------------------------------------------------
+   8. Zone 4 — Clean Flat Tables & Lists (Override modern-theme.css rows)
+   -------------------------------------------------------------------------- */
+.emp-dash-root .table,
+#advanceHistoryModal .table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+    font-size: 0.875rem !important;
+}
+
+.emp-dash-root .table thead th,
+#advanceHistoryModal .table thead th {
+    background: var(--ed-canvas) !important;
+    color: var(--ed-text-secondary) !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--ed-border) !important;
+    padding: 0.65rem 1rem !important;
+}
+
+.emp-dash-root .table tbody tr,
+#advanceHistoryModal .table tbody tr {
+    background: var(--ed-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    animation: none !important;
+    transform: none !important;
+    border-bottom: 1px solid var(--ed-border) !important;
+}
+
+.emp-dash-root .table tbody tr:last-child,
+#advanceHistoryModal .table tbody tr:last-child {
+    border-bottom: 0 !important;
+}
+
+.emp-dash-root .table tbody tr:hover,
+#advanceHistoryModal .table tbody tr:hover {
+    background: var(--ed-surface-alt) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.emp-dash-root .table tbody td,
+#advanceHistoryModal .table tbody td {
+    padding: 0.7rem 1rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--ed-text);
+    vertical-align: middle;
+}
+
+/* Status pills for tables/lists */
+.emp-dash-root .ed-pill-success,
+#advanceHistoryModal .badge.bg-success {
+    background: var(--ed-success-bg) !important;
+    color: var(--ed-success) !important;
+    border: 1px solid var(--ed-success-border) !important;
+}
+
+.emp-dash-root .ed-pill-warning,
+#advanceHistoryModal .badge.bg-warning {
+    background: var(--ed-warning-bg) !important;
+    color: var(--ed-warning) !important;
+    border: 1px solid var(--ed-warning-border) !important;
+}
+
+.emp-dash-root .ed-pill-danger,
+#advanceHistoryModal .badge.bg-danger {
+    background: var(--ed-danger-bg) !important;
+    color: var(--ed-danger) !important;
+    border: 1px solid var(--ed-danger-border) !important;
+}
+
+.emp-dash-root .ed-pill-neutral,
+#advanceHistoryModal .badge.bg-secondary {
+    background: var(--ed-canvas) !important;
+    color: var(--ed-text-secondary) !important;
+    border: 1px solid var(--ed-border) !important;
+}
+
+/* Zone 4 — Scrollable Activity & Equal-Height Leaves Row */
+.emp-dash-root .ed-activity-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.emp-dash-root .ed-activity-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--ed-canvas) !important;
+    box-shadow: inset 0 -1px 0 var(--ed-border);
+}
+
+.emp-dash-root .ed-quota-box {
+    background: var(--ed-canvas);
+    border: 1px solid var(--ed-border);
+    border-radius: var(--ed-radius-control);
+    padding: 0.85rem 0.95rem;
+}
+
+@media (min-width: 992px) {
+    .emp-dash-root .ed-leave-matched-body {
+        height: 276px;
+        overflow-y: auto;
+    }
+
+    .emp-dash-root .ed-leave-matched-body--quotas {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .emp-dash-root .ed-leave-matched-body--quotas .ed-quota-box {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+}
+
+.emp-dash-root .ed-activity-scroll::-webkit-scrollbar,
+.emp-dash-root .ed-leave-matched-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.emp-dash-root .ed-activity-scroll::-webkit-scrollbar-thumb,
+.emp-dash-root .ed-leave-matched-body::-webkit-scrollbar-thumb {
+    background: var(--ed-border-strong);
+    border-radius: 9999px;
+}
+
+.emp-dash-root .list-group-item {
+    border-color: var(--ed-border) !important;
+    background: transparent !important;
+    color: var(--ed-text);
+}
+
+/* --------------------------------------------------------------------------
+   9. Zone 5 — Work Tools (Shared Resources)
+   -------------------------------------------------------------------------- */
+.emp-dash-root .ed-resource-card {
+    background: var(--ed-canvas) !important;
+    border: 1px solid var(--ed-border) !important;
+    border-radius: var(--ed-radius-control) !important;
+    padding: 1rem;
+    height: 100%;
+}
+
+.emp-dash-root .ed-resource-card .form-control {
+    background: var(--ed-surface) !important;
+    font-size: 0.85rem !important;
+    padding: 0.45rem 0.7rem !important;
+}
+
+.emp-dash-root .ed-resource-card .input-group .btn {
+    border: 1px solid var(--ed-border) !important;
+    background: var(--ed-surface) !important;
+    color: var(--ed-text-secondary) !important;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+.emp-dash-root .ed-resource-card .input-group .form-control {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Zone 6 — Upcoming Events & Team Highlights
+   -------------------------------------------------------------------------- */
+.emp-dash-root .ed-event-holiday {
+    background: var(--ed-success-bg) !important;
+    border: 1px solid var(--ed-success-border) !important;
+    color: var(--ed-success) !important;
+}
+
+.emp-dash-root .ed-event-birthday {
+    background: var(--ed-warning-bg) !important;
+    border: 1px solid var(--ed-warning-border) !important;
+    color: var(--ed-warning) !important;
+}
+
+.emp-dash-root .ed-event-birthday--today {
+    border-width: 1.5px !important;
+    border-color: #F59E0B !important;
+}
+
+.emp-dash-root .ed-streak-banner {
+    background: var(--ed-surface) !important;
+    border: 1px solid var(--ed-border) !important;
+    border-left: 3px solid var(--ed-primary) !important;
+    color: var(--ed-text) !important;
+}
+
+.emp-dash-root .ed-pill-primary {
+    background: var(--ed-primary-soft) !important;
+    color: var(--ed-primary) !important;
+    border: 1px solid var(--ed-primary-border) !important;
+}
+
+.emp-dash-root .ed-rank-chip {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.emp-dash-root .ed-rank-chip--primary {
+    background: var(--ed-primary-soft);
+    color: var(--ed-primary);
+    border: 1px solid var(--ed-primary-border);
+}
+
+.emp-dash-root .ed-rank-chip--success {
+    background: var(--ed-success-bg);
+    color: var(--ed-success);
+    border: 1px solid var(--ed-success-border);
+}
+
+/* Alert flat styling */
+.emp-dash-root .alert-success {
+    background: var(--ed-success-bg) !important;
+    border: 1px solid var(--ed-success-border) !important;
+    color: var(--ed-success) !important;
+    box-shadow: none !important;
+    border-radius: var(--ed-radius-control) !important;
+}
+
+/* --------------------------------------------------------------------------
+   11. Modals Flat Styling (DESIGN.md)
+   -------------------------------------------------------------------------- */
+#endShiftModal .modal-header,
+#addResourceModal .modal-header,
+#advanceModal .modal-header,
+#advanceHistoryModal .modal-header {
+    background: var(--ed-surface) !important;
+    color: var(--ed-text) !important;
+    border-bottom: 1px solid var(--ed-border) !important;
+    padding: 1rem 1.25rem !important;
+}
+
+#endShiftModal .modal-header .btn-close,
+#addResourceModal .modal-header .btn-close {
+    filter: none !important;
+}
+
+#endShiftModal .modal-footer,
+#advanceModal .modal-footer,
+#advanceHistoryModal .modal-footer {
+    border-top: 1px solid var(--ed-border) !important;
+    padding: 0.85rem 1.25rem !important;
+}
+
+#birthdayReminderModal .modal-content {
+    background: var(--ed-warning-bg) !important;
+    border: 1.5px solid #F59E0B !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. Responsive Safety (360px + 1.3x Text-Scale Safe)
+   -------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+    .emp-dash-root .ed-header-meta {
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .emp-dash-root .ed-header-divider {
+        display: none;
+    }
+}
+
+@media (max-width: 399.98px) {
+    .emp-dash-root .ed-action-group {
+        flex-direction: column !important;
+        width: 100% !important;
+    }
+
+    .emp-dash-root .ed-action-group form,
+    .emp-dash-root .ed-action-group .btn {
+        width: 100% !important;
+    }
+
+    .emp-dash-root .ed-kpi-value {
+        font-size: 1.375rem;
+    }
+}
