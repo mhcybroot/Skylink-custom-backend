@@ -324,15 +324,15 @@ public class PdfExportService {
                         totalWorkSec += wSec;
                         if (usedShift) {
                             shiftDays++;
-                            rowTrackTag[i] = "Shift";
+                            rowTrackTag[i] = "Work Started";
                             barNoShift[i] = false;
                         } else {
                             noShiftDays++;
-                            rowTrackTag[i] = "No Shift";
+                            rowTrackTag[i] = "Not Started";
                             barNoShift[i] = true;
                         }
                     } else if (hasShiftStart && !hasShiftEnd) {
-                        rowTrackTag[i] = "Incomplete";
+                        rowTrackTag[i] = "Not Ended";
                         barNoShift[i] = false;
                     } else {
                         rowTrackTag[i] = "";
@@ -420,7 +420,7 @@ public class PdfExportService {
                 kpiTbl.setWidthPercentage(100);
                 kpiTbl.setSpacingAfter(7f);
                 addPdfKpiCard(kpiTbl, "WORKED DAYS", workedDays + " / " + totalDays,
-                        shiftDays + " Shift • " + noShiftDays + " No Shift", border, textDark, kpiLabelFont, kpiValFont, kpiSubFont);
+                        shiftDays + " Started • " + noShiftDays + " Not Started", border, textDark, kpiLabelFont, kpiValFont, kpiSubFont);
                 addPdfKpiCard(kpiTbl, "TOTAL WORK TIME", formatSecondsToHms(totalWorkSec),
                         String.format("%.2f hrs • Break: %s", totalHrs, formatSecondsToHms(totalBreakSec)), border, emerald, kpiLabelFont, kpiValFont, kpiSubFont);
                 addPdfKpiCard(kpiTbl, "AVG HOURS / WORKED DAY", String.format("%.2f hrs", avgHrs),
@@ -474,7 +474,7 @@ public class PdfExportService {
                         cb.showTextAligned(Element.ALIGN_LEFT, "Daily Worked Hours", chartX + 10f, chartTop - 11f, 0);
                         cb.setFontAndSize(bfNorm, 6.2f);
                         cb.setColorFill(textMuted);
-                        cb.showTextAligned(Element.ALIGN_RIGHT, "Green: Full (≥8h)  •  Gold: Half (4-7.99h)  •  Orange: Short (<4h)  •  Faded: No Shift", chartX + chartW - 10f, chartTop - 11f, 0);
+                        cb.showTextAligned(Element.ALIGN_RIGHT, "Green: Full (≥8h)  •  Gold: Half (4-7.99h)  •  Orange: Short (<4h)  •  Faded: Not Started", chartX + chartW - 10f, chartTop - 11f, 0);
                         cb.endText();
 
                         double maxHrs = 12.0;
@@ -574,7 +574,7 @@ public class PdfExportService {
 
                     String workText = rowWorkHms[i] + (rowTrackTag[i].isEmpty() ? "" : "\n" + rowTrackTag[i]);
                     Font wFont = rowWorkSec[i] == 0 ? tdMutedFont
-                            : ("Shift".equals(rowTrackTag[i])
+                            : ("Work Started".equals(rowTrackTag[i])
                                 ? FontFactory.getFont(FontFactory.HELVETICA_BOLD, 6.5f, emerald)
                                 : FontFactory.getFont(FontFactory.HELVETICA, 6.5f, textMuted));
                     addPdfRowCell(table, workText, wFont, rowBg, border, Element.ALIGN_RIGHT);

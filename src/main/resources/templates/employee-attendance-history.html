@@ -426,11 +426,11 @@
 
                             let badgeHtml = '';
                             if (trackState === 'SHIFT') {
-                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Shift</span></div>';
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Work Started</span></div>';
                             } else if (trackState === 'NOSHIFT') {
-                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>No Shift</span></div>';
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>Not Started</span></div>';
                             } else if (trackState === 'INCOMPLETE') {
-                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Incomplete</span></div>';
+                                badgeHtml = '<div class="mt-1"><span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Not Ended</span></div>';
                             }
 
                             hmsCell.innerHTML = '<span>' + fmtHMS(workedSec) + '</span>' + badgeHtml;
@@ -470,11 +470,11 @@
                             mCard.setAttribute('data-status-upper', statusUpper);
                             let metaHtml = '';
                             if (trackState === 'SHIFT') {
-                                metaHtml += '<span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Shift Tracked</span>';
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--shift"><i class="fas fa-check"></i>Work Started</span>';
                             } else if (trackState === 'NOSHIFT') {
-                                metaHtml += '<span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>No Shift Started</span>';
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--noshift"><i class="fas fa-exclamation-triangle"></i>Work Not Started</span>';
                             } else if (trackState === 'INCOMPLETE') {
-                                metaHtml += '<span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Incomplete Shift</span>';
+                                metaHtml += '<span class="eah-track-badge eah-track-badge--incomplete"><i class="fas fa-hourglass-half"></i>Work Not Ended</span>';
                             }
                             if (shiftBreakSec > 0) {
                                 metaHtml += '<span class="eah-pill eah-lbl--half">Break: ' + Math.round(shiftBreakSec / 60) + 'm</span>';
@@ -519,10 +519,10 @@
                     setTxt('.eah-kpi-worked-days', workedDays + ' / ' + totalDays);
                     const workedSub = card.querySelector('.eah-kpi-worked-days + .eah-rkpi-sub');
                     if (workedSub) {
-                        workedSub.textContent = shiftTrackedDays + ' Shift • ' + noShiftDays + ' No Shift' + (incompleteShiftDays > 0 ? ' • ' + incompleteShiftDays + ' Inc.' : '');
+                        workedSub.textContent = shiftTrackedDays + ' Started • ' + noShiftDays + ' Not Started' + (incompleteShiftDays > 0 ? ' • ' + incompleteShiftDays + ' Not Ended' : '');
                     }
                     setTxt('.eah-kpi-total-hrs', totalHrs.toFixed(2) + ' hrs');
-                    setTxt('.eah-kpi-total-hms', 'Shift: ' + fmtHMS(shiftTotalSec) + ' • Punch: ' + fmtHMS(punchTotalSec));
+                    setTxt('.eah-kpi-total-hms', 'Tracked: ' + fmtHMS(shiftTotalSec) + ' • Punch Only: ' + fmtHMS(punchTotalSec));
                     setTxt('.eah-kpi-avg-hrs', avgHrs.toFixed(2) + ' hrs');
                     setTxt('.eah-kpi-avg-sub', 'Across ' + workedDays + ' worked day' + (workedDays === 1 ? '' : 's'));
                     setTxt('.eah-kpi-fhs', counts.FULL + ' / ' + counts.HALF + ' / ' + counts.SHORT);
@@ -567,13 +567,13 @@
                         defs.push({ key: 'LATE', text: 'Late: ' + lateDays, cls: 'eah-lbl--half' });
                         defs.push({ key: 'EARLY', text: 'Early: ' + earlyDays, cls: 'eah-lbl--holiday' });
                         if (shiftTrackedDays > 0) {
-                            defs.push({ key: 'TRACK_SHIFT', text: '✓ Shift Tracked: ' + shiftTrackedDays, cls: 'eah-lbl--leave' });
+                            defs.push({ key: 'TRACK_SHIFT', text: '✓ Work Started: ' + shiftTrackedDays, cls: 'eah-lbl--leave' });
                         }
                         if (noShiftDays > 0) {
-                            defs.push({ key: 'TRACK_NOSHIFT', text: '⚠ No Shift: ' + noShiftDays, cls: 'eah-lbl--half' });
+                            defs.push({ key: 'TRACK_NOSHIFT', text: '⚠ Not Started: ' + noShiftDays, cls: 'eah-lbl--half' });
                         }
                         if (incompleteShiftDays > 0) {
-                            defs.push({ key: 'TRACK_INCOMPLETE', text: 'Incomplete: ' + incompleteShiftDays, cls: 'eah-lbl--absent' });
+                            defs.push({ key: 'TRACK_INCOMPLETE', text: 'Not Ended: ' + incompleteShiftDays, cls: 'eah-lbl--absent' });
                         }
                         defs.forEach(d => {
                             const btn = document.createElement('button');
@@ -635,7 +635,7 @@
                                 const h = Math.max(2, (d.hrs / maxVal) * plotH);
                                 const y = padT + plotH - h;
                                 const isNoShift = d.trackState === 'NOSHIFT';
-                                const tip = d.date + ' • ' + (d.inStr || '-') + ' → ' + (d.outStr || '-') + ' • ' + d.hms + ' (' + d.info.text + (isNoShift ? ' — No Shift Started' : ' — Shift Tracked') + ')';
+                                const tip = d.date + ' • ' + (d.inStr || '-') + ' → ' + (d.outStr || '-') + ' • ' + d.hms + ' (' + d.info.text + (isNoShift ? ' — Work Not Started' : ' — Work Started') + ')';
                                 svg += '<g><title>' + tip + '</title>';
                                 svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + d.info.barColor + '"' + (isNoShift ? ' fill-opacity="0.38" stroke="' + d.info.barColor + '" stroke-dasharray="3 2" stroke-width="1"' : '') + ' />';
                                 svg += '<text x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + (isNoShift ? '#6B7280' : '#111827') + '">' + d.hrs.toFixed(1) + '</text>';
