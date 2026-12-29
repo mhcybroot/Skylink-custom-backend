@@ -317,34 +317,44 @@
                         </h6>
                     </div>
 
-                    <!-- Quick Status Chips (Employee Only) -->
+                    <!-- Quick Status & Date Chips (Employee Only) -->
                     <div th:if="${!isAdminOrHr}" class="pr-quick-chips">
                         <span class="small fw-bold text-uppercase me-1" style="font-size: 0.66rem; color: #6B7280; letter-spacing: 0.04em;">Quick Filter:</span>
                         <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir})}"
                             class="pr-chip"
-                            th:classappend="${(status == null or status.isEmpty()) and (paymentStatus == null or paymentStatus.isEmpty())} ? 'is-active' : ''">
+                            th:classappend="${(status == null or status.isEmpty()) and (paymentStatus == null or paymentStatus.isEmpty()) and startDate == null and endDate == null} ? 'is-active' : ''">
                             All
                         </a>
-                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='PENDING')}"
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='PENDING', startDate=${startDate}, endDate=${endDate})}"
                             class="pr-chip"
                             th:classappend="${status != null and status.size() == 1 and status[0].name() == 'PENDING'} ? 'is-active' : ''">
                             <i class="far fa-clock"></i>Pending
                         </a>
-                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='APPROVED')}"
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='APPROVED', startDate=${startDate}, endDate=${endDate})}"
                             class="pr-chip"
                             th:classappend="${status != null and status.size() == 1 and status[0].name() == 'APPROVED'} ? 'is-active' : ''">
                             <i class="far fa-check-circle"></i>Approved
                         </a>
-                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='UNPAID')}"
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='UNPAID', startDate=${startDate}, endDate=${endDate})}"
                             class="pr-chip"
                             th:classappend="${paymentStatus != null and paymentStatus.size() == 1 and paymentStatus[0].name() == 'UNPAID'} ? 'is-active' : ''">
                             <i class="fas fa-hourglass-half"></i>Unpaid
                         </a>
-                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='PAID')}"
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='PAID', startDate=${startDate}, endDate=${endDate})}"
                             class="pr-chip"
                             th:classappend="${paymentStatus != null and paymentStatus.size() == 1 and paymentStatus[0].name() == 'PAID'} ? 'is-active' : ''">
                             <i class="fas fa-check-double"></i>Paid
                         </a>
+                        <span class="pr-chip-sep d-none d-sm-inline-block"></span>
+                        <button type="button" class="pr-chip pr-date-chip" data-range="last_day">
+                            <i class="far fa-calendar-minus"></i>Last Day
+                        </button>
+                        <button type="button" class="pr-chip pr-date-chip" data-range="last_week">
+                            <i class="far fa-calendar-alt"></i>Last Week
+                        </button>
+                        <button type="button" class="pr-chip pr-date-chip" data-range="last_month">
+                            <i class="far fa-calendar"></i>Last Month
+                        </button>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive" th:if="${isAdminOrHr}">
@@ -924,6 +934,54 @@
         </section>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                // Quick Date Filter Chips (Last Day / Last Week / Last Month)
+                const dateChips = document.querySelectorAll('.pr-date-chip');
+                if (dateChips.length > 0) {
+                    const fmtIso = d => {
+                        const y = d.getFullYear();
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        return y + '-' + m + '-' + day;
+                    };
+                    const getRange = key => {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const start = new Date(today);
+                        const end = new Date(today);
+                        if (key === 'last_day') {
+                            start.setDate(today.getDate() - 1);
+                            end.setDate(today.getDate() - 1);
+                        } else if (key === 'last_week') {
+                            start.setDate(today.getDate() - 6);
+                        } else if (key === 'last_month') {
+                            start.setDate(today.getDate() - 29);
+                        }
+                        return { start: fmtIso(start), end: fmtIso(end) };
+                    };
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const curStart = urlParams.get('startDate') || '';
+                    const curEnd = urlParams.get('endDate') || '';
+                    dateChips.forEach(btn => {
+                        const key = btn.getAttribute('data-range');
+                        const r = getRange(key);
+                        if (curStart === r.start && curEnd === r.end) {
+                            btn.classList.add('is-active');
+                        }
+                        btn.addEventListener('click', function () {
+                            const next = new URLSearchParams(window.location.search);
+                            next.set('page', '0');
+                            if (curStart === r.start && curEnd === r.end) {
+                                next.delete('startDate');
+                                next.delete('endDate');
+                            } else {
+                                next.set('startDate', r.start);
+                                next.set('endDate', r.end);
+                            }
+                            window.location.search = next.toString();
+                        });
+                    });
+                }
+
                 // Mixed Row Cards + 3-Tab Full Inline Preview Drawer (Employee view)
                 const mixedCards = document.querySelectorAll('#prMixedFeed .pr-mcard');
                 const previewDrawer = document.getElementById('prPreviewDrawer');

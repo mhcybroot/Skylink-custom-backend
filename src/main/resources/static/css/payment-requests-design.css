@@ -390,6 +390,14 @@
     color: #FFFFFF;
 }
 
+.pr-emp .pr-chip-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--pr-border-strong);
+    margin: 0 0.2rem;
+    flex-shrink: 0;
+}
+
 /* ==========================================================================
    Mixed Layout (Option 2 + 3): Row Cards Feed + Sticky Live Preview Drawer
    Strictly Employee-only (`!isAdminOrHr`)
