@@ -734,13 +734,13 @@
                                         <div class="pr-kv"><span class="pr-kv-label">Client Code</span><span class="pr-kv-val" id="drClient">—</span></div>
                                         <div class="pr-kv"><span class="pr-kv-label">Method</span><span class="pr-kv-val" id="drMethod">—</span></div>
                                         <div class="pr-kv"><span class="pr-kv-label">Account Info</span><span class="pr-kv-val" id="drAccount">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">Check Status</span><span class="pr-kv-val" id="drCheckStatus">—</span></div>
+                                        <!-- Hidden per user request: Check Status row -->
+                                        <!-- <div class="pr-kv"><span class="pr-kv-label">Check Status</span><span class="pr-kv-val"><span id="drCheckStatus">—</span><span class="pr-by-inline d-none" id="drCheckStatusBy"></span></span></div> -->
                                         <div class="pr-kv"><span class="pr-kv-label">Priority</span><span class="pr-kv-val" id="drPriority">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">Approval</span><span class="pr-kv-val" id="drStatus">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">Payment</span><span class="pr-kv-val" id="drPayment">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">PPW Status</span><span class="pr-kv-val" id="drPpwStatus">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">Ref #</span><span class="pr-kv-val" id="drRef">—</span></div>
-                                        <div class="pr-kv"><span class="pr-kv-label">Approved By</span><span class="pr-kv-val" id="drApprovedBy">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Approval</span><span class="pr-kv-val"><span id="drStatus">—</span><span class="pr-by-inline d-none" id="drStatusBy"></span></span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Payment</span><span class="pr-kv-val"><span id="drPayment">—</span><span class="pr-by-inline d-none" id="drPaymentBy"></span></span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">PPW Status</span><span class="pr-kv-val"><span id="drPpwStatus">—</span><span class="pr-by-inline d-none" id="drPpwStatusBy"></span></span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Ref #</span><span class="pr-kv-val"><span id="drRef">—</span><span class="pr-by-inline d-none" id="drRefBy"></span></span></div>
                                         <div class="pr-note-box d-none" id="drReasonBox">
                                             <span class="pr-note-label">Reason / Description</span>
                                             <span id="drReasonText"></span>
@@ -752,6 +752,7 @@
                                         <div class="pr-note-box d-none" id="drRemarksBox">
                                             <span class="pr-note-label">Reviewer / Admin Remarks</span>
                                             <span id="drRemarksText"></span>
+                                            <span class="pr-by-inline d-none mt-2" id="drRemarksBy"></span>
                                         </div>
                                         <div class="pr-note-box pr-note-box--info d-none" id="drEmpNoteBox">
                                             <span class="pr-note-label">Employee Note</span>
@@ -970,8 +971,10 @@
                         document.getElementById('drCompany').textContent = d.companyName || '—';
                         document.getElementById('drMethod').textContent = d.paymentMethodName || '—';
                         document.getElementById('drAccount').textContent = d.accountDetails || '—';
-                        document.getElementById('drCheckStatus').textContent = d.checkStatus || '—';
-                        document.getElementById('drApprovedBy').textContent = d.approvalBy || '—';
+                        const checkStatusEl = document.getElementById('drCheckStatus');
+                        if (checkStatusEl) checkStatusEl.textContent = d.checkStatus || '—';
+                        const approvedByEl = document.getElementById('drApprovedBy');
+                        if (approvedByEl) approvedByEl.textContent = d.approvalBy || '—';
 
                         const reasonBox = document.getElementById('drReasonBox');
                         if (d.reason && d.reason.trim()) {
@@ -1026,6 +1029,27 @@
                             editBtn.href = d.editUrl;
                             editBtn.classList.remove('d-none');
                         } else editBtn.classList.add('d-none');
+
+                        // Field-level inline attribution (last updater per field)
+                        const fm = d.fieldMeta || {};
+                        const setBy = (elId, meta) => {
+                            const el = document.getElementById(elId);
+                            if (!el) return;
+                            if (meta && meta.username) {
+                                el.innerHTML = 'by <strong>' + esc(meta.username) + '</strong>' + (meta.timestamp ? ' &middot; ' + esc(meta.timestamp) : '');
+                                el.classList.remove('d-none');
+                            } else {
+                                el.innerHTML = '';
+                                el.classList.add('d-none');
+                            }
+                        };
+                        const statusMeta = fm.status || (d.approvalBy && d.approvalBy !== '—' ? { username: d.approvalBy, timestamp: '' } : null);
+                        setBy('drStatusBy', statusMeta);
+                        setBy('drPaymentBy', fm.paymentStatus);
+                        setBy('drPpwStatusBy', fm.ppwStatus);
+                        setBy('drCheckStatusBy', fm.checkStatus);
+                        setBy('drRefBy', fm.refNumber);
+                        setBy('drRemarksBy', fm.remarks);
 
                         // Activity Timeline
                         const acts = Array.isArray(d.activities) ? d.activities : [];

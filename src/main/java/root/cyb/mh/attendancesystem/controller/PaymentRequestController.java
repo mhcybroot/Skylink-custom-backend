@@ -560,16 +560,51 @@ public class PaymentRequestController {
         data.put("detailUrl", "/payment-requests/" + r.getId());
 
         java.util.List<java.util.Map<String, String>> actList = new java.util.ArrayList<>();
+        java.util.Map<String, java.util.Map<String, String>> fieldMeta = new java.util.LinkedHashMap<>();
         java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
-        for (root.cyb.mh.attendancesystem.model.PaymentRequestActivity a : paymentRequestService.getActivitiesForRequest(id)) {
+        java.util.List<root.cyb.mh.attendancesystem.model.PaymentRequestActivity> rawActs = new java.util.ArrayList<>(paymentRequestService.getActivitiesForRequest(id));
+        rawActs.sort(java.util.Comparator.comparing(
+                root.cyb.mh.attendancesystem.model.PaymentRequestActivity::getTimestamp,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+
+        for (root.cyb.mh.attendancesystem.model.PaymentRequestActivity a : rawActs) {
+            String uname = a.getUsername() != null ? a.getUsername() : "System";
+            String atype = a.getActionType() != null ? a.getActionType() : "INFO";
+            String det = a.getDetails() != null ? a.getDetails() : "";
+            String ts = a.getTimestamp() != null ? a.getTimestamp().format(fmt) : "";
+
             java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
-            m.put("username", a.getUsername() != null ? a.getUsername() : "System");
-            m.put("actionType", a.getActionType() != null ? a.getActionType() : "INFO");
-            m.put("details", a.getDetails() != null ? a.getDetails() : "");
-            m.put("timestamp", a.getTimestamp() != null ? a.getTimestamp().format(fmt) : "");
+            m.put("username", uname);
+            m.put("actionType", atype);
+            m.put("details", det);
+            m.put("timestamp", ts);
             actList.add(m);
+
+            // Track latest updater per field from UPDATED activity log strings
+            if ("UPDATED".equalsIgnoreCase(atype) && !det.isEmpty()) {
+                java.util.Map<String, String> meta = java.util.Map.of("username", uname, "timestamp", ts);
+                if (!fieldMeta.containsKey("status") && det.matches(".*(?<![A-Za-z ])Status:.*")) {
+                    fieldMeta.put("status", meta);
+                }
+                if (!fieldMeta.containsKey("paymentStatus") && det.contains("Payment Status:")) {
+                    fieldMeta.put("paymentStatus", meta);
+                }
+                if (!fieldMeta.containsKey("ppwStatus") && det.contains("PPW Status:")) {
+                    fieldMeta.put("ppwStatus", meta);
+                }
+                if (!fieldMeta.containsKey("checkStatus") && det.contains("Check Status:")) {
+                    fieldMeta.put("checkStatus", meta);
+                }
+                if (!fieldMeta.containsKey("refNumber") && (det.contains("Ref Number:") || det.contains("Ref #:"))) {
+                    fieldMeta.put("refNumber", meta);
+                }
+                if (!fieldMeta.containsKey("remarks") && det.contains("Remarks:")) {
+                    fieldMeta.put("remarks", meta);
+                }
+            }
         }
         data.put("activities", actList);
+        data.put("fieldMeta", fieldMeta);
 
         return org.springframework.http.ResponseEntity.ok(data);
     }
@@ -684,13 +719,18 @@ public class PaymentRequestController {
             if (paymentReferenceNumber != null)
                 existingRequest.setPaymentReferenceNumber(paymentReferenceNumber);
 
-            if (approverUser != null) {
-                existingRequest.setApprovalAuthority(approverUser);
-            } else if (isSupervisor) {
-                // Save the Supervisor (Employee)
-                Optional<root.cyb.mh.attendancesystem.model.Employee> supervisorOpt = employeeRepository
-                        .findById(userDetails.getUsername());
-                supervisorOpt.ifPresent(existingRequest::setApprovalEmployee);
+            if (status != null && status != oldStatus) {
+                if (approverUser != null) {
+                    existingRequest.setApprovalAuthority(approverUser);
+                    existingRequest.setApprovalEmployee(null);
+                } else if (isSupervisor) {
+                    Optional<root.cyb.mh.attendancesystem.model.Employee> supervisorOpt = employeeRepository
+                            .findById(userDetails.getUsername());
+                    supervisorOpt.ifPresent(emp -> {
+                        existingRequest.setApprovalEmployee(emp);
+                        existingRequest.setApprovalAuthority(null);
+                    });
+                }
             }
 
             if (proofFile != null && !proofFile.isEmpty()) {
@@ -1053,8 +1093,11 @@ public class PaymentRequestController {
             if (!changes.isEmpty()) {
                 boolean isAdminOrHr = userDetails.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_HR"));
-                if (isAdminOrHr) {
-                    userRepository.findByUsername(userDetails.getUsername()).ifPresent(req::setApprovalAuthority);
+                if (isAdminOrHr && changes.contains("Status")) {
+                    userRepository.findByUsername(userDetails.getUsername()).ifPresent(u -> {
+                        req.setApprovalAuthority(u);
+                        req.setApprovalEmployee(null);
+                    });
                 }
                 
                 paymentRequestService.updateRequest(req);

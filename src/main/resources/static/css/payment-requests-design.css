@@ -733,6 +733,20 @@
     word-break: break-word;
 }
 
+.pr-emp .pr-by-inline {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--pr-text-muted);
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+.pr-emp .pr-by-inline strong {
+    color: var(--pr-text-secondary);
+    font-weight: 700;
+}
+
 .pr-emp .pr-drawer-foot {
     padding: 0.8rem 1.05rem;
     border-top: 1px solid var(--pr-border);
