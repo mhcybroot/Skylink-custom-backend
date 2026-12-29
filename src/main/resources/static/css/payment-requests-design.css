@@ -1,0 +1,761 @@
+/* ==========================================================================
+   Payment Requests (EMPLOYEE ONLY) — DESIGN.md (Latex Business Book Standard)
+   Strictly scoped under `.pr-emp` so ADMIN & HR views stay 100% untouched.
+   ========================================================================== */
+
+.pr-emp {
+    --pr-primary: #0F6B52;
+    --pr-primary-hover: #0B5541;
+    --pr-primary-soft: #ECFDF5;
+    --pr-primary-border: #A7F3D0;
+
+    --pr-canvas: #F6F7F9;
+    --pr-surface: #FFFFFF;
+    --pr-surface-alt: #F9FAFB;
+    --pr-border: #E5E7EB;
+    --pr-border-strong: #D1D5DB;
+
+    --pr-text: #111827;
+    --pr-text-secondary: #4B5563;
+    --pr-text-muted: #6B7280;
+
+    --pr-success: #15803D;
+    --pr-success-bg: #F0FDF4;
+    --pr-success-border: #BBF7D0;
+
+    --pr-danger: #C81E1E;
+    --pr-danger-bg: #FEF2F2;
+    --pr-danger-border: #FECACA;
+
+    --pr-warning: #B45309;
+    --pr-warning-bg: #FFFBEB;
+    --pr-warning-border: #FDE68A;
+
+    --pr-info: #0369A1;
+    --pr-info-bg: #F0F9FF;
+    --pr-info-border: #BAE6FD;
+
+    --pr-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--pr-font);
+    color: var(--pr-text);
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.pr-emp *,
+.pr-emp *::before,
+.pr-emp *::after {
+    box-sizing: border-box;
+}
+
+/* Flat Card Reset */
+.pr-emp .card {
+    background: var(--pr-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--pr-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+}
+
+.pr-emp .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.pr-emp .card-header {
+    background: var(--pr-surface) !important;
+    border-bottom: 1px solid var(--pr-border) !important;
+    padding: 0.85rem 1.15rem !important;
+}
+
+.pr-emp .card-footer {
+    background: var(--pr-surface) !important;
+    border-top: 1px solid var(--pr-border) !important;
+    padding: 0.75rem 1.15rem !important;
+}
+
+/* Unified Header Card */
+.pr-emp .pr-emp-header {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-left: 4px solid var(--pr-primary);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.pr-emp .pr-emp-header h4 {
+    font-size: 1.2rem;
+    color: var(--pr-text) !important;
+}
+
+.pr-emp .pr-emp-total-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 9999px;
+    background: var(--pr-primary-soft);
+    border: 1px solid var(--pr-primary-border);
+    color: var(--pr-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Buttons */
+.pr-emp .btn {
+    font-family: var(--pr-font) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    font-weight: 600 !important;
+}
+
+.pr-emp .btn-dark,
+.pr-emp .btn-primary {
+    background: var(--pr-primary) !important;
+    border: 1px solid var(--pr-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.pr-emp .btn-dark:hover,
+.pr-emp .btn-primary:hover {
+    background: var(--pr-primary-hover) !important;
+    border-color: var(--pr-primary-hover) !important;
+}
+
+.pr-emp .btn-outline-secondary,
+.pr-emp .btn-outline-dark,
+.pr-emp .btn-outline-primary {
+    background: var(--pr-surface) !important;
+    border: 1px solid var(--pr-border) !important;
+    color: var(--pr-text) !important;
+}
+
+.pr-emp .btn-outline-secondary:hover,
+.pr-emp .btn-outline-dark:hover,
+.pr-emp .btn-outline-primary:hover {
+    background: var(--pr-canvas) !important;
+    border-color: var(--pr-border-strong) !important;
+    color: var(--pr-primary) !important;
+}
+
+/* Clean Hairline Table (Compact Navy Header — Zero Clipping on Laptop) */
+.pr-emp .table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    font-size: 0.77rem !important;
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+}
+
+.pr-emp .table thead th {
+    background: #1B3A57 !important;
+    color: #FFFFFF !important;
+    font-size: 0.65rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0.58rem 0.5rem !important;
+    white-space: nowrap;
+}
+
+.pr-emp .table thead th a {
+    color: #FFFFFF !important;
+    text-decoration: none;
+}
+
+.pr-emp .table thead th a:hover {
+    opacity: 0.85;
+}
+
+.pr-emp .table tbody tr {
+    background: var(--pr-surface) !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--pr-border) !important;
+}
+
+.pr-emp .table tbody tr:hover {
+    background: var(--pr-surface-alt) !important;
+}
+
+.pr-emp .table tbody tr.duplicate-wo-row > td {
+    background-color: var(--pr-warning-bg) !important;
+}
+
+.pr-emp .table tbody tr.duplicate-wo-row:hover > td {
+    background-color: #FEF3C7 !important;
+}
+
+.pr-emp .table tbody tr.duplicate-wo-row > td:first-child {
+    box-shadow: inset 3px 0 0 #D97706 !important;
+    border-left: 0 !important;
+}
+
+.pr-emp .table tbody td {
+    padding: 0.52rem 0.5rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.pr-emp .table tbody td .btn {
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.24rem 0.52rem !important;
+    font-size: 0.72rem !important;
+    border-radius: 7px !important;
+    line-height: 1.2 !important;
+}
+
+.pr-emp .table th:last-child,
+.pr-emp .table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background: var(--pr-surface) !important;
+    box-shadow: -4px 0 8px rgba(17, 24, 39, 0.04);
+    border-left: 1px solid var(--pr-border) !important;
+}
+
+.pr-emp .table thead th:last-child {
+    background: #1B3A57 !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+    z-index: 3;
+}
+
+.pr-emp .table tbody tr.duplicate-wo-row > td:last-child {
+    background: var(--pr-warning-bg) !important;
+}
+
+.pr-emp .table tbody tr:hover > td:last-child {
+    background: var(--pr-surface-alt) !important;
+}
+
+.pr-emp .table tbody tr.duplicate-wo-row:hover > td:last-child {
+    background: #FEF3C7 !important;
+}
+
+.pr-emp .table tbody td .avatar-xs {
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 0.35rem !important;
+    flex-shrink: 0;
+}
+
+.pr-emp .badge {
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    font-size: 0.63rem !important;
+    padding: 0.17rem 0.46rem !important;
+    white-space: nowrap !important;
+}
+
+.pr-emp .duplicate-wo-badge {
+    font-size: 0.61rem !important;
+    padding: 0.14rem 0.42rem !important;
+}
+
+/* Pagination */
+.pr-emp .pagination .page-link {
+    border-radius: 8px !important;
+    margin: 0 2px;
+    border: 1px solid var(--pr-border);
+    color: var(--pr-text-secondary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pr-emp .pagination .page-item.active .page-link {
+    background: var(--pr-primary) !important;
+    border-color: var(--pr-primary) !important;
+    color: #FFFFFF !important;
+}
+
+/* Filter Form Inputs */
+.pr-emp .form-control,
+.pr-emp .form-select {
+    font-family: var(--pr-font) !important;
+    border-color: var(--pr-border) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+.pr-emp .form-control:focus,
+.pr-emp .form-select:focus {
+    border-color: var(--pr-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+/* Mobile Stacked Payment Cards (< md, Employee Only) */
+.pr-emp .pr-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    background: var(--pr-canvas);
+}
+
+.pr-emp .pr-mobile-card {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-radius: 10px;
+    padding: 0.85rem 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pr-emp .pr-mobile-card.is-dup {
+    background: var(--pr-warning-bg);
+    border-left: 3px solid #D97706;
+}
+
+.pr-emp .pr-mobile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.7rem;
+    font-size: 0.76rem;
+    color: var(--pr-text-secondary);
+    margin-top: 0.45rem;
+}
+
+.pr-emp .pr-mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--pr-border);
+}
+
+/* Active Filter Badge */
+.pr-emp .pr-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--pr-primary-soft);
+    border: 1px solid var(--pr-primary-border);
+    color: var(--pr-primary);
+    font-size: 0.69rem;
+    font-weight: 700;
+}
+
+/* Quick Status Chips Bar (Employee Only) */
+.pr-emp .pr-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1.15rem;
+    background: var(--pr-surface-alt);
+    border-bottom: 1px solid var(--pr-border);
+}
+
+.pr-emp .pr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.24rem 0.7rem;
+    border-radius: 9999px;
+    border: 1px solid var(--pr-border);
+    background: var(--pr-surface);
+    color: var(--pr-text-secondary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pr-emp .pr-chip:hover {
+    background: var(--pr-canvas);
+    color: var(--pr-text);
+    border-color: var(--pr-border-strong);
+}
+
+.pr-emp .pr-chip.is-active {
+    background: var(--pr-primary);
+    border-color: var(--pr-primary);
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Mixed Layout (Option 2 + 3): Row Cards Feed + Sticky Live Preview Drawer
+   Strictly Employee-only (`!isAdminOrHr`)
+   ========================================================================== */
+.pr-emp .pr-mixed {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(360px, 1fr);
+    gap: 1rem;
+    padding: 0.95rem 1.15rem;
+    background: var(--pr-canvas);
+    align-items: start;
+}
+
+.pr-emp .pr-mixed-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    max-height: calc(100vh - 205px);
+    min-height: 420px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+
+.pr-emp .pr-mixed-feed::-webkit-scrollbar {
+    width: 6px;
+}
+
+.pr-emp .pr-mixed-feed::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 9999px;
+}
+
+.pr-emp .pr-mixed-feed::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pr-emp .pr-mcard {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-left: 3px solid transparent;
+    border-radius: 10px;
+    padding: 0.72rem 0.9rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.36rem;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.pr-emp .pr-mcard:hover {
+    background: var(--pr-surface-alt);
+    border-color: var(--pr-border-strong);
+}
+
+.pr-emp .pr-mcard.is-dup {
+    background: var(--pr-warning-bg);
+    border-left-color: #D97706;
+}
+
+.pr-emp .pr-mcard.is-dup:hover {
+    background: #FEF3C7;
+}
+
+.pr-emp .pr-mcard.is-selected {
+    background: var(--pr-primary-soft) !important;
+    border-color: var(--pr-primary-border) !important;
+    border-left-color: var(--pr-primary) !important;
+    box-shadow: none !important;
+}
+
+.pr-emp .pr-mcard-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.pr-emp .pr-mcard-amt {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--pr-text);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.pr-emp .pr-mcard-sub {
+    font-size: 0.73rem;
+    color: var(--pr-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.pr-emp .pr-mcard-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--pr-text);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.pr-emp .pr-mcard-pills {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+    flex-shrink: 0;
+}
+
+.pr-emp .pr-mcard-mobile-actions {
+    display: flex;
+    gap: 0.45rem;
+    padding-top: 0.5rem;
+    margin-top: 0.15rem;
+    border-top: 1px solid var(--pr-border);
+}
+
+/* Sticky Right Preview Drawer (3-Tab Full Inline Details) */
+.pr-emp .pr-drawer {
+    position: sticky;
+    top: 82px;
+    max-height: calc(100vh - 205px);
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-radius: 12px;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+}
+
+.pr-emp .pr-drawer-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0.4rem 0.6rem 0;
+    background: var(--pr-surface-alt);
+    border-bottom: 1px solid var(--pr-border);
+    flex-shrink: 0;
+}
+
+.pr-emp .pr-dtab {
+    border: 0;
+    background: transparent;
+    color: var(--pr-text-muted);
+    font-family: var(--pr-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.45rem 0.72rem;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: color 140ms ease, border-color 140ms ease;
+}
+
+.pr-emp .pr-dtab:hover {
+    color: var(--pr-text);
+}
+
+.pr-emp .pr-dtab.is-active {
+    color: var(--pr-primary);
+    border-bottom-color: var(--pr-primary);
+}
+
+.pr-emp .pr-dtab-count {
+    font-size: 0.65rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 9999px;
+    background: var(--pr-border);
+    color: var(--pr-text-secondary);
+}
+
+.pr-emp .pr-drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+}
+
+.pr-emp .pr-dpane {
+    display: none;
+}
+
+.pr-emp .pr-dpane.is-active {
+    display: block;
+}
+
+.pr-emp .pr-note-box {
+    margin: 0.7rem 1.05rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 9px;
+    border: 1px solid var(--pr-border);
+    background: var(--pr-surface-alt);
+    font-size: 0.78rem;
+    color: var(--pr-text-secondary);
+    white-space: pre-line;
+    line-height: 1.45;
+}
+
+.pr-emp .pr-note-box--info {
+    background: var(--pr-info-bg);
+    border-color: var(--pr-info-border);
+    color: #0C4A6E;
+}
+
+.pr-emp .pr-note-label {
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pr-text-muted);
+    margin-bottom: 0.25rem;
+    display: block;
+}
+
+.pr-emp .pr-timeline {
+    padding: 0.85rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.pr-emp .pr-tl-item {
+    position: relative;
+    padding-left: 1rem;
+    border-left: 2px solid var(--pr-border);
+}
+
+.pr-emp .pr-tl-item::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pr-primary);
+}
+
+.pr-emp .pr-tl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+}
+
+.pr-emp .pr-tl-details {
+    font-size: 0.75rem;
+    color: var(--pr-text-secondary);
+    margin-top: 2px;
+    white-space: pre-line;
+}
+
+.pr-emp .pr-proof-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.7rem 1.05rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 9px;
+    border: 1px solid var(--pr-primary-border);
+    background: var(--pr-primary-soft);
+    color: var(--pr-primary);
+    font-size: 0.79rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pr-emp .pr-proof-link:hover {
+    background: #D1FAE5;
+}
+
+.pr-emp .pr-drawer-head {
+    padding: 0.85rem 1.05rem;
+    border-bottom: 1px solid var(--pr-border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: var(--pr-surface-alt);
+    flex-shrink: 0;
+}
+
+.pr-emp .pr-drawer-foot {
+    padding: 0.72rem 1.05rem;
+    border-top: 1px solid var(--pr-border);
+    background: var(--pr-surface-alt);
+    display: flex;
+    gap: 0.45rem;
+    flex-shrink: 0;
+}
+
+.pr-emp .pr-dup-box {
+    margin: 0.7rem 1.05rem 0;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    background: var(--pr-warning-bg);
+    border: 1px solid var(--pr-warning-border);
+    color: #92400E;
+    font-size: 0.74rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.pr-emp .pr-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 1.05rem;
+    border-bottom: 1px solid var(--pr-border);
+    font-size: 0.8rem;
+}
+
+.pr-emp .pr-kv:last-child {
+    border-bottom: 0;
+}
+
+.pr-emp .pr-kv-label {
+    color: var(--pr-text-muted);
+    font-weight: 500;
+}
+
+.pr-emp .pr-kv-val {
+    color: var(--pr-text);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+.pr-emp .pr-drawer-foot {
+    padding: 0.8rem 1.05rem;
+    border-top: 1px solid var(--pr-border);
+    background: var(--pr-surface-alt);
+    display: flex;
+    gap: 0.5rem;
+}
+
+@media (max-width: 991.98px) {
+    .pr-emp .pr-mixed {
+        grid-template-columns: 1fr;
+        padding: 0.75rem;
+    }
+    .pr-emp .pr-mixed-feed {
+        max-height: none;
+        min-height: 0;
+        overflow-y: visible;
+        padding-right: 0;
+    }
+    .pr-emp .pr-mcard {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .pr-emp .pr-mcard-meta {
+        white-space: normal;
+    }
+}

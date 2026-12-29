@@ -206,6 +206,7 @@ public class PaymentRequestController {
     }
 
     @GetMapping("/export")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public void exportRequests(
             @RequestParam(required = false) String view,
             @RequestParam(required = false, defaultValue = "lastModified") String sortField,
@@ -478,6 +479,99 @@ public class PaymentRequestController {
         } else {
             return "redirect:/payment-requests";
         }
+    }
+
+    @GetMapping("/{id}/preview")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<java.util.Map<String, Object>> previewRequestJson(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Optional<PaymentRequest> requestOpt = paymentRequestService.getRequestById(id);
+        if (requestOpt.isEmpty()) {
+            return org.springframework.http.ResponseEntity.notFound().build();
+        }
+        PaymentRequest r = requestOpt.get();
+
+        boolean isAdminOrHr = userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_HR"));
+        boolean isOwner = (r.getEmployeeRequester() != null && r.getEmployeeRequester().getId().equals(userDetails.getUsername()))
+                || (r.getRequester() != null && r.getRequester().getUsername().equals(userDetails.getUsername()));
+        boolean canViewAll = false;
+        boolean isSupervisor = false;
+        if (!isAdminOrHr) {
+            Optional<root.cyb.mh.attendancesystem.model.Employee> empOpt = employeeRepository.findById(userDetails.getUsername());
+            if (empOpt.isPresent()) {
+                root.cyb.mh.attendancesystem.model.Employee curr = empOpt.get();
+                canViewAll = curr.isCanViewAllPaymentRequests();
+                if (r.getEmployeeRequester() != null) {
+                    root.cyb.mh.attendancesystem.model.Employee reqEmp = r.getEmployeeRequester();
+                    isSupervisor = (reqEmp.getReportsTo() != null && reqEmp.getReportsTo().getId().equals(curr.getId()))
+                            || (reqEmp.getReportsToAssistant() != null && reqEmp.getReportsToAssistant().getId().equals(curr.getId()));
+                }
+            }
+        }
+        if (!isAdminOrHr && !isOwner && !canViewAll && !isSupervisor) {
+            return org.springframework.http.ResponseEntity.status(403).build();
+        }
+
+        java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("id", r.getId());
+        data.put("requestDate", r.getRequestDate() != null ? r.getRequestDate().toString() : "—");
+        data.put("amount", r.getAmount() != null ? r.getAmount().toString() : "0.00");
+        data.put("workOrderNumber", r.getWorkOrderNumber() != null ? r.getWorkOrderNumber() : "");
+        data.put("requesterName", r.getRequester() != null ? r.getRequester().getUsername()
+                : (r.getEmployeeRequester() != null ? r.getEmployeeRequester().getName() : "Unknown"));
+        data.put("contractorName", r.getContractorName() != null && !r.getContractorName().isBlank() ? r.getContractorName() : "—");
+        data.put("companyName", r.getCompany() != null ? r.getCompany().getName() : "—");
+        data.put("clientCode", r.getDisplayClientCode());
+        data.put("paymentMethodName", r.getPaymentMethod() != null ? r.getPaymentMethod().getMethodName()
+                : (r.getPaymentMethodId() != null && !r.getPaymentMethodId().isBlank() ? r.getPaymentMethodId() : "—"));
+        data.put("accountDetails", r.getPaymentAccountDetails() != null && !r.getPaymentAccountDetails().isBlank() ? r.getPaymentAccountDetails() : "—");
+        data.put("checkStatus", r.getCheckStatus() != null && !r.getCheckStatus().isBlank() ? r.getCheckStatus() : "—");
+        data.put("paymentReferenceNumber", r.getPaymentReferenceNumber() != null && !r.getPaymentReferenceNumber().isBlank() ? r.getPaymentReferenceNumber() : "—");
+        data.put("priority", r.getPriority() != null ? r.getPriority().name() : "—");
+        data.put("status", r.getStatus() != null ? r.getStatus().name() : "—");
+        data.put("paymentStatus", r.getPaymentStatus() != null ? r.getPaymentStatus().name() : "—");
+        data.put("ppwUpdateStatus", r.getPpwUpdateStatus() != null ? r.getPpwUpdateStatus().name() : "—");
+        data.put("reason", r.getReason() != null ? r.getReason() : "");
+        data.put("remarks", r.getRemarks() != null ? r.getRemarks() : "");
+        data.put("employeeNote", r.getEmployeeNote() != null ? r.getEmployeeNote() : "");
+        data.put("isPartialPayment", r.getIsPartialPayment());
+        data.put("duplicateReason", r.getDuplicateReason() != null ? r.getDuplicateReason() : "");
+
+        String approvalBy = "—";
+        if (r.getApprovalEmployee() != null) {
+            approvalBy = r.getApprovalEmployee().getName();
+        } else if (r.getApprovalAuthority() != null) {
+            approvalBy = r.getApprovalAuthority().getUsername();
+        }
+        data.put("approvalBy", approvalBy);
+
+        data.put("paymentProofPath", r.getPaymentProofPath() != null ? r.getPaymentProofPath() : "");
+        boolean isPaid = r.getPaymentStatus() == PaymentStatus.PAID;
+        data.put("invoicePdfUrl", isPaid ? "/payment-requests/" + r.getId() + "/invoice/pdf" : "");
+        data.put("lastEmailSentAt", r.getLastEmailSentAt() != null
+                ? r.getLastEmailSentAt().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")) : "");
+        data.put("lastEmailSentTo", r.getLastEmailSentTo() != null ? r.getLastEmailSentTo() : "");
+
+        boolean canEdit = isOwner && (r.getStatus() == RequestStatus.PENDING || r.getStatus() == RequestStatus.HOLD);
+        data.put("canEdit", canEdit);
+        data.put("editUrl", "/payment-requests/" + r.getId() + "/edit");
+        data.put("detailUrl", "/payment-requests/" + r.getId());
+
+        java.util.List<java.util.Map<String, String>> actList = new java.util.ArrayList<>();
+        java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+        for (root.cyb.mh.attendancesystem.model.PaymentRequestActivity a : paymentRequestService.getActivitiesForRequest(id)) {
+            java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+            m.put("username", a.getUsername() != null ? a.getUsername() : "System");
+            m.put("actionType", a.getActionType() != null ? a.getActionType() : "INFO");
+            m.put("details", a.getDetails() != null ? a.getDetails() : "");
+            m.put("timestamp", a.getTimestamp() != null ? a.getTimestamp().format(fmt) : "");
+            actList.add(m);
+        }
+        data.put("activities", actList);
+
+        return org.springframework.http.ResponseEntity.ok(data);
     }
 
     @PostMapping("/{id}/review")

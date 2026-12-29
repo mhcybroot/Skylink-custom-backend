@@ -7,7 +7,9 @@
 
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'payment-requests')}">
-        <section class="bg-light min-vh-100">
+        <section th:class="${isAdminOrHr} ? 'bg-light min-vh-100' : 'min-vh-100'" th:style="${isAdminOrHr} ? '' : 'background: #F6F7F9;'">
+            <!-- Employee-only DESIGN.md stylesheet (ADMIN/HR stay 100% untouched) -->
+            <link th:if="${!isAdminOrHr}" href="/css/payment-requests-design.css" rel="stylesheet">
             <style>
                 #bulkActionsToolbar {
                     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
@@ -63,21 +65,25 @@
                     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
                 }
             </style>
-            <div class="container-fluid px-4 md-px-5 py-4">
+            <div th:class="${isAdminOrHr} ? 'container-fluid px-4 md-px-5 py-4' : 'container-fluid px-3 px-md-4 py-3 pr-emp'">
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div th:class="${isAdminOrHr} ? 'd-flex justify-content-between align-items-center mb-4' : 'pr-emp-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3'">
                     <div>
-                        <h4 class="mb-0 fw-bold text-dark tracking-tight">Payment Requests</h4>
-                        <p class="text-muted small mb-0">Overview of all financial requests and statuses</p>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h4 class="mb-0 fw-bold text-dark tracking-tight" th:text="${isAdminOrHr} ? 'Payment Requests' : ${pageTitle}">Payment Requests</h4>
+                            <span th:if="${!isAdminOrHr and totalItems != null}" class="pr-emp-total-pill" th:text="${totalItems} + ' Total'">0 Total</span>
+                        </div>
+                        <p class="text-muted small mb-0 mt-1" th:text="${isAdminOrHr} ? 'Overview of all financial requests and statuses' : 'Track your payment requests, approvals, and PPW updates'">Overview of all financial requests and statuses</p>
                     </div>
-                    <div class="d-flex gap-2 align-items-center">
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
                         <a th:href="@{/payment-requests/deleted}"
                             sec:authorize="hasRole('ADMIN')"
                             class="btn btn-outline-secondary rounded-1 shadow-sm fs-6"
                             title="View history of deleted payment requests">
                             <i class="fas fa-trash-alt me-2 text-danger"></i>Deleted History
                         </a>
-                        <a th:href="@{/payment-requests/new}" class="btn btn-dark rounded-1 shadow-sm fs-6">
+                        <a th:href="@{/payment-requests/new}" class="btn btn-dark rounded-1 shadow-sm"
+                            th:classappend="${isAdminOrHr} ? 'fs-6' : 'btn-sm px-3 py-2'">
                             <i class="fas fa-plus me-2"></i>New Request
                         </a>
                     </div>
@@ -88,9 +94,16 @@
                     <div class="card-header bg-white border-bottom py-2" role="button" data-bs-toggle="collapse"
                         data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 text-secondary fw-bold small"><i class="fas fa-filter me-2"></i>Advanced
-                                Filters</h6>
-                            <i class="fas fa-chevron-down small text-muted"></i>
+                            <div class="d-flex align-items-center gap-2">
+                                <h6 class="mb-0 text-secondary fw-bold small"><i class="fas fa-filter me-2"></i>Advanced Filters</h6>
+                                <span id="activeFilterCountBadge" class="pr-filter-badge d-none" th:if="${!isAdminOrHr}"></span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <a th:if="${!isAdminOrHr}" id="headerClearFiltersLink" th:href="@{/payment-requests}"
+                                    class="small text-decoration-none fw-semibold d-none" style="color: #C81E1E;"
+                                    onclick="event.stopPropagation();">Clear All</a>
+                                <i class="fas fa-chevron-down small text-muted"></i>
+                            </div>
                         </div>
                     </div>
                     <div class="collapse" id="filterCollapse" style="overflow: visible !important;">
@@ -167,6 +180,7 @@
                                     </div>
                                     <div class="col-md-6 d-flex justify-content-end align-items-end gap-2">
                                         <button type="button" class="btn btn-sm btn-outline-dark rounded-1"
+                                            sec:authorize="hasAnyRole('ADMIN', 'HR')"
                                             data-bs-toggle="modal" data-bs-target="#exportModal">
                                             <i class="fas fa-file-export me-1"></i>Export Options
                                         </button>
@@ -181,8 +195,8 @@
                     </div>
                 </div>
 
-                <!-- Export Modal -->
-                <div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
+                <!-- Export Modal (ADMIN / HR Only) -->
+                <div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true" sec:authorize="hasAnyRole('ADMIN', 'HR')">
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content rounded-1 shadow border-0">
                             <div class="modal-header border-bottom-0 pb-0">
@@ -301,10 +315,39 @@
                         <h6 class="mb-0 text-uppercase text-secondary fw-bold small ls-1">
                             <i class="fas fa-list me-2"></i> <span th:text="${pageTitle}">All Requests</span>
                         </h6>
-                        <!-- Optional: Search/Filter Controls could go here -->
+                    </div>
+
+                    <!-- Quick Status Chips (Employee Only) -->
+                    <div th:if="${!isAdminOrHr}" class="pr-quick-chips">
+                        <span class="small fw-bold text-uppercase me-1" style="font-size: 0.66rem; color: #6B7280; letter-spacing: 0.04em;">Quick Filter:</span>
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir})}"
+                            class="pr-chip"
+                            th:classappend="${(status == null or status.isEmpty()) and (paymentStatus == null or paymentStatus.isEmpty())} ? 'is-active' : ''">
+                            All
+                        </a>
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='PENDING')}"
+                            class="pr-chip"
+                            th:classappend="${status != null and status.size() == 1 and status[0].name() == 'PENDING'} ? 'is-active' : ''">
+                            <i class="far fa-clock"></i>Pending
+                        </a>
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, status='APPROVED')}"
+                            class="pr-chip"
+                            th:classappend="${status != null and status.size() == 1 and status[0].name() == 'APPROVED'} ? 'is-active' : ''">
+                            <i class="far fa-check-circle"></i>Approved
+                        </a>
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='UNPAID')}"
+                            class="pr-chip"
+                            th:classappend="${paymentStatus != null and paymentStatus.size() == 1 and paymentStatus[0].name() == 'UNPAID'} ? 'is-active' : ''">
+                            <i class="fas fa-hourglass-half"></i>Unpaid
+                        </a>
+                        <a th:href="@{/payment-requests(view=${param.view}, size=${size}, sortField=${sortField}, sortDir=${sortDir}, paymentStatus='PAID')}"
+                            class="pr-chip"
+                            th:classappend="${paymentStatus != null and paymentStatus.size() == 1 and paymentStatus[0].name() == 'PAID'} ? 'is-active' : ''">
+                            <i class="fas fa-check-double"></i>Paid
+                        </a>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive">
+                        <div class="table-responsive" th:if="${isAdminOrHr}">
                             <table id="paymentRequestsTable" class="table table-hover align-middle mb-0 payment-requests-table">
                                 <thead class="bg-light">
                                     <tr class="text-uppercase small text-muted font-monospace"
@@ -315,35 +358,35 @@
                                             </div>
                                         </th>
                                         <th th:class="${#authorization.expression('hasAnyRole(''ADMIN'', ''HR'')')} ? 'py-3 border-bottom-0' : 'ps-4 py-3 border-bottom-0'">
-                                            <a th:href="@{/payment-requests(view=${param.view}, sortField='id', sortDir=${sortField == 'id' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
+                                            <a th:href="@{/payment-requests(size=${size}, exactWorkOrder=${exactWorkOrder}, view=${param.view}, sortField='id', sortDir=${sortField == 'id' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
                                                 class="text-decoration-none text-secondary fw-bold">
                                                 ID <i class="fas"
                                                     th:classappend="${sortField == 'id'} ? (${sortDir == 'asc'} ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
                                             </a>
                                         </th>
                                         <th class="py-3 border-bottom-0">
-                                            <a th:href="@{/payment-requests(view=${param.view}, sortField='requestDate', sortDir=${sortField == 'requestDate' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
+                                            <a th:href="@{/payment-requests(size=${size}, exactWorkOrder=${exactWorkOrder}, view=${param.view}, sortField='requestDate', sortDir=${sortField == 'requestDate' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
                                                 class="text-decoration-none text-secondary fw-bold">
                                                 Date <i class="fas"
                                                     th:classappend="${sortField == 'requestDate'} ? (${sortDir == 'asc'} ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
                                             </a>
                                         </th>
                                         <th class="py-3 border-bottom-0">
-                                            <a th:href="@{/payment-requests(view=${param.view}, sortField='requester', sortDir=${sortField == 'requester' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
+                                            <a th:href="@{/payment-requests(size=${size}, exactWorkOrder=${exactWorkOrder}, view=${param.view}, sortField='requester', sortDir=${sortField == 'requester' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
                                                 class="text-decoration-none text-secondary fw-bold">
                                                 Requester <i class="fas"
                                                     th:classappend="${sortField == 'requester'} ? (${sortDir == 'asc'} ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
                                             </a>
                                         </th>
                                         <th class="py-3 border-bottom-0">
-                                            <a th:href="@{/payment-requests(size=${size}, view=${param.view}, sortField='clientCode', sortDir=${sortField == 'clientCode' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
+                                            <a th:href="@{/payment-requests(size=${size}, exactWorkOrder=${exactWorkOrder}, view=${param.view}, sortField='clientCode', sortDir=${sortField == 'clientCode' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
                                                 class="text-decoration-none text-secondary fw-bold">
                                                 Client Code <i class="fas"
                                                     th:classappend="${sortField == 'clientCode'} ? (${sortDir == 'asc'} ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
                                             </a>
                                         </th>
                                         <th class="py-3 border-bottom-0">
-                                            <a th:href="@{/payment-requests(view=${param.view}, sortField='workOrderNumber', sortDir=${sortField == 'workOrderNumber' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
+                                            <a th:href="@{/payment-requests(size=${size}, exactWorkOrder=${exactWorkOrder}, view=${param.view}, sortField='workOrderNumber', sortDir=${sortField == 'workOrderNumber' ? reverseSortDir : 'asc'}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}"
                                                 class="text-decoration-none text-secondary fw-bold">
                                                 WO # <i class="fas"
                                                     th:classappend="${sortField == 'workOrderNumber'} ? (${sortDir == 'asc'} ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
@@ -533,7 +576,7 @@
                                         </td>
                                     </tr>
                                     <tr th:if="${#lists.isEmpty(requests)}">
-                                        <td colspan="14" class="text-center py-5">
+                                        <td th:colspan="${isAdminOrHr ? 15 : 14}" class="text-center py-5">
                                             <div class="d-flex flex-column align-items-center">
                                                 <div class="bg-light rounded-circle p-3 mb-3">
                                                     <i class="fas fa-inbox fa-2x text-muted opacity-50"></i>
@@ -546,6 +589,212 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Mixed Layout (Option 2 + 3): Row Cards Feed + Sticky Live Preview Drawer (EMPLOYEE ONLY) -->
+                        <div th:if="${!isAdminOrHr}" class="pr-mixed">
+                            <!-- Left: Row Cards Feed -->
+                            <div class="pr-mixed-feed" id="prMixedFeed">
+                                <div th:each="req, iter : ${requests}"
+                                    th:with="woKey=${req.workOrderNumber != null ? req.workOrderNumber.trim().toLowerCase() : ''},
+                                             woCount=${(duplicateWoCounts != null and !woKey.isEmpty() and duplicateWoCounts.containsKey(woKey)) ? duplicateWoCounts.get(woKey) : 0L},
+                                             isAutoDup=${woCount > 1},
+                                             isManualDup=${(req.isPartialPayment != null and req.isPartialPayment) or (req.duplicateReason != null and !req.duplicateReason.trim().isEmpty())},
+                                             isNotRejected=${req.status == null or req.status.name() != 'REJECTED'},
+                                             isDuplicateRow=${isNotRejected and (isAutoDup or isManualDup)},
+                                             dupLabel=${isAutoDup ? 'Dup (' + woCount + ')' : (isManualDup ? 'Manual Dup' : '')},
+                                             dupReasonText=${(req.duplicateReason != null and !req.duplicateReason.trim().isEmpty()) ? req.duplicateReason.trim() : ''},
+                                             reqName=${req.requester != null ? req.requester.username : (req.employeeRequester != null ? req.employeeRequester.name : 'Unknown')},
+                                             ppwUrl=${(req.workOrderNumber != null and !req.workOrderNumber.isEmpty()) ? (req.ppwReportId != null and !req.ppwReportId.isEmpty() ? 'https://propertypreswizard.com/control.php/reportinfo/invoice/?report_id=' + req.ppwReportId : 'https://propertypreswizard.com/control.php/search/search/?org_wo_num=&wo_number=' + req.workOrderNumber + '&loan_number=&address=&city=&zip=&invoice_id=&search=Search&event=search') : ''}"
+                                    class="pr-mcard"
+                                    th:classappend="${(isDuplicateRow ? 'is-dup ' : '') + (iter.index == 0 ? 'is-selected' : '')}"
+                                    th:attr="data-id=${req.id},
+                                             data-date=${req.requestDate},
+                                             data-amount=${req.amount},
+                                             data-wo=${req.workOrderNumber != null ? req.workOrderNumber : ''},
+                                             data-requester=${reqName},
+                                             data-contractor=${req.contractorName != null and !#strings.isEmpty(req.contractorName) ? req.contractorName : '—'},
+                                             data-client=${req.displayClientCode},
+                                             data-priority=${req.priority != null ? req.priority.name() : '—'},
+                                             data-status=${req.status != null ? req.status.name() : '—'},
+                                             data-payment=${req.paymentStatus != null ? req.paymentStatus.name() : '—'},
+                                             data-ppw-status=${req.ppwUpdateStatus != null ? req.ppwUpdateStatus.name() : '—'},
+                                             data-ref=${req.paymentReferenceNumber != null and !#strings.isEmpty(req.paymentReferenceNumber) ? req.paymentReferenceNumber : '—'},
+                                             data-dup=${isDuplicateRow ? dupLabel : ''},
+                                             data-dup-reason=${dupReasonText},
+                                             data-ppw-url=${ppwUrl},
+                                             data-ppw-saved=${req.ppwReportId != null and !req.ppwReportId.isEmpty() ? '1' : '0'},
+                                             data-detail-url=@{/payment-requests/{id}(id=${req.id})}">
+
+                                    <!-- Row 1: WO# + Dup Badge (Left)  |  Amount (Right) -->
+                                    <div class="pr-mcard-row">
+                                        <div class="pr-mcard-title">
+                                            <span th:if="${req.workOrderNumber != null and !req.workOrderNumber.isEmpty()}"
+                                                th:text="${'WO: ' + req.workOrderNumber}">WO</span>
+                                            <span th:if="${req.workOrderNumber == null or req.workOrderNumber.isEmpty()}" style="color: #9CA3AF;">No WO#</span>
+                                            <i th:if="${req.workOrderNumber != null and !req.workOrderNumber.isEmpty()}"
+                                                class="far fa-copy small" style="color: #9CA3AF; cursor: pointer;"
+                                                th:data-wo="${req.workOrderNumber}"
+                                                onclick="event.stopPropagation(); copyWoToClipboard(this.getAttribute('data-wo'), this)"
+                                                title="Copy WO#"></i>
+                                            <span th:if="${isDuplicateRow}" class="badge bg-warning text-dark border border-warning-subtle"
+                                                th:data-wo="${req.workOrderNumber != null ? req.workOrderNumber.trim() : ''}"
+                                                onclick="event.stopPropagation(); filterByDuplicateWo(this.getAttribute('data-wo'))"
+                                                title="Click to filter duplicates"
+                                                th:text="${dupLabel}">Dup</span>
+                                        </div>
+                                        <div class="pr-mcard-amt" th:text="${'$' + req.amount}">$0.00</div>
+                                    </div>
+
+                                    <!-- Row 2: #ID · Date · Requester → Contractor (Left)  |  Status Pills Inline (Right) -->
+                                    <div class="pr-mcard-row">
+                                        <div class="pr-mcard-sub">
+                                            <span th:text="${'#' + req.id + ' · ' + req.requestDate}">#0</span>
+                                            <span class="mx-1" style="color: #D1D5DB;">|</span>
+                                            <span th:text="${reqName}">requester</span>
+                                            <span style="color: #9CA3AF;">&rarr;</span>
+                                            <strong style="color: #374151;" th:text="${req.contractorName != null and !#strings.isEmpty(req.contractorName) ? req.contractorName : 'Unassigned'}">Contractor</strong>
+                                            <span th:if="${req.displayClientCode != '-'}" th:text="${' · ' + req.displayClientCode}"></span>
+                                        </div>
+                                        <div class="pr-mcard-pills">
+                                            <span th:class="${'badge ' +
+                                                (req.status.name() == 'APPROVED' ? 'bg-success-subtle text-success border border-success' :
+                                                (req.status.name() == 'REJECTED' ? 'bg-danger-subtle text-danger border border-danger' :
+                                                (req.status.name() == 'HOLD' ? 'bg-secondary-subtle text-secondary border border-secondary' : 'bg-warning-subtle text-warning-emphasis border border-warning')))}"
+                                                th:text="${req.status}"></span>
+                                            <span th:if="${req.paymentStatus != null}" th:text="${req.paymentStatus}"
+                                                th:class="${'badge ' +
+                                                (req.paymentStatus.name() == 'PAID' ? 'bg-success-subtle text-success border border-success' :
+                                                (req.paymentStatus.name() == 'PROCESSING' ? 'bg-info-subtle text-info border border-info' :
+                                                (req.paymentStatus.name() == 'ISSUE' ? 'bg-warning-subtle text-warning-emphasis border border-warning' :
+                                                'bg-secondary-subtle text-secondary border border-secondary')))}"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Inline actions on Mobile / Tablet (< lg) -->
+                                    <div class="pr-mcard-mobile-actions d-lg-none">
+                                        <a th:if="${!ppwUrl.isEmpty()}" th:href="${ppwUrl}" target="_blank" rel="noopener noreferrer"
+                                            onclick="event.stopPropagation();"
+                                            class="btn btn-sm btn-outline-primary flex-fill text-center">
+                                            <i class="fas fa-external-link-alt me-1"></i>PPW
+                                        </a>
+                                        <a th:href="@{/payment-requests/{id}(id=${req.id})}"
+                                            onclick="event.stopPropagation();"
+                                            class="btn btn-sm btn-primary flex-fill text-center">View Details</a>
+                                    </div>
+                                </div>
+
+                                <div th:if="${#lists.isEmpty(requests)}" class="bg-white border rounded-3 text-center py-5 small" style="color: #6B7280;">
+                                    <i class="fas fa-inbox fa-2x mb-2 d-block opacity-50"></i>
+                                    <div class="fw-bold" style="color: #374151;">No requests found</div>
+                                    <div class="mt-1">Try adjusting your filters or create a new request.</div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Pinned 3-Tab Full Inline Preview Drawer (Desktop >= lg) -->
+                            <aside class="pr-drawer d-none d-lg-flex" id="prPreviewDrawer" th:if="${!#lists.isEmpty(requests)}">
+                                <div class="pr-drawer-head">
+                                    <div class="min-w-0">
+                                        <div class="fw-bold text-truncate" style="font-size: 0.96rem; color: #111827;" id="drTitle">#—</div>
+                                        <div class="small" style="color: #6B7280;" id="drDate">Requested —</div>
+                                    </div>
+                                    <div class="text-end flex-shrink-0">
+                                        <div class="fw-bold" style="font-size: 1.06rem; color: #0F6B52;" id="drAmount">$0.00</div>
+                                        <div class="d-flex justify-content-end gap-1 mt-1" id="drHeaderPills"></div>
+                                    </div>
+                                </div>
+
+                                <div class="pr-dup-box d-none" id="drDupBox">
+                                    <span id="drDupText"><i class="fas fa-exclamation-triangle me-1"></i>Duplicate</span>
+                                    <button type="button" class="btn btn-sm py-0 px-2" id="drDupFilterBtn"
+                                        style="background: #FFFFFF; border-color: #F59E0B; color: #92400E; font-size: 0.68rem;">Filter</button>
+                                </div>
+
+                                <!-- Drawer Tabs -->
+                                <div class="pr-drawer-tabs" role="tablist">
+                                    <button type="button" class="pr-dtab is-active" data-dtab="details">
+                                        <i class="fas fa-info-circle"></i>Details
+                                    </button>
+                                    <button type="button" class="pr-dtab" data-dtab="notes">
+                                        <i class="fas fa-paperclip"></i>Notes &amp; Proof
+                                    </button>
+                                    <button type="button" class="pr-dtab" data-dtab="activity">
+                                        <i class="fas fa-history"></i>Activity
+                                        <span class="pr-dtab-count" id="drActCount">0</span>
+                                    </button>
+                                </div>
+
+                                <!-- Scrollable Drawer Body -->
+                                <div class="pr-drawer-body">
+                                    <!-- Tab 1: Details -->
+                                    <div class="pr-dpane is-active" data-dpane="details">
+                                        <div class="pr-kv"><span class="pr-kv-label">Requester</span><span class="pr-kv-val" id="drRequester">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Contractor</span><span class="pr-kv-val" id="drContractor">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Company</span><span class="pr-kv-val" id="drCompany">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Client Code</span><span class="pr-kv-val" id="drClient">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Method</span><span class="pr-kv-val" id="drMethod">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Account Info</span><span class="pr-kv-val" id="drAccount">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Check Status</span><span class="pr-kv-val" id="drCheckStatus">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Priority</span><span class="pr-kv-val" id="drPriority">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Approval</span><span class="pr-kv-val" id="drStatus">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Payment</span><span class="pr-kv-val" id="drPayment">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">PPW Status</span><span class="pr-kv-val" id="drPpwStatus">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Ref #</span><span class="pr-kv-val" id="drRef">—</span></div>
+                                        <div class="pr-kv"><span class="pr-kv-label">Approved By</span><span class="pr-kv-val" id="drApprovedBy">—</span></div>
+                                        <div class="pr-note-box d-none" id="drReasonBox">
+                                            <span class="pr-note-label">Reason / Description</span>
+                                            <span id="drReasonText"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Tab 2: Notes & Proof -->
+                                    <div class="pr-dpane" data-dpane="notes">
+                                        <div class="pr-note-box d-none" id="drRemarksBox">
+                                            <span class="pr-note-label">Reviewer / Admin Remarks</span>
+                                            <span id="drRemarksText"></span>
+                                        </div>
+                                        <div class="pr-note-box pr-note-box--info d-none" id="drEmpNoteBox">
+                                            <span class="pr-note-label">Employee Note</span>
+                                            <span id="drEmpNoteText"></span>
+                                        </div>
+                                        <a href="#" target="_blank" rel="noopener noreferrer" class="pr-proof-link d-none" id="drProofLink">
+                                            <span><i class="fas fa-file-image me-2"></i>View Payment Proof</span>
+                                            <i class="fas fa-external-link-alt small"></i>
+                                        </a>
+                                        <a href="#" target="_blank" rel="noopener noreferrer" class="pr-proof-link d-none" id="drInvoiceLink">
+                                            <span><i class="fas fa-file-pdf me-2"></i>Download Invoice PDF</span>
+                                            <i class="fas fa-download small"></i>
+                                        </a>
+                                        <div class="pr-note-box d-none" id="drEmailBox">
+                                            <span class="pr-note-label">Invoice Email Sent</span>
+                                            <span id="drEmailText"></span>
+                                        </div>
+                                        <div class="text-center py-4 small d-none" style="color: #6B7280;" id="drNotesEmpty">
+                                            No notes, remarks, or attachments yet.
+                                        </div>
+                                    </div>
+
+                                    <!-- Tab 3: Activity Timeline -->
+                                    <div class="pr-dpane" data-dpane="activity">
+                                        <div class="pr-timeline" id="drTimeline">
+                                            <div class="text-center py-4 small" style="color: #6B7280;">Loading activity...</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pr-drawer-foot">
+                                    <a href="#" target="_blank" rel="noopener noreferrer" id="drPpwBtn"
+                                        class="btn btn-sm btn-outline-primary flex-fill text-center">
+                                        <i class="fas fa-external-link-alt me-1"></i>Open PPW
+                                    </a>
+                                    <a href="#" id="drEditBtn" class="btn btn-sm btn-outline-secondary d-none text-center">
+                                        <i class="fas fa-edit me-1"></i>Edit
+                                    </a>
+                                    <a href="#" id="drViewBtn" class="btn btn-sm btn-primary flex-fill text-center">
+                                        Full Page
+                                    </a>
+                                </div>
+                            </aside>
                         </div>
                     </div>
                     
@@ -581,7 +830,10 @@
                                         <span aria-hidden="true">&laquo;</span>
                                     </a>
                                 </li>
-                                <li class="page-item" th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${pageNum == currentPage} ? 'active'">
+                                <li class="page-item"
+                                    th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                                    th:if="${pageNum == 0 or pageNum == totalPages - 1 or (pageNum >= currentPage - 2 and pageNum <= currentPage + 2)}"
+                                    th:classappend="${pageNum == currentPage} ? 'active'">
                                     <a class="page-link" th:href="@{/payment-requests(page=${pageNum}, size=${size}, view=${param.view}, sortField=${sortField}, sortDir=${sortDir}, startDate=${startDate}, endDate=${endDate}, contractorId=${contractorId}, clientId=${clientId}, paymentMethodId=${paymentMethodId}, workOrderNumber=${workOrderNumber}, exactWorkOrder=${exactWorkOrder}, requesterName=${requesterName}, priority=${priority}, status=${status}, paymentStatus=${paymentStatus}, ppwUpdateStatus=${ppwUpdateStatus}, columns=${param.columns})}" th:text="${pageNum + 1}">1</a>
                                 </li>
                                 <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
@@ -671,6 +923,227 @@
         </section>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                // Mixed Row Cards + 3-Tab Full Inline Preview Drawer (Employee view)
+                const mixedCards = document.querySelectorAll('#prMixedFeed .pr-mcard');
+                const previewDrawer = document.getElementById('prPreviewDrawer');
+                if (mixedCards.length > 0 && previewDrawer) {
+                    const previewCache = new Map();
+                    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+                    // Tab switching inside drawer
+                    previewDrawer.querySelectorAll('.pr-dtab').forEach(tab => {
+                        tab.addEventListener('click', function () {
+                            const key = tab.getAttribute('data-dtab');
+                            previewDrawer.querySelectorAll('.pr-dtab').forEach(t => t.classList.remove('is-active'));
+                            previewDrawer.querySelectorAll('.pr-dpane').forEach(p => p.classList.remove('is-active'));
+                            tab.classList.add('is-active');
+                            const pane = previewDrawer.querySelector('.pr-dpane[data-dpane="' + key + '"]');
+                            if (pane) pane.classList.add('is-active');
+                        });
+                    });
+
+                    const badgeHtml = (val, type) => {
+                        if (!val || val === '—') return '—';
+                        let cls = 'bg-secondary-subtle text-secondary border border-secondary';
+                        if (type === 'prio') {
+                            cls = val === 'URGENT' ? 'bg-danger-subtle text-danger border border-danger'
+                                : (val === 'HOLD' ? 'bg-secondary-subtle text-secondary border border-secondary' : 'bg-success-subtle text-success border border-success');
+                        } else if (type === 'status') {
+                            cls = val === 'APPROVED' ? 'bg-success-subtle text-success border border-success'
+                                : (val === 'REJECTED' ? 'bg-danger-subtle text-danger border border-danger'
+                                : (val === 'HOLD' ? 'bg-secondary-subtle text-secondary border border-secondary' : 'bg-warning-subtle text-warning-emphasis border border-warning'));
+                        } else if (type === 'payment') {
+                            cls = val === 'PAID' ? 'bg-success-subtle text-success border border-success'
+                                : (val === 'PROCESSING' ? 'bg-info-subtle text-info border border-info'
+                                : (val === 'ISSUE' ? 'bg-warning-subtle text-warning-emphasis border border-warning' : 'bg-secondary-subtle text-secondary border border-secondary'));
+                        } else if (type === 'ppw') {
+                            cls = val === 'UPDATED' ? 'bg-primary-subtle text-primary border border-primary'
+                                : (val === 'NOT_UPDATED' ? 'bg-light text-muted border' : 'bg-info-subtle text-info border border-info');
+                        }
+                        return '<span class="badge ' + cls + '">' + esc(val) + '</span>';
+                    };
+
+                    let currentDupWo = '';
+                    let activeReqId = '';
+
+                    function applyExtendedDetails(d) {
+                        document.getElementById('drCompany').textContent = d.companyName || '—';
+                        document.getElementById('drMethod').textContent = d.paymentMethodName || '—';
+                        document.getElementById('drAccount').textContent = d.accountDetails || '—';
+                        document.getElementById('drCheckStatus').textContent = d.checkStatus || '—';
+                        document.getElementById('drApprovedBy').textContent = d.approvalBy || '—';
+
+                        const reasonBox = document.getElementById('drReasonBox');
+                        if (d.reason && d.reason.trim()) {
+                            document.getElementById('drReasonText').textContent = d.reason;
+                            reasonBox.classList.remove('d-none');
+                        } else {
+                            reasonBox.classList.add('d-none');
+                        }
+
+                        // Notes & Proof tab
+                        let hasAnyNote = false;
+                        const remarksBox = document.getElementById('drRemarksBox');
+                        if (d.remarks && d.remarks.trim()) {
+                            document.getElementById('drRemarksText').textContent = d.remarks;
+                            remarksBox.classList.remove('d-none');
+                            hasAnyNote = true;
+                        } else remarksBox.classList.add('d-none');
+
+                        const empNoteBox = document.getElementById('drEmpNoteBox');
+                        if (d.employeeNote && d.employeeNote.trim()) {
+                            document.getElementById('drEmpNoteText').textContent = d.employeeNote;
+                            empNoteBox.classList.remove('d-none');
+                            hasAnyNote = true;
+                        } else empNoteBox.classList.add('d-none');
+
+                        const proofLink = document.getElementById('drProofLink');
+                        if (d.paymentProofPath) {
+                            proofLink.href = d.paymentProofPath;
+                            proofLink.classList.remove('d-none');
+                            hasAnyNote = true;
+                        } else proofLink.classList.add('d-none');
+
+                        const invLink = document.getElementById('drInvoiceLink');
+                        if (d.invoicePdfUrl) {
+                            invLink.href = d.invoicePdfUrl;
+                            invLink.classList.remove('d-none');
+                            hasAnyNote = true;
+                        } else invLink.classList.add('d-none');
+
+                        const emailBox = document.getElementById('drEmailBox');
+                        if (d.lastEmailSentAt) {
+                            document.getElementById('drEmailText').textContent = d.lastEmailSentAt + (d.lastEmailSentTo ? ' → ' + d.lastEmailSentTo : '');
+                            emailBox.classList.remove('d-none');
+                            hasAnyNote = true;
+                        } else emailBox.classList.add('d-none');
+
+                        document.getElementById('drNotesEmpty').classList.toggle('d-none', hasAnyNote);
+
+                        // Edit button
+                        const editBtn = document.getElementById('drEditBtn');
+                        if (d.canEdit && d.editUrl) {
+                            editBtn.href = d.editUrl;
+                            editBtn.classList.remove('d-none');
+                        } else editBtn.classList.add('d-none');
+
+                        // Activity Timeline
+                        const acts = Array.isArray(d.activities) ? d.activities : [];
+                        document.getElementById('drActCount').textContent = acts.length;
+                        const tl = document.getElementById('drTimeline');
+                        if (acts.length === 0) {
+                            tl.innerHTML = '<div class="text-center py-4 small" style="color:#6B7280;">No activity recorded yet.</div>';
+                        } else {
+                            tl.innerHTML = acts.map(a =>
+                                '<div class="pr-tl-item">' +
+                                '<div class="pr-tl-head"><strong style="color:#111827;">' + esc(a.username) + ' · ' + esc(a.actionType) + '</strong>' +
+                                '<span class="small" style="color:#6B7280; font-size:0.68rem;">' + esc(a.timestamp) + '</span></div>' +
+                                (a.details ? '<div class="pr-tl-details">' + esc(a.details) + '</div>' : '') +
+                                '</div>'
+                            ).join('');
+                        }
+                    }
+
+                    function populateDrawer(card) {
+                        mixedCards.forEach(c => c.classList.remove('is-selected'));
+                        card.classList.add('is-selected');
+                        const wo = card.getAttribute('data-wo') || '';
+                        const id = card.getAttribute('data-id') || '';
+                        activeReqId = id;
+
+                        // Instant basic fields from card data-*
+                        document.getElementById('drTitle').textContent = '#' + id + (wo ? ' · ' + wo : '');
+                        document.getElementById('drDate').textContent = 'Requested ' + (card.getAttribute('data-date') || '—');
+                        document.getElementById('drAmount').textContent = '$' + (card.getAttribute('data-amount') || '0.00');
+                        document.getElementById('drHeaderPills').innerHTML =
+                            badgeHtml(card.getAttribute('data-status'), 'status') +
+                            badgeHtml(card.getAttribute('data-payment'), 'payment');
+                        document.getElementById('drRequester').textContent = card.getAttribute('data-requester') || '—';
+                        document.getElementById('drContractor').textContent = card.getAttribute('data-contractor') || '—';
+                        document.getElementById('drClient').textContent = card.getAttribute('data-client') || '—';
+                        document.getElementById('drPriority').innerHTML = badgeHtml(card.getAttribute('data-priority'), 'prio');
+                        document.getElementById('drStatus').innerHTML = badgeHtml(card.getAttribute('data-status'), 'status');
+                        document.getElementById('drPayment').innerHTML = badgeHtml(card.getAttribute('data-payment'), 'payment');
+                        document.getElementById('drPpwStatus').innerHTML = badgeHtml(card.getAttribute('data-ppw-status'), 'ppw');
+                        document.getElementById('drRef').textContent = card.getAttribute('data-ref') || '—';
+
+                        const dup = card.getAttribute('data-dup') || '';
+                        const dupReason = card.getAttribute('data-dup-reason') || '';
+                        const dupBox = document.getElementById('drDupBox');
+                        const dupText = document.getElementById('drDupText');
+                        const dupBtn = document.getElementById('drDupFilterBtn');
+                        if (dup) {
+                            currentDupWo = wo.trim();
+                            dupText.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>' + esc(dup) + (dupReason ? ' — ' + esc(dupReason) : '');
+                            dupBox.classList.remove('d-none');
+                            dupBtn.classList.toggle('d-none', !currentDupWo);
+                        } else {
+                            dupBox.classList.add('d-none');
+                            currentDupWo = '';
+                        }
+
+                        const ppwBtn = document.getElementById('drPpwBtn');
+                        const ppwUrl = card.getAttribute('data-ppw-url') || '';
+                        if (ppwUrl) {
+                            ppwBtn.href = ppwUrl;
+                            ppwBtn.classList.remove('d-none');
+                            ppwBtn.classList.toggle('btn-primary', card.getAttribute('data-ppw-saved') === '1');
+                            ppwBtn.classList.toggle('btn-outline-primary', card.getAttribute('data-ppw-saved') !== '1');
+                        } else ppwBtn.classList.add('d-none');
+
+                        document.getElementById('drViewBtn').href = card.getAttribute('data-detail-url') || '#';
+
+                        // Fetch full details (cached per ID)
+                        if (previewCache.has(id)) {
+                            applyExtendedDetails(previewCache.get(id));
+                        } else {
+                            document.getElementById('drTimeline').innerHTML = '<div class="text-center py-4 small" style="color:#6B7280;">Loading activity...</div>';
+                            fetch('/payment-requests/' + id + '/preview')
+                                .then(res => res.ok ? res.json() : null)
+                                .then(data => {
+                                    if (!data) return;
+                                    previewCache.set(id, data);
+                                    if (activeReqId === id) applyExtendedDetails(data);
+                                })
+                                .catch(() => {});
+                        }
+                    }
+
+                    const dupBtn = document.getElementById('drDupFilterBtn');
+                    if (dupBtn) {
+                        dupBtn.addEventListener('click', function () {
+                            if (currentDupWo) filterByDuplicateWo(currentDupWo);
+                        });
+                    }
+
+                    mixedCards.forEach(card => {
+                        card.addEventListener('click', function (e) {
+                            if (e.target.closest('a') || e.target.closest('button') || e.target.closest('.fa-copy') || e.target.closest('.badge[data-wo]')) return;
+                            populateDrawer(card);
+                        });
+                    });
+
+                    populateDrawer(mixedCards[0]);
+                }
+
+                // Active Filter Count Badge (Employee view)
+                const filterBadge = document.getElementById('activeFilterCountBadge');
+                const clearHeaderLink = document.getElementById('headerClearFiltersLink');
+                if (filterBadge) {
+                    const params = new URLSearchParams(window.location.search);
+                    const trackedKeys = ['startDate', 'endDate', 'contractorId', 'clientId', 'paymentMethodId', 'workOrderNumber', 'requesterName', 'priority', 'status', 'paymentStatus', 'ppwUpdateStatus'];
+                    let activeCount = 0;
+                    trackedKeys.forEach(k => {
+                        const vals = params.getAll(k).filter(v => v && v.trim() !== '');
+                        if (vals.length > 0) activeCount += vals.length;
+                    });
+                    if (activeCount > 0) {
+                        filterBadge.textContent = activeCount + ' active';
+                        filterBadge.classList.remove('d-none');
+                        if (clearHeaderLink) clearHeaderLink.classList.remove('d-none');
+                    }
+                }
+
                 if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
                     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
                         new bootstrap.Tooltip(el);
