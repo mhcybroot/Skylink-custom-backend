@@ -8,224 +8,311 @@
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'payment-requests')}">
         <section>
-            <div class="row justify-content-center">
-                <div class="col-lg-8">
-                    <div class="d-flex align-items-center mb-4 fade-in-up">
-                        <a th:href="@{/payment-requests}"
-                            class="btn btn-outline-secondary rounded-circle me-3 shadow-sm"
-                            style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
-                            <i class="fas fa-arrow-left"></i>
-                        </a>
+            <div class="prf-root">
+                <!-- Page-scoped DESIGN.md stylesheet inside <section> (layout.html discards child <head>) -->
+                <link href="/css/payment-request-form-design.css" rel="stylesheet">
+
+                <!-- ================================================================
+                     ZONE 1: Unified Header
+                     ================================================================ -->
+                <div class="card prf-header-card mb-3">
+                    <div class="card-body py-3 px-3 px-md-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
                         <div>
-                            <h2 class="mb-0 fw-bold">New Request</h2>
-                            <p class="text-muted mb-0">Submit a new payment request for approval</p>
+                            <h1 class="mb-0 fw-bold" style="font-size: 1.2rem; color: #111827;">New Payment Request</h1>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">Complete each step and double-check details before submitting</p>
                         </div>
+                        <a th:href="@{/payment-requests}" class="btn prf-btn-outline d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0">
+                            <i class="fas fa-arrow-left"></i><span>Back to List</span>
+                        </a>
                     </div>
+                </div>
 
-                    <div class="card border-0 shadow-lg fade-in-up" style="animation-delay: 0.1s;">
-                        <div class="card-body p-4 p-md-5">
-                            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show border-0 mb-4 shadow-sm" role="alert">
-                                <i class="fas fa-exclamation-circle me-2"></i>
-                                <span th:text="${errorMessage}"></span>
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                            <form th:action="@{/payment-requests}" th:object="${paymentRequest}" method="post" onsubmit="return validateForm()">
+                <!-- Server Error Alert -->
+                <div th:if="${errorMessage}" class="prf-alert prf-alert--danger alert-dismissible fade show mb-3 d-flex align-items-center justify-content-between" role="alert">
+                    <span><i class="fas fa-exclamation-circle me-2"></i><span th:text="${errorMessage}"></span></span>
+                    <button type="button" class="btn-close position-static p-1" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
 
-                                <div class="row g-4">
+                <!-- ================================================================
+                     ZONE 2: 4-Step Progress Stepper
+                     ================================================================ -->
+                <div class="prf-stepper" id="prfStepper">
+                    <div class="prf-step is-active" data-step="1">
+                        <span class="prf-step-num">1</span>
+                        <span class="prf-step-label">Work Order</span>
+                    </div>
+                    <div class="prf-step-line" data-line="1"></div>
+                    <div class="prf-step" data-step="2">
+                        <span class="prf-step-num">2</span>
+                        <span class="prf-step-label">Payee &amp; Method</span>
+                    </div>
+                    <div class="prf-step-line" data-line="2"></div>
+                    <div class="prf-step" data-step="3">
+                        <span class="prf-step-num">3</span>
+                        <span class="prf-step-label">Amount &amp; Reason</span>
+                    </div>
+                    <div class="prf-step-line" data-line="3"></div>
+                    <div class="prf-step" data-step="4">
+                        <span class="prf-step-num">4</span>
+                        <span class="prf-step-label">Review &amp; Confirm</span>
+                    </div>
+                </div>
+
+                <!-- ================================================================
+                     ZONE 3: Wizard Form Card
+                     ================================================================ -->
+                <form th:action="@{/payment-requests}" th:object="${paymentRequest}" method="post" id="newPaymentForm" novalidate>
+                    <div class="card">
+                        <div class="prf-card-head">
+                            <h6 class="mb-0 fw-bold" style="color: #111827;" id="prfStepTitle">Step 1: Work Order &amp; Client</h6>
+                            <span class="prf-pill" id="prfStepBadge">Step 1 of 4</span>
+                        </div>
+
+                        <div class="prf-card-body">
+                            <!-- STEP 1: Work Order & Client -->
+                            <div class="prf-pane" id="prfStep1">
+                                <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Company
-                                            (LLC) <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-building text-secondary"></i></span>
-                                            <select class="form-select bg-light border-0" th:field="*{company}" id="company"
-                                                required>
-                                                <option value="">-- Select Company --</option>
-                                                <option th:each="c : ${activeCompanies}" th:value="${c.id}"
-                                                    th:text="${c.name}"></option>
-                                            </select>
-                                            <div class="invalid-feedback">Please select a company (LLC).</div>
-                                        </div>
+                                        <label class="form-label" for="company">Company (LLC) <span class="text-danger">*</span></label>
+                                        <select class="form-select" th:field="*{company}" id="company" required>
+                                            <option value="">-- Select Company --</option>
+                                            <option th:each="c : ${activeCompanies}" th:value="${c.id}" th:text="${c.name}"></option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a company (LLC).</div>
                                     </div>
+
+                                    <div class="col-md-6 position-relative">
+                                        <label class="form-label" for="clientSearch">Client Code <span class="text-danger">*</span></label>
+                                        <input type="text" id="clientSearch" class="form-control"
+                                            placeholder="Type to search client..." autocomplete="off">
+                                        <select class="d-none" th:field="*{client}" id="client">
+                                            <option value="">-- Select Client --</option>
+                                            <option th:each="cl : ${activeClients}" th:value="${cl.id}"
+                                                th:text="${cl.name + ' (' + cl.code + ')'}"></option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a Client Code from the list.</div>
+                                        <div id="clientList" class="list-group position-absolute prf-dropdown-list d-none start-0 end-0"></div>
+                                    </div>
+
                                     <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Work Order
-                                            Number <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-hashtag text-secondary"></i></span>
-                                            <input type="text" class="form-control bg-light border-0"
-                                                th:field="*{workOrderNumber}" id="workOrderNumber" placeholder="e.g. WO-2023-001" required>
-                                            <div class="invalid-feedback">Please enter a valid work order number.</div>
-                                        </div>
-                                        <div id="workOrderWarning" class="alert alert-warning py-2 px-3 small mt-2 d-none">
-                                            <i class="fas fa-exclamation-triangle me-1"></i> <strong>Duplicate WO detected:</strong> This Work Order already exists. Please confirm if this is a partial payment and provide a reason below.
-                                        </div>
+                                        <label class="form-label" for="workOrderNumber">Work Order Number <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control prf-tabular"
+                                            th:field="*{workOrderNumber}" id="workOrderNumber"
+                                            placeholder="e.g. WO-2026-001" required>
+                                        <div class="invalid-feedback">Please enter a valid work order number.</div>
                                     </div>
 
                                     <div class="col-md-6" id="partialPaymentField">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">
-                                            Is Partial Payment? <span class="badge bg-light text-muted border ms-1 fw-normal">Optional</span>
+                                        <label class="form-label" for="isPartialPayment">
+                                            Is Partial Payment? <span class="fw-normal" style="color: #6B7280;">(Optional)</span>
                                         </label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-percent text-secondary"></i></span>
-                                            <select class="form-select bg-light border-0" th:field="*{isPartialPayment}" id="isPartialPayment">
-                                                <option value="false" th:selected="*{isPartialPayment == null or !isPartialPayment}">No (Full Payment)</option>
-                                                <option value="true" th:selected="*{isPartialPayment != null and isPartialPayment}">Yes (Partial / Installment)</option>
-                                            </select>
+                                        <select class="form-select" th:field="*{isPartialPayment}" id="isPartialPayment">
+                                            <option value="false" th:selected="*{isPartialPayment == null or !isPartialPayment}">No (Full Payment)</option>
+                                            <option value="true" th:selected="*{isPartialPayment != null and isPartialPayment}">Yes (Partial / Installment)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 d-none" id="workOrderWarning">
+                                        <div class="prf-alert prf-alert--warning">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            <strong>Duplicate Work Order detected:</strong> This Work Order already exists in the system.
+                                            Please confirm if this is a partial payment and provide a clear reason below.
                                         </div>
                                     </div>
 
-                                    <div class="col-md-6" id="duplicateReasonField" th:classappend="${(showDuplicateQuestions != null and showDuplicateQuestions) or (paymentRequest.isPartialPayment != null and paymentRequest.isPartialPayment)} ? '' : 'd-none'">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small" id="partialReasonLabel">
-                                            Partial Payment Note / Reason <span class="text-danger">*</span>
+                                    <div class="col-12" id="duplicateReasonField"
+                                        th:classappend="${(showDuplicateQuestions != null and showDuplicateQuestions) or (paymentRequest.isPartialPayment != null and paymentRequest.isPartialPayment)} ? '' : 'd-none'">
+                                        <label class="form-label" for="duplicateReason">
+                                            Partial / Duplicate Payment Note <span class="text-danger">*</span>
                                         </label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-comment-dots text-secondary"></i></span>
-                                            <input type="text" class="form-control bg-light border-0" th:field="*{duplicateReason}" id="duplicateReason"
-                                                placeholder="e.g. 1st installment of $100, 50% advance, remaining after inspection">
-                                            <div class="invalid-feedback">Please enter a note / reason for this partial payment.</div>
-                                        </div>
+                                        <input type="text" class="form-control" th:field="*{duplicateReason}" id="duplicateReason"
+                                            placeholder="e.g. 1st installment of $100, 50% advance, remaining after inspection">
+                                        <div class="invalid-feedback">Please enter a note / reason for this partial or duplicate payment.</div>
                                     </div>
+                                </div>
+                            </div>
 
+                            <!-- STEP 2: Payee & Payment Details -->
+                            <div class="prf-pane d-none" id="prfStep2">
+                                <div class="row g-3">
                                     <div class="col-md-6 position-relative">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Contractor
-                                            Name <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-hard-hat text-secondary"></i></span>
-                                            <!-- Search Input -->
-                                            <input type="text" id="contractorSearch"
-                                                class="form-control bg-light border-0"
-                                                placeholder="Type to search contractor..." autocomplete="off">
-
-                                            <!-- Hidden Original Select for Form Binding -->
-                                            <select class="d-none" th:field="*{contractor}" id="contractor">
-                                                <option value="">-- Select Contractor --</option>
-                                                <option th:each="c : ${activeContractors}" th:value="${c.id}"
-                                                    th:text="${c.name}"></option>
-                                            </select>
-                                            <div class="invalid-feedback" id="contractorFeedback">Please select a Contractor from the list.</div>
-                                        </div>
-                                        <!-- Dropdown Results Container -->
-                                        <div id="contractorList"
-                                            class="list-group position-absolute shadow-lg d-none start-0 end-0"
-                                            style="z-index: 1000; max-height: 250px; overflow-y: auto; top: 100%;">
-                                        </div>
+                                        <label class="form-label" for="contractorSearch">Contractor Name <span class="text-danger">*</span></label>
+                                        <input type="text" id="contractorSearch" class="form-control"
+                                            placeholder="Type to search contractor..." autocomplete="off">
+                                        <select class="d-none" th:field="*{contractor}" id="contractor">
+                                            <option value="">-- Select Contractor --</option>
+                                            <option th:each="c : ${activeContractors}" th:value="${c.id}" th:text="${c.name}"></option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a Contractor from the list.</div>
+                                        <div id="contractorList" class="list-group position-absolute prf-dropdown-list d-none start-0 end-0"></div>
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Amount
-                                            ($) <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0 fw-bold">$</span>
-                                            <input type="number" step="0.01" min="0.01" class="form-control bg-light border-0"
-                                                th:field="*{amount}" id="amount" placeholder="0.00" required>
-                                            <div class="invalid-feedback">Please enter a valid amount greater than $0.00.</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Payment
-                                            Priority <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <select class="form-select bg-light border-0" th:field="*{priority}" id="priority" required>
-                                                <option value="">-- Select Priority --</option>
-                                                <option th:each="p : ${priorities}" th:value="${p}" th:text="${p}"></option>
-                                            </select>
-                                            <div class="invalid-feedback">Please select a payment priority.</div>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Payment
-                                            Method <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-credit-card text-secondary"></i></span>
-                                            <select class="form-select bg-light border-0" th:field="*{paymentMethod}" id="paymentMethod" required>
-                                                <option value="">-- Select Method --</option>
-                                                <option th:each="pm : ${activePaymentMethods}" th:value="${pm.id}"
-                                                    th:text="${pm.methodName}"></option>
-                                            </select>
-                                            <div class="invalid-feedback">Please select a payment method.</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Account
-                                            Details / ID / Link <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-info-circle text-secondary"></i></span>
-                                            <input type="text" class="form-control bg-light border-0"
-                                                th:field="*{paymentAccountDetails}" id="paymentAccountDetails"
-                                                placeholder="e.g. Zelle Email, Bank Acct #" required>
-                                            <div class="invalid-feedback">Please provide account details or payment ID.</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 position-relative">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Client
-                                            Code <span class="text-danger">*</span></label>
-                                        <div class="input-group has-validation">
-                                            <span class="input-group-text bg-light border-0"><i
-                                                    class="fas fa-code text-secondary"></i></span>
-                                            <input type="text" id="clientSearch" class="form-control bg-light border-0"
-                                                placeholder="Type to search client..." autocomplete="off">
-                                            <select class="d-none" th:field="*{client}" id="client">
-                                                <option value="">-- Select Client --</option>
-                                                <option th:each="cl : ${activeClients}" th:value="${cl.id}"
-                                                    th:text="${cl.name + ' (' + cl.code + ')'}"></option>
-                                            </select>
-                                            <div class="invalid-feedback" id="clientFeedback">Please select a Client Code from the list.</div>
-                                        </div>
-                                        <div id="clientList"
-                                            class="list-group position-absolute shadow-lg d-none start-0 end-0"
-                                            style="z-index: 1000; max-height: 250px; overflow-y: auto; top: 100%;">
-                                        </div>
+                                        <label class="form-label" for="paymentMethod">Payment Method <span class="text-danger">*</span></label>
+                                        <select class="form-select" th:field="*{paymentMethod}" id="paymentMethod" required>
+                                            <option value="">-- Select Method --</option>
+                                            <option th:each="pm : ${activePaymentMethods}" th:value="${pm.id}" th:text="${pm.methodName}"></option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a payment method.</div>
                                     </div>
 
                                     <div class="col-12">
-                                        <label class="form-label fw-bold text-secondary text-uppercase small">Reason /
-                                            Description <span class="text-danger">*</span></label>
-                                        <textarea class="form-control bg-light border-0" th:field="*{reason}" id="reason" rows="3"
-                                            placeholder="Provide details about this payment request..." required></textarea>
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <label class="form-label" for="paymentAccountDetails">Account Details / ID / Link <span class="text-danger">*</span></label>
+                                            <span id="autoFillBadge" class="prf-pill d-none" style="font-size: 0.65rem; padding: 0.1rem 0.48rem;">
+                                                <i class="fas fa-magic"></i>Auto-filled
+                                            </span>
+                                        </div>
+                                        <input type="text" class="form-control prf-tabular"
+                                            th:field="*{paymentAccountDetails}" id="paymentAccountDetails"
+                                            placeholder="e.g. Zelle Email, Bank Acct #, CashApp ID" required>
+                                        <div class="invalid-feedback">Please provide account details or payment ID.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 3: Amount & Justification -->
+                            <div class="prf-pane d-none" id="prfStep3">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="amount">Amount ($) <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text fw-bold" style="background: #F9FAFB; border: 1px solid #E5E7EB; border-right: 0; border-radius: 9px 0 0 9px;">$</span>
+                                            <input type="number" step="0.01" min="0.01" class="form-control prf-tabular fw-bold"
+                                                style="font-size: 1.05rem !important; border-radius: 0 9px 9px 0 !important;"
+                                                th:field="*{amount}" id="amount" placeholder="0.00" required>
+                                        </div>
+                                        <div class="invalid-feedback d-block d-none" id="amountFeedback">Please enter a valid amount greater than $0.00.</div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="priority">Payment Priority <span class="text-danger">*</span></label>
+                                        <select class="form-select" th:field="*{priority}" id="priority" required>
+                                            <option value="">-- Select Priority --</option>
+                                            <option th:each="p : ${priorities}" th:value="${p}" th:text="${p}"></option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a payment priority.</div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label" for="reason">Reason / Description <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" th:field="*{reason}" id="reason" rows="3"
+                                            placeholder="Provide clear details about this payment request..." required></textarea>
                                         <div class="invalid-feedback">Please provide a reason or description for this request.</div>
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="d-flex justify-content-end mt-5">
-                                    <a th:href="@{/payment-requests}"
-                                        class="btn btn-outline-secondary rounded-pill px-4 me-3">Cancel</a>
-                                    <button type="submit" class="btn btn-primary rounded-pill px-5 shadow-lg">
-                                        <i class="fas fa-paper-plane me-2"></i> Submit Request
-                                    </button>
+                            <!-- STEP 4: Review & Double Confirm -->
+                            <div class="prf-pane d-none" id="prfStep4">
+                                <!-- Duplicate WO / Partial Warning Banner (shown only if duplicate detected or partial=true) -->
+                                <div id="revDupBanner" class="prf-alert prf-alert--warning mb-3 d-none">
+                                    <div class="fw-bold mb-1">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        <span id="revDupTitle">Duplicate Work Order / Partial Payment</span>
+                                    </div>
+                                    <div id="revDupNoteText" class="small"></div>
                                 </div>
-                            </form>
+
+                                <div class="prf-rev-hero">
+                                    <div>
+                                        <div class="small fw-bold text-uppercase" style="color: #0F6B52; letter-spacing: 0.04em; font-size: 0.68rem;">Total Request Amount</div>
+                                        <div class="prf-rev-amt" id="revAmount">$0.00</div>
+                                    </div>
+                                    <div class="text-sm-end">
+                                        <span class="prf-pill" id="revPriority">—</span>
+                                        <div class="small mt-1" style="color: #4B5563;">
+                                            <span id="revPayType">Full Payment</span> &middot; WO <strong id="revWoShort">—</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <div class="prf-rev-box">
+                                            <div class="prf-rev-box-h">
+                                                <span>Work Order &amp; Client</span>
+                                                <button type="button" class="prf-edit-link" data-jump="1">Edit</button>
+                                            </div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Company</span><span class="prf-kv-v" id="revCompany">—</span></div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Client</span><span class="prf-kv-v" id="revClient">—</span></div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Work Order #</span><span class="prf-kv-v prf-tabular" id="revWo">—</span></div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Payment Type</span><span class="prf-kv-v" id="revPartialFlag">Full Payment</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="prf-rev-box">
+                                            <div class="prf-rev-box-h">
+                                                <span>Payee &amp; Payment</span>
+                                                <button type="button" class="prf-edit-link" data-jump="2">Edit</button>
+                                            </div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Contractor</span><span class="prf-kv-v" id="revContractor">—</span></div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Method</span><span class="prf-kv-v" id="revMethod">—</span></div>
+                                            <div class="prf-kv"><span class="prf-kv-k">Account Info</span><span class="prf-kv-v prf-tabular" id="revAccount">—</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="prf-rev-box">
+                                    <div class="prf-rev-box-h">
+                                        <span>Reason / Description</span>
+                                        <button type="button" class="prf-edit-link" data-jump="3">Edit</button>
+                                    </div>
+                                    <div class="small" style="color: #374151; white-space: pre-line;" id="revReason">—</div>
+                                </div>
+
+                                <!-- Double Confirmation Checkbox -->
+                                <label class="prf-confirm-box" id="confirmBox">
+                                    <input type="checkbox" id="doubleConfirmCheck">
+                                    <span id="confirmLabelText">
+                                        I double-checked the Work Order #, Contractor, Account Info, and amount. Everything is correct and ready to submit.
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Wizard Footer Navigation -->
+                        <div class="prf-card-foot">
+                            <button type="button" class="btn prf-btn-outline" id="prfBackBtn" style="visibility: hidden;">
+                                <i class="fas fa-arrow-left me-1"></i>Back
+                            </button>
+                            <button type="button" class="btn prf-btn-primary" id="prfNextBtn">
+                                Next: Payee &amp; Method<i class="fas fa-arrow-right ms-2"></i>
+                            </button>
                         </div>
                     </div>
-                </div>
+                </form>
             </div>
         </section>
+
         <script>
-            // --- Reusable Searchable Dropdown ---
+            // --- Reusable Searchable Dropdown (with stale hidden-select bug fixed) ---
             function setupSearchableDropdown(selectId, searchId, listId) {
                 const select = document.getElementById(selectId);
                 const search = document.getElementById(searchId);
                 const list = document.getElementById(listId);
-
                 if (!select || !search || !list) return;
 
                 const options = Array.from(select.options)
-                    .slice(1) // Skip placeholder
+                    .slice(1)
                     .map(opt => ({ val: opt.value, text: opt.text }));
+                let selectedText = '';
 
                 search.addEventListener('input', function () {
-                    const filter = this.value.toLowerCase();
+                    const raw = this.value;
+                    // Bug fix: clear stale hidden select value if user edits/clears text
+                    if (raw.trim() !== selectedText) {
+                        select.value = '';
+                        selectedText = '';
+                        select.dispatchEvent(new Event('change'));
+                    }
+                    const filter = raw.toLowerCase();
                     renderList(options.filter(opt => opt.text.toLowerCase().includes(filter)));
                 });
 
-                search.addEventListener('click', function () {
-                    if (this.value.trim() === '') renderList(options);
+                search.addEventListener('focus', function () {
+                    const filter = this.value.toLowerCase();
+                    renderList(filter ? options.filter(opt => opt.text.toLowerCase().includes(filter)) : options);
                 });
 
                 function renderList(items) {
@@ -240,8 +327,10 @@
                                 e.preventDefault();
                                 select.value = opt.val;
                                 search.value = opt.text;
+                                selectedText = opt.text;
+                                search.classList.remove('is-invalid');
                                 list.classList.add('d-none');
-                                select.dispatchEvent(new Event('change')); // Trigger listeners
+                                select.dispatchEvent(new Event('change'));
                             };
                             list.appendChild(item);
                         });
@@ -257,28 +346,31 @@
                     }
                 });
 
-                // Init
+                // Init pre-selected value
                 if (select.value) {
                     const selectedOpt = select.options[select.selectedIndex];
-                    if (selectedOpt) search.value = selectedOpt.text;
+                    if (selectedOpt) {
+                        search.value = selectedOpt.text;
+                        selectedText = selectedOpt.text;
+                    }
                 }
             }
 
-            // Apply to fields
             setupSearchableDropdown('contractor', 'contractorSearch', 'contractorList');
             setupSearchableDropdown('client', 'clientSearch', 'clientList');
 
-            let contractorPaymentInfos = {}; // Map: methodId -> accountDetails
+            // --- Auto-populate Contractor Payment Details ---
+            let contractorPaymentInfos = {};
+            const autoFillBadge = document.getElementById('autoFillBadge');
 
-            // Auto-populate Payment Details on Contractor Change
             document.getElementById('contractor').addEventListener('change', function () {
                 const contractorId = this.value;
+                if (autoFillBadge) autoFillBadge.classList.add('d-none');
                 if (!contractorId) {
                     contractorPaymentInfos = {};
                     return;
                 }
 
-                // 1. Fetch All Payment Infos for Lookup Map
                 fetch(`/master-data/api/contractors/${contractorId}/payment-infos`)
                     .then(res => res.json())
                     .then(data => {
@@ -289,55 +381,50 @@
                             }
                         });
                     })
-                    .catch(err => console.error('Error fetching payment infos:', err));
+                    .catch(() => {});
 
-                // 2. Fetch Default Info for Initial Set
                 fetch(`/master-data/api/contractors/${contractorId}/default-payment-info`)
-                    .then(response => {
-                        if (response.ok) return response.json();
-                        throw new Error('Network response was not ok.');
-                    })
+                    .then(res => res.ok ? res.json() : null)
                     .then(data => {
+                        if (!data) return;
                         if (data.paymentMethodId) {
                             document.getElementById('paymentMethod').value = data.paymentMethodId;
                         }
                         if (data.accountDetails) {
                             document.getElementById('paymentAccountDetails').value = data.accountDetails;
+                            if (autoFillBadge) autoFillBadge.classList.remove('d-none');
                         }
                     })
-                    .catch(error => console.error('Error fetching default details:', error));
+                    .catch(() => {});
             });
 
-            // Update Details when Method Changes
             document.getElementById('paymentMethod').addEventListener('change', function () {
-                const methodId = parseInt(this.value); // Ensure ID type matches
+                const methodId = parseInt(this.value);
                 const detailsInput = document.getElementById('paymentAccountDetails');
-
-                // If we have saved info for this method, use it
                 if (contractorPaymentInfos[methodId]) {
                     detailsInput.value = contractorPaymentInfos[methodId];
-                } else {
-                    // Safety check
-                    if (Object.keys(contractorPaymentInfos).length > 0) {
-                        detailsInput.value = "";
-                    }
+                    if (autoFillBadge) autoFillBadge.classList.remove('d-none');
+                } else if (Object.keys(contractorPaymentInfos).length > 0) {
+                    detailsInput.value = '';
+                    if (autoFillBadge) autoFillBadge.classList.add('d-none');
                 }
             });
 
-            // --- Manual Partial Payment Toggle ---
-            const isPartialPaymentSelect = document.getElementById('isPartialPayment');
+            // --- Duplicate WO & Partial Payment Handling ---
+            const isPartialSelect = document.getElementById('isPartialPayment');
             const duplicateReasonField = document.getElementById('duplicateReasonField');
             const duplicateReasonInput = document.getElementById('duplicateReason');
+            const workOrderInput = document.getElementById('workOrderNumber');
+            const workOrderWarning = document.getElementById('workOrderWarning');
+            let isDuplicateWo = false;
+            let lastCheckedWo = '';
 
-            if (isPartialPaymentSelect && duplicateReasonField) {
-                isPartialPaymentSelect.addEventListener('change', function () {
+            if (isPartialSelect && duplicateReasonField) {
+                isPartialSelect.addEventListener('change', function () {
                     if (this.value === 'true') {
                         duplicateReasonField.classList.remove('d-none');
-                        if (duplicateReasonInput) {
-                            duplicateReasonInput.required = true;
-                            duplicateReasonInput.focus();
-                        }
-                    } else {
+                        if (duplicateReasonInput) duplicateReasonInput.required = true;
+                    } else if (!isDuplicateWo) {
                         duplicateReasonField.classList.add('d-none');
                         if (duplicateReasonInput) {
                             duplicateReasonInput.required = false;
@@ -348,131 +435,207 @@
                 });
             }
 
-            // Check Work Order Number Duplication
-            const workOrderInput = document.getElementById('workOrderNumber');
-            const workOrderWarning = document.getElementById('workOrderWarning');
-            let lastCheckedValue = '';
-
             if (workOrderInput && workOrderWarning) {
                 workOrderInput.addEventListener('blur', function () {
                     const value = this.value.trim();
-                    if (!value || value === lastCheckedValue) return;
+                    if (!value || value === lastCheckedWo) return;
 
                     fetch(`/payment-requests/api/check-work-order?workOrderNumber=${encodeURIComponent(value)}`)
                         .then(res => res.json())
                         .then(data => {
-                            lastCheckedValue = value;
-                            if (data.exists) {
-                                workOrderInput.classList.add('is-invalid');
+                            lastCheckedWo = value;
+                            isDuplicateWo = Boolean(data.exists);
+                            if (isDuplicateWo) {
                                 workOrderWarning.classList.remove('d-none');
-                                if (isPartialPaymentSelect) {
-                                    isPartialPaymentSelect.value = 'true';
-                                }
-                                if (duplicateReasonField) {
-                                    duplicateReasonField.classList.remove('d-none');
-                                }
-                                if (duplicateReasonInput) {
-                                    duplicateReasonInput.required = true;
-                                    duplicateReasonInput.focus();
-                                }
+                                if (isPartialSelect) isPartialSelect.value = 'true';
+                                if (duplicateReasonField) duplicateReasonField.classList.remove('d-none');
+                                if (duplicateReasonInput) duplicateReasonInput.required = true;
                             } else {
-                                workOrderInput.classList.remove('is-invalid');
                                 workOrderWarning.classList.add('d-none');
                             }
                         })
-                        .catch(err => console.error('Error checking Work Order Number:', err));
+                        .catch(() => {});
                 });
 
-                // Clear error style while typing a new value
                 workOrderInput.addEventListener('input', function () {
-                    if (this.value.trim() !== lastCheckedValue) {
-                        workOrderInput.classList.remove('is-invalid');
+                    if (this.value.trim() !== lastCheckedWo) {
+                        isDuplicateWo = false;
                         workOrderWarning.classList.add('d-none');
                     }
                 });
             }
 
-            // --- Comprehensive Form Validation (No Field Can Be Left Blank) ---
-            function validateForm() {
-                let isValid = true;
-                let firstInvalidEl = null;
+            // --- 4-Step Wizard Controller ---
+            let currentStep = 1;
+            const form = document.getElementById('newPaymentForm');
+            const backBtn = document.getElementById('prfBackBtn');
+            const nextBtn = document.getElementById('prfNextBtn');
+            const confirmCheck = document.getElementById('doubleConfirmCheck');
+            const confirmBox = document.getElementById('confirmBox');
 
-                function markField(el, isFieldValid) {
-                    if (!el) return;
-                    if (!isFieldValid) {
-                        el.classList.add('is-invalid');
-                        if (isValid) {
-                            isValid = false;
-                            firstInvalidEl = el;
-                        }
-                    } else {
-                        el.classList.remove('is-invalid');
-                    }
-                }
+            const stepMeta = {
+                1: ['Step 1: Work Order & Client', 'Step 1 of 4'],
+                2: ['Step 2: Payee & Payment Details', 'Step 2 of 4'],
+                3: ['Step 3: Amount & Justification', 'Step 3 of 4'],
+                4: ['Step 4: Review & Double Confirm', 'Final Check']
+            };
 
-                // 1. Company
-                const company = document.getElementById('company');
-                markField(company, company && company.value.trim() !== '');
-
-                // 2. Work Order Number
-                const workOrder = document.getElementById('workOrderNumber');
-                markField(workOrder, workOrder && workOrder.value.trim() !== '');
-
-                // 3. Partial Payment Note (Mandatory if Partial Payment is Yes)
-                if (isPartialPaymentSelect && isPartialPaymentSelect.value === 'true') {
-                    markField(duplicateReasonInput, duplicateReasonInput && duplicateReasonInput.value.trim() !== '');
-                }
-
-                // 4. Contractor Name
-                const contractor = document.getElementById('contractor');
-                const contractorSearch = document.getElementById('contractorSearch');
-                markField(contractorSearch, contractor && contractor.value.trim() !== '');
-
-                // 5. Amount (Must be > 0)
-                const amount = document.getElementById('amount');
-                const amountVal = amount ? parseFloat(amount.value) : 0;
-                markField(amount, amount && !isNaN(amountVal) && amountVal > 0);
-
-                // 6. Payment Priority
-                const priority = document.getElementById('priority');
-                markField(priority, priority && priority.value.trim() !== '');
-
-                // 7. Payment Method
-                const paymentMethod = document.getElementById('paymentMethod');
-                markField(paymentMethod, paymentMethod && paymentMethod.value.trim() !== '');
-
-                // 8. Account Details
-                const accountDetails = document.getElementById('paymentAccountDetails');
-                markField(accountDetails, accountDetails && accountDetails.value.trim() !== '');
-
-                // 9. Client Code
-                const client = document.getElementById('client');
-                const clientSearch = document.getElementById('clientSearch');
-                markField(clientSearch, client && client.value.trim() !== '');
-
-                // 10. Reason / Description
-                const reason = document.getElementById('reason');
-                markField(reason, reason && reason.value.trim() !== '');
-
-                if (!isValid && firstInvalidEl) {
-                    firstInvalidEl.focus();
-                    if (firstInvalidEl.scrollIntoView) {
-                        firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    return false;
-                }
-
-                return true;
+            function mark(el, ok) {
+                if (!el) return true;
+                el.classList.toggle('is-invalid', !ok);
+                return ok;
             }
 
-            // Real-time error removal when user starts typing or selecting
+            function validateStep(step) {
+                let ok = true;
+                if (step === 1) {
+                    const company = document.getElementById('company');
+                    const client = document.getElementById('client');
+                    const clientSearch = document.getElementById('clientSearch');
+                    ok = mark(company, company.value.trim() !== '') && ok;
+                    ok = mark(clientSearch, client.value.trim() !== '') && ok;
+                    ok = mark(workOrderInput, workOrderInput.value.trim() !== '') && ok;
+                    if ((isPartialSelect && isPartialSelect.value === 'true') || isDuplicateWo) {
+                        ok = mark(duplicateReasonInput, duplicateReasonInput && duplicateReasonInput.value.trim() !== '') && ok;
+                    }
+                } else if (step === 2) {
+                    const contractor = document.getElementById('contractor');
+                    const contractorSearch = document.getElementById('contractorSearch');
+                    const pm = document.getElementById('paymentMethod');
+                    const acc = document.getElementById('paymentAccountDetails');
+                    ok = mark(contractorSearch, contractor.value.trim() !== '') && ok;
+                    ok = mark(pm, pm.value.trim() !== '') && ok;
+                    ok = mark(acc, acc.value.trim() !== '') && ok;
+                } else if (step === 3) {
+                    const amt = document.getElementById('amount');
+                    const amtVal = parseFloat(amt.value);
+                    const amtOk = !isNaN(amtVal) && amtVal > 0;
+                    amt.classList.toggle('is-invalid', !amtOk);
+                    document.getElementById('amountFeedback').classList.toggle('d-none', amtOk);
+                    ok = amtOk && ok;
+                    const prio = document.getElementById('priority');
+                    const reason = document.getElementById('reason');
+                    ok = mark(prio, prio.value.trim() !== '') && ok;
+                    ok = mark(reason, reason.value.trim() !== '') && ok;
+                }
+                return ok;
+            }
+
+            function selText(id) {
+                const el = document.getElementById(id);
+                if (!el || !el.value) return '—';
+                const opt = el.options[el.selectedIndex];
+                return opt ? opt.text : '—';
+            }
+
+            function populateReview() {
+                const amtVal = parseFloat(document.getElementById('amount').value || '0');
+                const amtFormatted = '$' + (isNaN(amtVal) ? '0.00' : amtVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+                const wo = workOrderInput.value.trim() || '—';
+                const isPartial = isPartialSelect && isPartialSelect.value === 'true';
+                const dupNote = duplicateReasonInput ? duplicateReasonInput.value.trim() : '';
+
+                document.getElementById('revAmount').textContent = amtFormatted;
+                document.getElementById('revPriority').textContent = selText('priority');
+                document.getElementById('revWoShort').textContent = wo;
+                document.getElementById('revWo').textContent = wo;
+                document.getElementById('revCompany').textContent = selText('company');
+                document.getElementById('revClient').textContent = selText('client');
+                document.getElementById('revContractor').textContent = selText('contractor');
+                document.getElementById('revMethod').textContent = selText('paymentMethod');
+                document.getElementById('revAccount').textContent = document.getElementById('paymentAccountDetails').value.trim() || '—';
+                document.getElementById('revReason').textContent = document.getElementById('reason').value.trim() || '—';
+
+                const typeTxt = isPartial ? 'Partial / Installment' : 'Full Payment';
+                document.getElementById('revPayType').textContent = typeTxt;
+                document.getElementById('revPartialFlag').textContent = typeTxt;
+
+                // Duplicate WO / Partial Warning on Review Step
+                const revDupBanner = document.getElementById('revDupBanner');
+                const confirmText = document.getElementById('confirmLabelText');
+                if (isDuplicateWo || isPartial) {
+                    document.getElementById('revDupTitle').textContent = isDuplicateWo
+                        ? 'Duplicate Work Order Detected (WO ' + wo + ')'
+                        : 'Partial / Installment Payment';
+                    document.getElementById('revDupNoteText').textContent = dupNote ? 'Note: ' + dupNote : 'No note provided.';
+                    revDupBanner.classList.remove('d-none');
+                    confirmText.innerHTML = 'I understand this is a <strong>' + (isDuplicateWo ? 'Duplicate Work Order' : 'Partial Payment') + '</strong> and verified the Work Order #, Contractor, Account Info, and <strong>' + amtFormatted + '</strong> amount.';
+                } else {
+                    revDupBanner.classList.add('d-none');
+                    confirmText.innerHTML = 'I double-checked the Work Order #, Contractor, Account Info, and <strong>' + amtFormatted + '</strong> amount. Everything is correct and ready to submit.';
+                }
+            }
+
+            function renderStep(n) {
+                currentStep = n;
+                for (let i = 1; i <= 4; i++) {
+                    document.getElementById('prfStep' + i).classList.toggle('d-none', i !== n);
+                }
+                document.getElementById('prfStepTitle').textContent = stepMeta[n][0];
+                document.getElementById('prfStepBadge').textContent = stepMeta[n][1];
+
+                document.querySelectorAll('#prfStepper .prf-step').forEach(el => {
+                    const s = parseInt(el.getAttribute('data-step'), 10);
+                    el.classList.toggle('is-done', s < n);
+                    el.classList.toggle('is-active', s === n);
+                    el.querySelector('.prf-step-num').innerHTML = s < n ? '&#10003;' : s;
+                });
+                document.querySelectorAll('#prfStepper .prf-step-line').forEach(el => {
+                    el.classList.toggle('is-done', parseInt(el.getAttribute('data-line'), 10) < n);
+                });
+
+                backBtn.style.visibility = n === 1 ? 'hidden' : 'visible';
+                if (n < 4) {
+                    nextBtn.disabled = false;
+                    const nextLabel = n === 1 ? 'Payee & Method' : (n === 2 ? 'Amount & Reason' : 'Review & Confirm');
+                    nextBtn.innerHTML = 'Next: ' + nextLabel + '<i class="fas fa-arrow-right ms-2"></i>';
+                } else {
+                    populateReview();
+                    confirmCheck.checked = false;
+                    confirmBox.classList.remove('is-checked');
+                    nextBtn.disabled = true;
+                    nextBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Confirm & Submit Request';
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            backBtn.addEventListener('click', () => {
+                if (currentStep > 1) renderStep(currentStep - 1);
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentStep < 4) {
+                    if (validateStep(currentStep)) renderStep(currentStep + 1);
+                } else {
+                    if (!confirmCheck.checked) return;
+                    if (validateStep(1) && validateStep(2) && validateStep(3)) {
+                        nextBtn.disabled = true;
+                        nextBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+                        form.submit();
+                    }
+                }
+            });
+
+            confirmCheck.addEventListener('change', function () {
+                confirmBox.classList.toggle('is-checked', this.checked);
+                if (currentStep === 4) nextBtn.disabled = !this.checked;
+            });
+
+            // Jump links on Step 4 & clickable completed stepper steps
+            document.querySelectorAll('[data-jump]').forEach(btn => {
+                btn.addEventListener('click', () => renderStep(parseInt(btn.getAttribute('data-jump'), 10)));
+            });
+            document.querySelectorAll('#prfStepper .prf-step').forEach(el => {
+                el.addEventListener('click', () => {
+                    const target = parseInt(el.getAttribute('data-step'), 10);
+                    if (target < currentStep) renderStep(target);
+                });
+            });
+
+            // Clear invalid highlights on input
             document.querySelectorAll('input, select, textarea').forEach(input => {
-                input.addEventListener('input', function () {
-                    this.classList.remove('is-invalid');
-                });
-                input.addEventListener('change', function () {
-                    this.classList.remove('is-invalid');
-                });
+                input.addEventListener('input', () => input.classList.remove('is-invalid'));
+                input.addEventListener('change', () => input.classList.remove('is-invalid'));
             });
         </script>
     </div>
