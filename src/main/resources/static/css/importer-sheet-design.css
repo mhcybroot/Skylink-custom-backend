@@ -1,0 +1,1052 @@
+/* ==========================================================================
+   Processing Sheet: Importer — Flat Business Ledger (DESIGN.md)
+   Strictly scoped under `.imp-root` / `.imp-modal`.
+   ========================================================================== */
+
+.imp-root {
+    --imp-primary: #0F6B52;
+    --imp-primary-hover: #0B5541;
+    --imp-primary-soft: #ECFDF5;
+    --imp-primary-border: #A7F3D0;
+
+    --imp-navy: #1B3A57;
+    --imp-canvas: #F6F7F9;
+    --imp-surface: #FFFFFF;
+    --imp-surface-alt: #F9FAFB;
+    --imp-border: #E5E7EB;
+    --imp-border-strong: #D1D5DB;
+
+    --imp-text: #111827;
+    --imp-text-secondary: #4B5563;
+    --imp-text-muted: #6B7280;
+
+    --imp-danger: #C81E1E;
+    --imp-danger-bg: #FEF2F2;
+    --imp-danger-border: #FECACA;
+
+    --imp-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--imp-font);
+    color: var(--imp-text);
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.imp-root *,
+.imp-root *::before,
+.imp-root *::after {
+    box-sizing: border-box;
+}
+
+/* Flat Cards */
+.imp-root .card {
+    background: var(--imp-surface) !important;
+    border: 1px solid var(--imp-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.imp-root .imp-header-card {
+    border-left: 4px solid var(--imp-primary) !important;
+}
+
+/* Buttons */
+.imp-root .btn,
+.imp-modal .btn {
+    font-family: var(--imp-font) !important;
+    font-weight: 600 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.imp-root .imp-btn-primary,
+.imp-modal .imp-btn-primary {
+    background: var(--imp-primary, #0F6B52) !important;
+    border: 1px solid var(--imp-primary, #0F6B52) !important;
+    color: #FFFFFF !important;
+}
+
+.imp-root .imp-btn-primary:hover,
+.imp-modal .imp-btn-primary:hover {
+    background: #0B5541 !important;
+    border-color: #0B5541 !important;
+}
+
+.imp-root .imp-btn-outline,
+.imp-modal .imp-btn-outline {
+    background: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    color: #111827 !important;
+}
+
+.imp-root .imp-btn-outline:hover,
+.imp-modal .imp-btn-outline:hover {
+    background: #F6F7F9 !important;
+    border-color: #D1D5DB !important;
+}
+
+.imp-root .imp-btn-danger-outline {
+    background: #FFFFFF !important;
+    border: 1px solid var(--imp-danger-border) !important;
+    color: var(--imp-danger) !important;
+}
+
+.imp-root .imp-btn-danger-outline:hover {
+    background: var(--imp-danger-bg) !important;
+}
+
+/* Compact Filter Bar */
+.imp-root .imp-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--imp-border);
+}
+
+.imp-root .form-control,
+.imp-root .form-select,
+.imp-modal .form-control,
+.imp-modal .form-select {
+    font-family: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+.imp-root .form-control:focus,
+.imp-root .form-select:focus,
+.imp-modal .form-control:focus,
+.imp-modal .form-select:focus {
+    border-color: #0F6B52 !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+/* Compact KPI Strip */
+.imp-root .imp-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--imp-border);
+    background: var(--imp-surface-alt);
+}
+
+.imp-root .imp-kpi-item {
+    padding: 0.78rem 1.1rem;
+    border-right: 1px solid var(--imp-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-kpi-item:last-child {
+    border-right: none;
+}
+
+.imp-root .imp-kpi-label {
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--imp-text-muted);
+}
+
+.imp-root .imp-kpi-val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--imp-text);
+    line-height: 1.25;
+    margin-top: 2px;
+}
+
+.imp-root .imp-kpi-sub {
+    font-size: 0.71rem;
+    color: var(--imp-text-muted);
+}
+
+/* Flat Navy-Header Table */
+.imp-root #importerTable {
+    font-size: 0.83rem;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+    margin: 0 !important;
+}
+
+.imp-root #importerTable thead th {
+    background: var(--imp-navy) !important;
+    color: #FFFFFF !important;
+    font-size: 0.71rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: none !important;
+    padding: 0.72rem 0.85rem !important;
+    white-space: nowrap;
+}
+
+.imp-root #importerTable tbody td {
+    padding: 0.68rem 0.85rem !important;
+    border-bottom: 1px solid var(--imp-border) !important;
+    vertical-align: middle;
+}
+
+.imp-root #importerTable tbody tr:hover td {
+    background: var(--imp-surface-alt) !important;
+}
+
+.imp-root .editable-cell {
+    cursor: pointer;
+    border-radius: 5px;
+    transition: background-color 120ms ease;
+}
+
+.imp-root .editable-cell:hover {
+    background: var(--imp-primary-soft) !important;
+}
+
+.imp-root .imp-wo-cell {
+    color: var(--imp-primary);
+    font-weight: 700;
+}
+
+.imp-dup-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.4rem;
+    padding: 0.08rem 0.44rem;
+    border-radius: 9999px;
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #B45309;
+    font-size: 0.65rem;
+    font-weight: 700;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* Inline Expandable Row History Panel (Zero Popup) */
+.imp-root tr.imp-history-child > td {
+    background: #F9FAFB !important;
+    padding: 0.9rem 1.25rem 1rem 3rem !important;
+    border-bottom: 1px solid #E5E7EB !important;
+}
+
+.imp-hist-panel {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-left: 3px solid #0F6B52;
+    border-radius: 10px;
+    padding: 0.85rem 1.05rem;
+}
+
+.imp-hist-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.imp-root .imp-btn-outline.is-open {
+    background: var(--imp-primary-soft) !important;
+    border-color: var(--imp-primary-border) !important;
+    color: var(--imp-primary) !important;
+}
+
+.imp-root .imp-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.16rem 0.56rem;
+    border-radius: 9999px;
+    background: var(--imp-canvas);
+    border: 1px solid var(--imp-border);
+    color: var(--imp-text-secondary);
+    font-size: 0.74rem;
+    font-weight: 500;
+}
+
+/* Flat DataTables Overrides */
+.imp-root .dataTables_wrapper {
+    padding: 0;
+}
+
+.imp-root .dataTables_wrapper > .row:first-child {
+    padding: 0.8rem 1.1rem 0.7rem;
+    margin: 0 !important;
+    align-items: center;
+}
+
+.imp-root .dataTables_wrapper > .row:nth-child(2) {
+    margin: 0 !important;
+}
+
+.imp-root .dataTables_wrapper > .row:nth-child(2) > div {
+    padding: 0 !important;
+}
+
+.imp-root .dataTables_wrapper > .row:last-child {
+    padding: 0.7rem 1.1rem 0.85rem;
+    margin: 0 !important;
+    align-items: center;
+}
+
+.imp-root .dataTables_wrapper .dataTables_filter input {
+    border-radius: 8px !important;
+    border: 1px solid var(--imp-border) !important;
+    padding: 0.32rem 0.75rem !important;
+    font-size: 0.8rem !important;
+    background: #FFFFFF !important;
+    min-width: 210px;
+    outline: none;
+}
+
+.imp-root .dataTables_wrapper .dataTables_filter input:focus {
+    border-color: var(--imp-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+.imp-root .dataTables_wrapper .dataTables_length label {
+    font-size: 0.8rem;
+    color: var(--imp-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.imp-root .dataTables_wrapper .dataTables_length select {
+    border-radius: 8px !important;
+    border: 1px solid var(--imp-border) !important;
+    padding: 0.28rem 1.85rem 0.28rem 0.65rem !important;
+    min-width: 70px !important;
+    font-size: 0.8rem !important;
+    font-variant-numeric: tabular-nums;
+    background-position: right 0.55rem center !important;
+}
+
+/* Visible white sort arrows on navy header */
+.imp-root table.dataTable thead > tr > th.sorting::before,
+.imp-root table.dataTable thead > tr > th.sorting::after,
+.imp-root table.dataTable thead > tr > th.sorting_asc::before,
+.imp-root table.dataTable thead > tr > th.sorting_asc::after,
+.imp-root table.dataTable thead > tr > th.sorting_desc::before,
+.imp-root table.dataTable thead > tr > th.sorting_desc::after {
+    color: rgba(255, 255, 255, 0.42) !important;
+    opacity: 1 !important;
+}
+
+.imp-root table.dataTable thead > tr > th.sorting_asc::before,
+.imp-root table.dataTable thead > tr > th.sorting_desc::after {
+    color: #FFFFFF !important;
+}
+
+.imp-root .dataTables_wrapper .dataTables_info {
+    font-size: 0.76rem;
+    color: var(--imp-text-muted);
+    padding-top: 0 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .dataTables_wrapper .dataTables_paginate {
+    padding-top: 0 !important;
+}
+
+.imp-root .dataTables_wrapper .dataTables_paginate .paginate_button.page-item .page-link {
+    border-radius: 8px !important;
+    margin: 0 2px;
+    border: 1px solid var(--imp-border) !important;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--imp-text-secondary) !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+.imp-root .dataTables_wrapper .dataTables_paginate .paginate_button.page-item.active .page-link {
+    background: var(--imp-primary) !important;
+    border-color: var(--imp-primary) !important;
+    color: #FFFFFF !important;
+}
+
+/* 3-Second Press-and-Hold Full-Button Fill Sweep */
+.imp-root .imp-hold-btn {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    font-variant-numeric: tabular-nums;
+    min-width: 96px;
+}
+
+.imp-root .imp-hold-lbl {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    transition: color 120ms ease;
+}
+
+.imp-root .imp-hold-btn.is-fill-past-mid .imp-hold-lbl {
+    color: #FFFFFF !important;
+}
+
+.imp-root .imp-hold-track {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: transparent;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 1;
+    transition: opacity 100ms ease;
+}
+
+.imp-root .imp-hold-btn.is-holding .imp-hold-track {
+    opacity: 1;
+}
+
+.imp-root .imp-hold-bar {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--imp-danger);
+    pointer-events: none;
+}
+
+/* Flat Emerald Modals */
+.imp-modal .modal-content {
+    border: 1px solid #E5E7EB !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08) !important;
+    font-family: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow: hidden;
+}
+
+.imp-modal .modal-header {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    padding: 0.9rem 1.25rem;
+}
+
+.imp-modal .modal-footer {
+    background: #F9FAFB !important;
+    border-top: 1px solid #E5E7EB !important;
+    padding: 0.75rem 1.25rem;
+}
+
+.imp-modal-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #ECFDF5;
+    color: #0F6B52;
+    border: 1px solid #A7F3D0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.imp-modal .nav-pills .nav-link {
+    border-radius: 8px !important;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #4B5563;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    padding: 0.42rem 0.95rem;
+}
+
+.imp-modal .nav-pills .nav-link.active {
+    background: #0F6B52 !important;
+    border-color: #0F6B52 !important;
+    color: #FFFFFF !important;
+}
+
+/* Date-Grouped Diff Timeline inside Lifeline Modal */
+.imp-date-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.25rem 0 0.7rem;
+}
+
+.imp-date-group span:first-child {
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6B7280;
+    white-space: nowrap;
+}
+
+.imp-date-line {
+    flex: 1;
+    height: 1px;
+    background: #E5E7EB;
+}
+
+.imp-tl {
+    position: relative;
+    border-left: 1px solid #E5E7EB;
+    margin-left: 0.45rem;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    margin-bottom: 1.1rem;
+}
+
+.imp-tl:last-child {
+    margin-bottom: 0;
+}
+
+.imp-tl-item {
+    position: relative;
+}
+
+.imp-tl-dot {
+    position: absolute;
+    left: -1.58rem;
+    top: 0.34rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    box-shadow: 0 0 0 4px #FFFFFF;
+    background: #2563EB;
+}
+
+.imp-tl-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: 5px;
+    font-size: 0.67rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.imp-act-created { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+.imp-dot-created { background: #15803D; }
+
+.imp-act-updated { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+.imp-dot-updated { background: #2563EB; }
+
+.imp-act-deleted { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.imp-dot-deleted { background: #C81E1E; }
+
+.imp-diff-old {
+    padding: 0.08rem 0.42rem;
+    border-radius: 5px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+    text-decoration: line-through;
+    font-size: 0.72rem;
+}
+
+.imp-diff-new {
+    padding: 0.08rem 0.42rem;
+    border-radius: 5px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-weight: 600;
+    font-size: 0.72rem;
+}
+
+/* Toast lifted above floating bottom dock */
+.imp-toast {
+    position: fixed;
+    bottom: 92px;
+    right: 1.25rem;
+    z-index: 1080;
+    min-width: 260px;
+    max-width: 420px;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-family: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    font-size: 0.81rem;
+    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.12);
+    border: 1px solid #BBF7D0;
+    background: #F0FDF4;
+    color: #15803D;
+    transition: opacity 260ms ease, transform 260ms ease;
+}
+
+.imp-toast.is-danger {
+    border-color: #FECACA;
+    background: #FEF2F2;
+    color: #C81E1E;
+}
+
+.imp-root .imp-kpi-strip--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.imp-root .imp-tabs {
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+    padding: 0 1.15rem;
+    border-bottom: 1px solid var(--imp-border);
+    background: var(--imp-surface);
+}
+
+.imp-root .imp-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.7rem 0;
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: var(--imp-text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: -1px;
+    transition: color 140ms ease, border-color 140ms ease;
+}
+
+.imp-root .imp-tab:hover {
+    color: var(--imp-text);
+}
+
+.imp-root .imp-tab.is-active {
+    color: var(--imp-primary);
+    border-bottom-color: var(--imp-primary);
+}
+
+.imp-root .imp-tab-badge {
+    padding: 0.05rem 0.44rem;
+    border-radius: 9999px;
+    background: var(--imp-canvas);
+    border: 1px solid var(--imp-border);
+    color: var(--imp-text-secondary);
+    font-size: 0.67rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-tab.is-active .imp-tab-badge {
+    background: var(--imp-primary-soft);
+    border-color: var(--imp-primary-border);
+    color: var(--imp-primary);
+}
+
+.imp-root .imp-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    background: var(--imp-canvas);
+}
+
+.imp-root .imp-bd-card {
+    background: var(--imp-surface);
+    border: 1px solid var(--imp-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.imp-root .imp-bd-head {
+    padding: 0.68rem 0.9rem;
+    border-bottom: 1px solid var(--imp-border);
+    background: var(--imp-surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.imp-root .imp-bd-body {
+    padding: 0.7rem 0.9rem;
+    max-height: 360px;
+    overflow-y: auto;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-bar-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: #E5E7EB;
+    overflow: hidden;
+}
+
+.imp-root .imp-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--imp-primary);
+}
+
+.imp-root #allOrdersTable {
+    font-size: 0.83rem;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+    margin: 0 !important;
+}
+
+.imp-root #allOrdersTable thead th {
+    background: var(--imp-navy) !important;
+    color: #FFFFFF !important;
+    font-size: 0.71rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: none !important;
+    padding: 0.72rem 0.85rem !important;
+    white-space: nowrap;
+}
+
+.imp-root #allOrdersTable tbody td {
+    padding: 0.68rem 0.85rem !important;
+    border-bottom: 1px solid var(--imp-border) !important;
+    vertical-align: middle;
+}
+
+.imp-root #allOrdersTable tbody tr.order-row:hover td {
+    background: var(--imp-surface-alt) !important;
+}
+
+/* Quick Filter Chips + Sort + Advance Filter + Pagination */
+.imp-root .imp-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.imp-root .imp-qchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.24rem 0.68rem;
+    border-radius: 9999px;
+    border: 1px solid var(--imp-border);
+    background: #FFFFFF;
+    color: var(--imp-text-secondary);
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.imp-root .imp-qchip:hover {
+    background: var(--imp-canvas);
+    color: var(--imp-text);
+}
+
+.imp-root .imp-qchip.is-active {
+    background: var(--imp-primary);
+    border-color: var(--imp-primary);
+    color: #FFFFFF;
+}
+
+.imp-root .imp-qchip--dup:not(.is-active) {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #B45309;
+}
+
+.imp-root .imp-qchip--dup.is-active {
+    background: #B45309;
+    border-color: #B45309;
+    color: #FFFFFF;
+}
+
+.imp-root .imp-adv-panel {
+    background: #FFFFFF;
+    border-top: 1px solid var(--imp-border);
+    padding: 0.75rem 1rem;
+}
+
+.imp-root th.imp-sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.imp-root th.imp-sortable:hover {
+    background: #23496C !important;
+}
+
+.imp-root th.imp-sortable .imp-sort-icon {
+    margin-left: 0.3rem;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.imp-root th.imp-sortable.is-sorted .imp-sort-icon {
+    color: #FFFFFF;
+}
+
+.imp-root .imp-pager-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--imp-border);
+    background: var(--imp-surface-alt);
+    font-size: 0.77rem;
+    color: var(--imp-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-pager-btns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.imp-root .imp-pg-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 0.5rem;
+    border-radius: 7px;
+    border: 1px solid var(--imp-border);
+    background: #FFFFFF;
+    color: var(--imp-text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-pg-btn:hover:not(:disabled) {
+    background: var(--imp-canvas);
+    color: var(--imp-text);
+}
+
+.imp-root .imp-pg-btn.is-active {
+    background: var(--imp-primary);
+    border-color: var(--imp-primary);
+    color: #FFFFFF;
+}
+
+.imp-root .imp-pg-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Mobile Compact Cards (All Work Orders < 768px) */
+.imp-root .imp-mob-cards {
+    display: none;
+    padding: 0.65rem 0.75rem;
+    background: var(--imp-canvas);
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.imp-root .imp-mob-card {
+    background: #FFFFFF;
+    border: 1px solid var(--imp-border);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.imp-root .imp-mob-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.imp-root .imp-mob-hist {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--imp-border);
+}
+
+.imp-root .imp-orders-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    background: #F9FAFB;
+    border-bottom: 1px solid var(--imp-border);
+}
+
+.imp-root .imp-orders-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.imp-root .imp-orders-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .imp-root .imp-orders-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.6rem 0.75rem;
+    }
+    .imp-root .imp-orders-search-wrap {
+        flex: none;
+        width: 100%;
+    }
+    .imp-root .imp-orders-search-wrap .input-group {
+        max-width: none !important;
+        flex: 1 1 auto;
+    }
+    .imp-root .imp-orders-actions {
+        width: 100%;
+    }
+    .imp-root .imp-orders-actions .form-select {
+        flex: 1 1 auto !important;
+        width: auto !important;
+    }
+    .imp-root .imp-quick-chips {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        max-width: 100%;
+    }
+    .imp-root .imp-quick-chips::-webkit-scrollbar {
+        display: none;
+    }
+    .imp-root .imp-qchip {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .imp-root #ordersTableWrap {
+        display: none !important;
+    }
+    .imp-root .imp-mob-cards {
+        display: flex;
+    }
+    .imp-root .imp-tabs {
+        gap: 1rem;
+        padding: 0 0.75rem;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+    .imp-root .imp-pager-bar {
+        padding: 0.65rem 0.75rem;
+        justify-content: center;
+    }
+}
+
+/* Balanced Overview Breakdown Toolbar (34px equal height) */
+.imp-root .imp-bd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 1.1rem;
+    background: #F9FAFB;
+    border-bottom: 1px solid var(--imp-border);
+}
+
+.imp-root .imp-bd-search {
+    flex: 1 1 260px;
+    max-width: 380px;
+    min-width: 0;
+}
+
+.imp-root .imp-bd-search .input-group-text,
+.imp-root .imp-bd-search .form-control,
+.imp-root .imp-bd-actions .form-select,
+.imp-root .imp-bd-actions .btn {
+    height: 34px !important;
+    font-size: 0.8rem !important;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+}
+
+.imp-root .imp-bd-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+}
+
+.imp-root .imp-bd-actions .form-select {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-right: 2.1rem !important;
+    min-width: 165px;
+    width: auto;
+}
+
+.imp-root .imp-bd-hint {
+    font-size: 0.73rem;
+    color: var(--imp-text-muted);
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .imp-root .imp-bd-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.6rem 0.75rem;
+    }
+    .imp-root .imp-bd-search {
+        max-width: none;
+        flex: none;
+        width: 100%;
+    }
+    .imp-root .imp-bd-actions {
+        width: 100%;
+    }
+    .imp-root .imp-bd-actions .form-select {
+        flex: 1 1 auto;
+        width: auto;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .imp-root .imp-breakdown-grid {
+        grid-template-columns: 1fr;
+    }
+    .imp-root .imp-kpi-strip--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .imp-root .imp-kpi-strip {
+        grid-template-columns: 1fr;
+    }
+    .imp-root .imp-kpi-item {
+        border-right: none;
+        border-bottom: 1px solid var(--imp-border);
+    }
+    .imp-root .imp-kpi-item:last-child {
+        border-bottom: none;
+    }
+}

@@ -1,473 +1,1005 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <title>Importer All Entries Dashboard</title>
 </head>
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'importer-sheet')}">
         <section>
-            <!-- Page Header -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-                <div>
-                    <h1 class="h3 mb-0 text-gray-800 fw-bold">
-                        <i class="fas fa-chart-line text-primary me-2"></i>Importer Dashboard: All Entries
-                    </h1>
-                    <p class="text-muted small mb-0">
-                        Performance analytics and all work order entries for 
-                        <strong class="text-dark" th:text="${importerName}">User</strong>
-                    </p>
-                </div>
-                <div class="d-flex gap-2">
-                    <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/processing-sheet/importer/admin-dashboard" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-user-shield me-1"></i> Admin Overview
-                    </a>
-                    <a href="/processing-sheet/importer/delete-history" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-trash-alt me-1"></i> Delete History
-                    </a>
-                    <a href="/processing-sheet/importer" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-calendar-day me-1"></i> Back to Daily Sheet
-                    </a>
-                </div>
-            </div>
+            <link rel="stylesheet" th:href="@{/css/importer-sheet-design.css}">
 
-            <!-- Filter Card -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-3">
-                    <form id="filterForm" class="row g-2 align-items-end" action="/processing-sheet/importer/dashboard" method="get">
-                        <div class="col-md-3">
-                            <label class="form-label text-muted small fw-bold mb-1">Time Range</label>
-                            <select class="form-select form-select-sm border bg-light" name="filter" id="timeFilter" onchange="toggleFilterFields()">
-                                <option value="all" th:selected="${filter == 'all'}">All Time</option>
-                                <option value="monthly" th:selected="${filter == 'monthly'}">By Month</option>
-                                <option value="custom" th:selected="${filter == 'custom'}">Custom Range</option>
-                            </select>
+            <div class="imp-root px-2 px-md-3 pt-2">
+                <!-- Unified Compact Flat Header Card -->
+                <div class="card imp-header-card p-3 px-md-4 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="min-w-0">
+                            <h1 class="h5 fw-bold mb-0" style="color: #111827;">
+                                <i class="fas fa-chart-line me-2" style="color: #0F6B52;"></i>Importer Dashboard: All Entries
+                            </h1>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">
+                                Performance analytics and work order ledger for <strong style="color: #111827;" th:text="${importerName}">User</strong>
+                            </p>
                         </div>
-
-                        <div class="col-md-3 monthly-group" style="display: none;">
-                            <label class="form-label text-muted small fw-bold mb-1">Select Month</label>
-                            <select class="form-select form-select-sm border bg-light" name="monthString">
-                                <option th:each="m : ${availableMonths}"
-                                        th:value="${m.value}"
-                                        th:text="${m.label}"
-                                        th:selected="${m.value == monthString}"></option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-3 custom-group" style="display: none;">
-                            <label class="form-label text-muted small fw-bold mb-1">Start Date</label>
-                            <input type="date" class="form-control form-control-sm border bg-light" name="startDate" th:value="${startDate}">
-                        </div>
-
-                        <div class="col-md-3 custom-group" style="display: none;">
-                            <label class="form-label text-muted small fw-bold mb-1">End Date</label>
-                            <input type="date" class="form-control form-control-sm border bg-light" name="endDate" th:value="${endDate}">
-                        </div>
-
-                        <div class="col-md-auto d-flex gap-2">
-                            <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">
-                                <i class="fas fa-filter me-1"></i> Apply Filter
-                            </button>
-                            <a href="/processing-sheet/importer/dashboard?filter=all" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                                Reset
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <form id="filterForm" class="d-flex flex-wrap align-items-center gap-2" action="/processing-sheet/importer/dashboard" method="get">
+                                <select class="form-select form-select-sm" style="width: 140px; font-weight: 600;" name="filter" id="timeFilter" onchange="onTimeFilterChange()">
+                                    <option value="all" th:selected="${filter == 'all'}">All Time</option>
+                                    <option value="monthly" th:selected="${filter == 'monthly'}">By Month</option>
+                                    <option value="custom" th:selected="${filter == 'custom'}">Custom Range</option>
+                                </select>
+                                <span class="monthly-group" style="display: none;">
+                                    <select class="form-select form-select-sm" style="width: 155px;" name="monthString" onchange="this.form.submit()">
+                                        <option th:each="m : ${availableMonths}"
+                                                th:value="${m.value}"
+                                                th:text="${m.label}"
+                                                th:selected="${m.value == monthString}"></option>
+                                    </select>
+                                </span>
+                                <span class="custom-group d-flex align-items-center gap-1" style="display: none !important;">
+                                    <input type="date" class="form-control form-control-sm" style="width: 138px;" name="startDate" th:value="${startDate}" title="Start Date">
+                                    <span class="small" style="color: #6B7280;">–</span>
+                                    <input type="date" class="form-control form-control-sm" style="width: 138px;" name="endDate" th:value="${endDate}" title="End Date">
+                                    <button type="submit" class="btn btn-sm imp-btn-outline px-2" title="Apply custom range">
+                                        <i class="fas fa-check" style="color: #0F6B52;"></i>
+                                    </button>
+                                </span>
+                                <a th:if="${filter != 'all'}" href="/processing-sheet/importer/dashboard?filter=all" class="btn btn-sm imp-btn-outline px-2" title="Reset time filter">
+                                    <i class="fas fa-redo"></i>
+                                </a>
+                            </form>
+                            <span class="d-none d-md-inline-block" style="width: 1px; height: 22px; background: #E5E7EB;"></span>
+                            <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/processing-sheet/importer/admin-dashboard" class="btn btn-sm imp-btn-outline px-3">
+                                <i class="fas fa-user-shield me-1"></i>Admin
+                            </a>
+                            <a href="/processing-sheet/importer/delete-history" class="btn btn-sm imp-btn-danger-outline px-3">
+                                <i class="fas fa-trash-alt me-1"></i>Delete History
+                            </a>
+                            <a href="/processing-sheet/importer" class="btn btn-sm imp-btn-primary px-3">
+                                <i class="fas fa-calendar-day me-1"></i>Daily Sheet
                             </a>
                         </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Metrics Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body p-3 d-flex align-items-center">
-                            <div class="rounded-circle bg-primary-subtle text-primary p-3 me-3">
-                                <i class="fas fa-file-invoice fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Total Entries</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="${totalWo}">0</div>
-                                <div class="small text-muted">All Recorded WOs</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body p-3 d-flex align-items-center">
-                            <div class="rounded-circle bg-success-subtle text-success p-3 me-3">
-                                <i class="fas fa-dollar-sign fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Total Value</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="'$' + ${#numbers.formatDecimal(totalValue != null ? totalValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
-                                <div class="small text-muted">Accumulated Value</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body p-3 d-flex align-items-center">
-                            <div class="rounded-circle bg-info-subtle text-info p-3 me-3">
-                                <i class="fas fa-calendar-check fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Active Days</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="${activeDays}">0</div>
-                                <div class="small text-muted">Unique Entry Dates</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body p-3 d-flex align-items-center">
-                            <div class="rounded-circle bg-warning-subtle text-warning p-3 me-3">
-                                <i class="fas fa-coins fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Avg Value / WO</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="'$' + ${#numbers.formatDecimal(avgValue != null ? avgValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
-                                <div class="small text-muted">Average per Order</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Breakdown Cards Row -->
-            <div class="row g-4 mb-4">
-                <!-- Work Type Breakdown -->
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
-                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                            <h6 class="m-0 fw-bold text-gray-800">
-                                <i class="fas fa-tools text-primary me-2"></i>Work Type Breakdown
-                            </h6>
-                            <span class="badge bg-light text-dark border fw-normal" th:text="${#lists.size(workTypeStats)} + ' types'"></span>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
-                                <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
-                                    <thead class="bg-light text-muted small text-uppercase">
-                                        <tr>
-                                            <th class="ps-3 py-2">Work Type</th>
-                                            <th class="py-2 text-center">Orders</th>
-                                            <th class="py-2 text-center">% of Total</th>
-                                            <th class="pe-3 py-2 text-end">Total ($)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr th:each="stat : ${workTypeStats}" class="border-bottom">
-                                            <td class="ps-3 fw-bold text-dark" th:text="${stat.name}">Type</td>
-                                            <td class="text-center font-monospace" th:text="${stat.count}">0</td>
-                                            <td class="text-center" style="width: 140px;">
-                                                <div class="d-flex align-items-center gap-1 justify-content-center">
-                                                    <div class="progress flex-grow-1" style="height: 6px;">
-                                                        <div class="progress-bar bg-primary" role="progressbar" th:style="'width: ' + ${stat.percentage} + '%'"></div>
-                                                    </div>
-                                                    <span class="small text-muted font-monospace" style="min-width: 38px;" th:text="${stat.percentage} + '%'"></span>
-                                                </div>
-                                            </td>
-                                            <td class="pe-3 text-end font-monospace fw-bold text-dark"
-                                                th:text="'$' + ${#numbers.formatDecimal(stat.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
-                                        </tr>
-                                        <tr th:if="${#lists.isEmpty(workTypeStats)}">
-                                            <td colspan="4" class="text-center py-4 text-muted small">No data available</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
-                <!-- Client Code Breakdown -->
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
-                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                            <h6 class="m-0 fw-bold text-gray-800">
-                                <i class="fas fa-building text-success me-2"></i>Client Code Breakdown
-                            </h6>
-                            <span class="badge bg-light text-dark border fw-normal" th:text="${#lists.size(clientStats)} + ' clients'"></span>
+                <!-- Main Tabbed Card -->
+                <div class="card overflow-hidden">
+                    <!-- Compact 4-KPI Strip -->
+                    <div class="imp-kpi-strip imp-kpi-strip--4">
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Total Entries</div>
+                            <div class="imp-kpi-val" id="kpiEntriesVal" th:text="${#numbers.formatInteger(totalWo != null ? totalWo : 0, 1, 'COMMA')}">0</div>
+                            <div class="imp-kpi-sub" id="kpiEntriesSub">All recorded WOs</div>
                         </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
-                                <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
-                                    <thead class="bg-light text-muted small text-uppercase">
-                                        <tr>
-                                            <th class="ps-3 py-2">Client Code</th>
-                                            <th class="py-2 text-center">Orders</th>
-                                            <th class="pe-3 py-2 text-end">Total ($)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr th:each="c : ${clientStats}" class="border-bottom">
-                                            <td class="ps-3 fw-bold font-monospace text-dark" th:text="${c.name}">Client</td>
-                                            <td class="text-center font-monospace" th:text="${c.count}">0</td>
-                                            <td class="pe-3 text-end font-monospace fw-bold text-dark"
-                                                th:text="'$' + ${#numbers.formatDecimal(c.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
-                                        </tr>
-                                        <tr th:if="${#lists.isEmpty(clientStats)}">
-                                            <td colspan="3" class="text-center py-4 text-muted small">No data available</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Total Value</div>
+                            <div class="imp-kpi-val" id="kpiValueVal" style="color: #0F6B52;" th:text="'$' + ${#numbers.formatDecimal(totalValue != null ? totalValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                            <div class="imp-kpi-sub">Accumulated value</div>
+                        </div>
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Active Days</div>
+                            <div class="imp-kpi-val" id="kpiDaysVal" th:text="${activeDays}">0</div>
+                            <div class="imp-kpi-sub">Unique entry dates</div>
+                        </div>
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Avg Value / WO</div>
+                            <div class="imp-kpi-val" id="kpiAvgVal" th:text="'$' + ${#numbers.formatDecimal(avgValue != null ? avgValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                            <div class="imp-kpi-sub">Average per order</div>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Client Series Breakdown -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
-                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                    <h6 class="m-0 fw-bold text-gray-800">
-                        <i class="fas fa-layer-group text-primary me-2"></i>My Client Series Breakdown
-                    </h6>
-                    <span class="badge bg-light text-dark border fw-normal" th:text="${#lists.size(clientSeriesStats)} + ' series'"></span>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
-                            <thead class="bg-light text-muted small text-uppercase">
-                                <tr>
-                                    <th class="ps-3 py-2">Series Name</th>
-                                    <th class="py-2 text-center">Orders</th>
-                                    <th class="py-2" style="width: 35%;">Volume Share</th>
-                                    <th class="pe-3 py-2 text-end">Total ($)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="cs : ${clientSeriesStats}" class="border-bottom">
-                                    <td class="ps-3 fw-bold font-monospace text-dark">
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" th:text="${cs.name}"></span>
-                                    </td>
-                                    <td class="text-center font-monospace fw-bold" th:text="${cs.count}">0</td>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <div class="progress flex-grow-1 me-2" style="height: 6px;">
-                                                <div class="progress-bar bg-primary" role="progressbar" th:style="'width: ' + ${cs.percentage} + '%'"></div>
-                                            </div>
-                                            <span class="small text-muted font-monospace" th:text="${cs.percentage} + '%'">0%</span>
+                    <!-- Tab Bar -->
+                    <div class="imp-tabs" id="dashTabs">
+                        <button type="button" class="imp-tab is-active" data-tab="overview" onclick="setDashTab('overview')">
+                            <i class="fas fa-chart-bar" style="font-size: 0.74rem;"></i>Overview &amp; Breakdowns
+                        </button>
+                        <button type="button" class="imp-tab" data-tab="orders" onclick="setDashTab('orders')">
+                            <i class="fas fa-list-alt" style="font-size: 0.74rem;"></i>All Work Orders
+                            <span class="imp-tab-badge" id="ordersTabBadge" th:text="${#numbers.formatInteger(#lists.size(workOrders), 1, 'COMMA')}">0</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: Overview & Breakdowns (3-column compact grid with Sort & Filter) -->
+                    <div id="dashTabOverview">
+                        <div class="imp-bd-toolbar">
+                            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                                <div class="imp-bd-search">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white border-end-0" style="border-color: #E5E7EB;">
+                                            <i class="fas fa-search text-muted"></i>
+                                        </span>
+                                        <input type="text" id="bdSearchInput" class="form-control border-start-0" placeholder="Filter work types, clients, series..." oninput="applyBreakdownSortFilter()">
+                                    </div>
+                                </div>
+                                <span class="imp-bd-hint d-none d-lg-inline">
+                                    <i class="fas fa-mouse-pointer me-1" style="color: #0F6B52; font-size: 0.68rem;"></i>Click any Work Type or Client to view its orders
+                                </span>
+                            </div>
+                            <div class="imp-bd-actions">
+                                <select id="bdSortSelect" class="form-select form-select-sm" onchange="applyBreakdownSortFilter()">
+                                    <option value="count:desc">Most WOs ↓</option>
+                                    <option value="count:asc">Fewest WOs ↑</option>
+                                    <option value="value:desc">Highest Value</option>
+                                    <option value="name:asc">Name (A–Z)</option>
+                                </select>
+                                <button type="button" class="btn btn-sm imp-btn-outline px-2" onclick="resetBreakdownFilters()" title="Reset breakdown filter">
+                                    <i class="fas fa-redo" style="font-size: 0.75rem;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="imp-breakdown-grid">
+                            <!-- Work Types -->
+                            <div class="imp-bd-card">
+                                <div class="imp-bd-head">
+                                    <span><i class="fas fa-tools me-1" style="color: #0F6B52;"></i>Work Types</span>
+                                    <span class="imp-tab-badge" id="bdCountWt" th:text="${#lists.size(workTypeStats)} + ' types'">0</span>
+                                </div>
+                                <div class="imp-bd-body" id="bdListWorkTypes">
+                                    <div th:each="stat : ${workTypeStats}" class="imp-bd-item mb-2 p-2 rounded-2"
+                                         style="cursor: pointer; transition: background 120ms;"
+                                         onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background=''"
+                                         th:data-name="${stat.name}" th:data-count="${stat.count}" th:data-value="${stat.totalValue}"
+                                         onclick="drillDownWorkType(this.getAttribute('data-name'))">
+                                        <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                            <span class="fw-semibold text-truncate" style="color: #111827;" th:text="${stat.name}">Type</span>
+                                            <span class="text-nowrap" style="color: #4B5563; font-size: 0.73rem;">
+                                                <strong th:text="${stat.count}">0</strong> &middot; <span th:text="${stat.percentage} + '%'">0%</span>
+                                            </span>
                                         </div>
-                                    </td>
-                                    <td class="pe-3 text-end font-monospace fw-bold text-success"
-                                        th:text="'$' + ${#numbers.formatDecimal(cs.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(clientSeriesStats)}">
-                                    <td colspan="4" class="text-center py-4 text-muted small">No client series records found</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Complete Work Orders Table -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h6 class="m-0 fw-bold text-gray-800">
-                        <i class="fas fa-list-alt text-primary me-2"></i>All Work Order Records
-                    </h6>
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="input-group input-group-sm" style="max-width: 250px;">
-                            <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="tableFilterInput" class="form-control border-0 bg-light" placeholder="Search entries..." onkeyup="filterTable()">
-                        </div>
-                        <span class="badge bg-secondary-subtle text-dark border fw-normal" th:text="${#lists.size(workOrders)} + ' total entries'"></span>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="allOrdersTable" width="100%">
-                            <thead class="bg-light">
-                                <tr class="text-uppercase small text-muted font-monospace" style="font-size: 0.75rem;">
-                                    <th class="ps-4 py-3">#</th>
-                                    <th class="py-3">WO #</th>
-                                    <th class="py-3">Client Code</th>
-                                    <th class="py-3">Work Type</th>
-                                    <th class="py-3">Value ($)</th>
-                                    <th class="py-3">Entry Date</th>
-                                    <th class="text-end pe-4 py-3">Lifeline</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="wo, iter : ${workOrders}" class="border-bottom order-row">
-                                    <td class="ps-4 text-muted small" th:text="${iter.count}">1</td>
-                                    <td class="fw-bold font-monospace text-primary" th:text="${wo.woNumber}">WO-101</td>
-                                    <td class="fw-medium text-dark font-monospace" th:text="${wo.clientCode != null ? wo.clientCode : '-'}">-</td>
-                                    <td class="text-secondary" th:text="${wo.workType != null ? wo.workType : '-'}">-</td>
-                                    <td class="fw-bold font-monospace text-dark"
-                                        th:text="${wo.value != null ? '$' + #numbers.formatDecimal(wo.value, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
-                                    <td class="small text-muted font-monospace" th:text="${wo.entryDate}">2026-11-18</td>
-                                    <td class="text-end pe-4">
-                                        <button class="btn btn-sm btn-outline-primary lifeline-btn rounded-pill px-3 py-1"
-                                                th:data-wo="${wo.woNumber}" title="View Lifecycle History" onclick="openLifelineModal(this.getAttribute('data-wo'))">
-                                            <i class="fas fa-history me-1"></i> Lifeline
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(workOrders)}">
-                                    <td colspan="7" class="text-center py-5">
-                                        <div class="d-flex flex-column align-items-center">
-                                            <div class="bg-light rounded-circle p-3 mb-3 text-muted">
-                                                <i class="fas fa-folder-open fa-2x opacity-50"></i>
-                                            </div>
-                                            <h6 class="text-muted fw-bold">No work orders found for this filter.</h6>
-                                            <p class="text-muted small mb-0">Try adjusting your time range or add new entries from the Daily Sheet.</p>
+                                        <div class="imp-bar-track">
+                                            <span class="imp-bar-fill" th:style="'width: ' + ${stat.percentage} + '%'"></span>
                                         </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+                                        <div class="text-end mt-1" style="font-size: 0.7rem; color: #6B7280;"
+                                             th:text="'$' + ${#numbers.formatDecimal(stat.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                                    </div>
+                                    <div th:if="${#lists.isEmpty(workTypeStats)}" class="text-center py-4 small" style="color: #6B7280;">No data available</div>
+                                </div>
+                            </div>
 
-            <!-- Lifeline / Lifecycle Modal -->
-            <div class="modal fade" id="lifelineModal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-lg">
-                    <div class="modal-content border-0 shadow-lg rounded-4">
-                        <div class="modal-header bg-dark text-white py-3 px-4 rounded-top-4">
-                            <h5 class="modal-title fw-bold">
-                                <i class="fas fa-history text-primary me-2"></i>Lifecycle History: WO #<span id="modalWoNumber" class="text-primary font-monospace"></span>
-                            </h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            <!-- Client Codes -->
+                            <div class="imp-bd-card">
+                                <div class="imp-bd-head">
+                                    <span><i class="fas fa-building me-1" style="color: #0F6B52;"></i>Client Codes</span>
+                                    <span class="imp-tab-badge" id="bdCountClient" th:text="${#lists.size(clientStats)} + ' clients'">0</span>
+                                </div>
+                                <div class="imp-bd-body p-0">
+                                    <table class="table table-sm mb-0" style="font-size: 0.78rem;">
+                                        <tbody id="bdListClients">
+                                            <tr th:each="c : ${clientStats}" class="imp-bd-item"
+                                                style="border-bottom: 1px solid #E5E7EB; cursor: pointer;"
+                                                onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background=''"
+                                                th:data-name="${c.name}" th:data-count="${c.count}" th:data-value="${c.totalValue}"
+                                                onclick="drillDownClient(this.getAttribute('data-name'))">
+                                                <td class="ps-3 py-2 fw-bold" style="color: #111827;" th:text="${c.name}">Client</td>
+                                                <td class="py-2 text-center" style="color: #4B5563;" th:text="${c.count} + ' WOs'">0 WOs</td>
+                                                <td class="pe-3 py-2 text-end fw-semibold" style="color: #0F6B52;"
+                                                    th:text="'$' + ${#numbers.formatDecimal(c.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                                            </tr>
+                                            <tr th:if="${#lists.isEmpty(clientStats)}">
+                                                <td colspan="3" class="text-center py-4 small" style="color: #6B7280;">No data available</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Client Series -->
+                            <div class="imp-bd-card">
+                                <div class="imp-bd-head">
+                                    <span><i class="fas fa-layer-group me-1" style="color: #0F6B52;"></i>Client Series</span>
+                                    <span class="imp-tab-badge" id="bdCountSeries" th:text="${#lists.size(clientSeriesStats)} + ' series'">0</span>
+                                </div>
+                                <div class="imp-bd-body" id="bdListSeries">
+                                    <div th:each="cs : ${clientSeriesStats}" class="imp-bd-item mb-2 p-2 rounded-2"
+                                         th:data-name="${cs.name}" th:data-count="${cs.count}" th:data-value="${cs.totalValue}">
+                                        <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                            <span class="fw-bold" style="color: #111827;" th:text="${cs.name}">Series</span>
+                                            <span class="text-nowrap" style="color: #4B5563; font-size: 0.73rem;">
+                                                <strong th:text="${cs.count}">0</strong> &middot; <span th:text="${cs.percentage} + '%'">0%</span>
+                                            </span>
+                                        </div>
+                                        <div class="imp-bar-track">
+                                            <span class="imp-bar-fill" th:style="'width: ' + ${cs.percentage} + '%'"></span>
+                                        </div>
+                                        <div class="text-end mt-1" style="font-size: 0.7rem; color: #0F6B52; font-weight: 600;"
+                                             th:text="'$' + ${#numbers.formatDecimal(cs.totalValue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                                    </div>
+                                    <div th:if="${#lists.isEmpty(clientSeriesStats)}" class="text-center py-4 small" style="color: #6B7280;">No client series records found</div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="modal-body p-4">
-                            <div id="lifelineSpinner" class="text-center py-4">
-                                <span class="spinner-border text-primary"></span>
-                                <p class="text-muted small mt-2 mb-0">Loading lifecycle events...</p>
+                    </div>
+
+                    <!-- TAB 2: All Work Orders Ledger (Quick Filter + Advance Filter + Sort + Pagination + Inline History) -->
+                    <div id="dashTabOrders" style="display: none;">
+                        <!-- Toolbar Row: Search + Sort + Advance Filters Toggle -->
+                        <div class="imp-orders-toolbar">
+                            <div class="imp-orders-search-wrap">
+                                <div class="input-group input-group-sm" style="max-width: 280px;">
+                                    <span class="input-group-text bg-white border-end-0" style="border-color: #E5E7EB;">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="tableFilterInput" class="form-control border-start-0" placeholder="Search WO, client, work type..." oninput="onFilterChange()">
+                                </div>
+                                <div class="form-check form-check-inline mb-0 small flex-shrink-0">
+                                    <input class="form-check-input" type="checkbox" id="exactWoCheck" onchange="onFilterChange()">
+                                    <label class="form-check-label" for="exactWoCheck" style="color: #4B5563; font-size: 0.74rem; white-space: nowrap;">Exact</label>
+                                </div>
                             </div>
-                            <div id="lifelineEmpty" class="text-center py-4 d-none text-muted">
-                                <i class="fas fa-info-circle fa-2x mb-2 opacity-50"></i>
-                                <p class="mb-0">No lifecycle history found for this work order.</p>
-                            </div>
-                            <div id="lifelineTimeline" class="d-none">
-                                <ul class="list-group list-group-flush" id="timelineList">
-                                    <!-- Dynamic history items -->
-                                </ul>
+                            <div class="imp-orders-actions">
+                                <select id="sortSelect" class="form-select form-select-sm" style="width: 155px;" onchange="onSortSelect(this.value)">
+                                    <option value="date:desc">Newest Date</option>
+                                    <option value="date:asc">Oldest Date</option>
+                                    <option value="value:desc">Highest Value</option>
+                                    <option value="value:asc">Lowest Value</option>
+                                    <option value="wo:asc">WO # (A–Z)</option>
+                                    <option value="wo:desc">WO # (Z–A)</option>
+                                </select>
+                                <button type="button" class="btn btn-sm imp-btn-outline px-3 text-nowrap" data-bs-toggle="collapse" data-bs-target="#advFilterPanel" aria-expanded="false">
+                                    <i class="fas fa-sliders-h me-1"></i>Filters
+                                </button>
+                                <button type="button" class="btn btn-sm imp-btn-outline px-2 flex-shrink-0" onclick="resetOrderFilters()" title="Reset all filters">
+                                    <i class="fas fa-redo"></i>
+                                </button>
                             </div>
                         </div>
-                        <div class="modal-footer bg-light py-2 px-4 rounded-bottom-4 border-top">
-                            <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+
+                        <!-- Quick Filter Chips Row -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom" style="background: #FFFFFF; border-color: #E5E7EB !important;">
+                            <div class="imp-quick-chips" id="quickFilterChips">
+                                <button type="button" class="imp-qchip is-active" data-qf="all" onclick="setQuickFilter('all')">All (<span id="qfCountAll">0</span>)</button>
+                                <button type="button" class="imp-qchip imp-qchip--dup" data-qf="duplicates" onclick="setQuickFilter('duplicates')"><i class="fas fa-exclamation-triangle" style="font-size:0.64rem;"></i>Duplicates (<span id="qfCountDup">0</span>)</button>
+                                <button type="button" class="imp-qchip" data-qf="hasValue" onclick="setQuickFilter('hasValue')">Has Value (<span id="qfCountHasVal">0</span>)</button>
+                                <button type="button" class="imp-qchip" data-qf="noValue" onclick="setQuickFilter('noValue')">No Value (<span id="qfCountNoVal">0</span>)</button>
+                                <button type="button" class="imp-qchip" data-qf="lastDay" onclick="setQuickFilter('lastDay')">Last Day</button>
+                                <button type="button" class="imp-qchip" data-qf="lastWeek" onclick="setQuickFilter('lastWeek')">Last Week</button>
+                                <button type="button" class="imp-qchip" data-qf="lastMonth" onclick="setQuickFilter('lastMonth')">Last Month</button>
+                            </div>
+                            <span class="small" style="color: #6B7280; font-variant-numeric: tabular-nums;" id="visibleOrderCount"
+                                  th:text="${#lists.size(workOrders)} + ' entries'">0 entries</span>
+                        </div>
+
+                        <!-- Collapsible Advance Filter Panel -->
+                        <div class="collapse" id="advFilterPanel">
+                            <div class="imp-adv-panel">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Work Type</label>
+                                        <select id="advWorkType" class="form-select form-select-sm" onchange="onFilterChange()">
+                                            <option value="">All Work Types</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Client Code</label>
+                                        <select id="advClient" class="form-select form-select-sm" onchange="onFilterChange()">
+                                            <option value="">All Clients</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Date From</label>
+                                        <input type="date" id="advDateFrom" class="form-control form-control-sm" onchange="onFilterChange()">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Date To</label>
+                                        <input type="date" id="advDateTo" class="form-control form-control-sm" onchange="onFilterChange()">
+                                    </div>
+                                    <div class="col-6 col-md-1">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Min $</label>
+                                        <input type="number" step="0.01" id="advMinVal" class="form-control form-control-sm" placeholder="0" oninput="onFilterChange()">
+                                    </div>
+                                    <div class="col-6 col-md-2">
+                                        <label class="small fw-semibold d-block mb-1" style="color: #6B7280; font-size: 0.68rem; text-transform: uppercase;">Max $</label>
+                                        <input type="number" step="0.01" id="advMaxVal" class="form-control form-control-sm" placeholder="Any" oninput="onFilterChange()">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive" id="ordersTableWrap">
+                            <table class="table align-middle mb-0" id="allOrdersTable" width="100%">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">#</th>
+                                        <th class="imp-sortable" data-sort="wo" onclick="toggleColumnSort('wo')">WO #<i class="fas fa-sort imp-sort-icon"></i></th>
+                                        <th class="imp-sortable" data-sort="client" onclick="toggleColumnSort('client')">Client Code<i class="fas fa-sort imp-sort-icon"></i></th>
+                                        <th class="imp-sortable" data-sort="workType" onclick="toggleColumnSort('workType')">Work Type<i class="fas fa-sort imp-sort-icon"></i></th>
+                                        <th class="imp-sortable text-end" data-sort="value" onclick="toggleColumnSort('value')">Value ($)<i class="fas fa-sort imp-sort-icon"></i></th>
+                                        <th class="imp-sortable is-sorted" data-sort="date" onclick="toggleColumnSort('date')">Entry Date<i class="fas fa-sort-down imp-sort-icon"></i></th>
+                                        <th class="text-end pe-4">History</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ordersTbody">
+                                    <tr th:each="wo, iter : ${workOrders}" class="order-row"
+                                        th:data-wo="${wo.woNumber}"
+                                        th:data-client="${wo.clientCode != null ? wo.clientCode : ''}"
+                                        th:data-worktype="${wo.workType != null ? wo.workType : ''}"
+                                        th:data-value="${wo.value != null ? wo.value : ''}"
+                                        th:data-date="${wo.entryDate != null ? wo.entryDate : ''}">
+                                        <td class="ps-4" style="color: #6B7280;" th:text="${iter.count}">1</td>
+                                        <td class="imp-wo-cell" data-field="woNumber" th:text="${wo.woNumber}">WO-101</td>
+                                        <td class="fw-medium" th:text="${wo.clientCode != null ? wo.clientCode : '-'}">-</td>
+                                        <td style="color: #4B5563;" th:text="${wo.workType != null ? wo.workType : '-'}">-</td>
+                                        <td class="text-end fw-bold"
+                                            th:text="${wo.value != null ? '$' + #numbers.formatDecimal(wo.value, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
+                                        <td class="small" style="color: #6B7280;" th:text="${wo.entryDate}">2026-12-29</td>
+                                        <td class="text-end pe-4 text-nowrap">
+                                            <button type="button" class="btn btn-sm imp-btn-outline px-2 py-1"
+                                                    th:data-wo="${wo.woNumber}" onclick="toggleInlineHistory(this)">
+                                                <i class="fas fa-history me-1" style="font-size: 0.72rem;"></i>History
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(workOrders)}" id="emptyInitialRow">
+                                        <td colspan="7" class="text-center py-5">
+                                            <i class="fas fa-folder-open fa-2x mb-2 d-block" style="color: #9CA3AF;"></i>
+                                            <div class="fw-bold" style="color: #374151;">No work orders found for this filter.</div>
+                                            <div class="small" style="color: #6B7280;">Try adjusting your time range or add new entries from the Daily Sheet.</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Mobile Compact Cards (< 768px) -->
+                        <div class="imp-mob-cards" id="ordersMobCards"></div>
+
+                        <!-- Clean Windowed Pagination Bar -->
+                        <div class="imp-pager-bar" id="ordersPagerBar" style="display: none;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span>Show</span>
+                                <select id="pageSizeSelect" class="form-select form-select-sm" style="width: 72px;" onchange="onPageSizeChange(this.value)">
+                                    <option value="25" selected>25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                                <span id="pagerInfoText">Showing 0–0 of 0</span>
+                            </div>
+                            <div class="imp-pager-btns" id="pagerBtns"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Script for Filtering and Lifeline -->
         <script th:inline="javascript">
+            const lifelineCache = {};
+            let allOrders = [];
+            let filteredOrders = [];
+            let currentQuickFilter = 'all';
+            let currentSortCol = 'date';
+            let currentSortDir = 'desc';
+            let currentPage = 1;
+            let pageSize = 25;
+
             function toggleFilterFields() {
                 const val = document.getElementById('timeFilter').value;
-                const monthlyGroups = document.querySelectorAll('.monthly-group');
-                const customGroups = document.querySelectorAll('.custom-group');
+                document.querySelectorAll('.monthly-group').forEach(el => el.style.display = (val === 'monthly') ? 'inline-flex' : 'none');
+                document.querySelectorAll('.custom-group').forEach(el => el.style.setProperty('display', (val === 'custom') ? 'inline-flex' : 'none', 'important'));
+            }
 
-                monthlyGroups.forEach(el => el.style.display = (val === 'monthly') ? 'block' : 'none');
-                customGroups.forEach(el => el.style.display = (val === 'custom') ? 'block' : 'none');
+            function onTimeFilterChange() {
+                toggleFilterFields();
+                const val = document.getElementById('timeFilter').value;
+                if (val === 'all' || val === 'monthly') {
+                    document.getElementById('filterForm').submit();
+                }
+            }
+
+            function setDashTab(tab) {
+                const isOrders = tab === 'orders';
+                document.querySelectorAll('#dashTabs .imp-tab').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tab);
+                });
+                document.getElementById('dashTabOverview').style.display = isOrders ? 'none' : 'block';
+                document.getElementById('dashTabOrders').style.display = isOrders ? 'block' : 'none';
+            }
+
+            function initOrdersIndex() {
+                const rows = Array.from(document.querySelectorAll('#ordersTbody tr.order-row'));
+                const woCounts = {};
+                const workTypes = new Set();
+                const clients = new Set();
+
+                allOrders = rows.map(tr => {
+                    const wo = (tr.dataset.wo || '').trim();
+                    const woUpper = wo.toUpperCase();
+                    const client = (tr.dataset.client || '').trim();
+                    const workType = (tr.dataset.worktype || '').trim();
+                    const rawVal = (tr.dataset.value || '').trim();
+                    const value = rawVal !== '' && !isNaN(rawVal) ? parseFloat(rawVal) : null;
+                    const date = (tr.dataset.date || '').trim();
+                    if (woUpper) woCounts[woUpper] = (woCounts[woUpper] || 0) + 1;
+                    if (workType) workTypes.add(workType);
+                    if (client) clients.add(client);
+                    return {
+                        wo, woUpper, client, workType, value, date,
+                        search: `${wo} ${client} ${workType} ${date}`.toLowerCase(),
+                        dupCount: 1
+                    };
+                });
+
+                let dupRows = 0, hasValRows = 0, noValRows = 0;
+                allOrders.forEach(o => {
+                    o.dupCount = woCounts[o.woUpper] || 1;
+                    if (o.dupCount > 1) dupRows++;
+                    if (o.value !== null && o.value > 0) hasValRows++;
+                    else noValRows++;
+                });
+
+                document.getElementById('qfCountAll').textContent = allOrders.length;
+                document.getElementById('qfCountDup').textContent = dupRows;
+                document.getElementById('qfCountHasVal').textContent = hasValRows;
+                document.getElementById('qfCountNoVal').textContent = noValRows;
+
+                // Populate advance filter dropdowns
+                const wtSel = document.getElementById('advWorkType');
+                Array.from(workTypes).sort((a, b) => a.localeCompare(b)).forEach(wt => {
+                    const opt = document.createElement('option');
+                    opt.value = wt; opt.textContent = wt;
+                    wtSel.appendChild(opt);
+                });
+                const clSel = document.getElementById('advClient');
+                Array.from(clients).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(cl => {
+                    const opt = document.createElement('option');
+                    opt.value = cl; opt.textContent = cl;
+                    clSel.appendChild(opt);
+                });
+
+                applyFiltersAndRender();
+            }
+
+            function setQuickFilter(qf) {
+                currentQuickFilter = qf;
+                document.querySelectorAll('#quickFilterChips .imp-qchip').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-qf') === qf);
+                });
+                // Auto group duplicates together
+                if (qf === 'duplicates') {
+                    currentSortCol = 'wo';
+                    currentSortDir = 'asc';
+                    syncSortUI();
+                }
+                currentPage = 1;
+                applyFiltersAndRender();
+            }
+
+            function onFilterChange() {
+                currentPage = 1;
+                applyFiltersAndRender();
+            }
+
+            function onSortSelect(val) {
+                const [col, dir] = String(val || 'date:desc').split(':');
+                currentSortCol = col;
+                currentSortDir = dir || 'desc';
+                syncSortUI();
+                currentPage = 1;
+                applyFiltersAndRender();
+            }
+
+            function toggleColumnSort(col) {
+                if (currentSortCol === col) {
+                    currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSortCol = col;
+                    currentSortDir = (col === 'date' || col === 'value') ? 'desc' : 'asc';
+                }
+                syncSortUI();
+                currentPage = 1;
+                applyFiltersAndRender();
+            }
+
+            function syncSortUI() {
+                const sel = document.getElementById('sortSelect');
+                if (sel) {
+                    const v = `${currentSortCol}:${currentSortDir}`;
+                    if (Array.from(sel.options).some(o => o.value === v)) sel.value = v;
+                }
+                document.querySelectorAll('#allOrdersTable thead th.imp-sortable').forEach(th => {
+                    const isCol = th.getAttribute('data-sort') === currentSortCol;
+                    th.classList.toggle('is-sorted', isCol);
+                    const icon = th.querySelector('.imp-sort-icon');
+                    if (icon) {
+                        icon.className = isCol
+                            ? `fas fa-sort-${currentSortDir === 'asc' ? 'up' : 'down'} imp-sort-icon`
+                            : 'fas fa-sort imp-sort-icon';
+                    }
+                });
+            }
+
+            function onPageSizeChange(val) {
+                pageSize = parseInt(val, 10) || 25;
+                currentPage = 1;
+                renderOrdersPage();
+            }
+
+            function goToPage(p) {
+                currentPage = p;
+                renderOrdersPage();
+            }
+
+            function resetOrderFilters() {
+                document.getElementById('tableFilterInput').value = '';
+                document.getElementById('exactWoCheck').checked = false;
+                document.getElementById('advWorkType').value = '';
+                document.getElementById('advClient').value = '';
+                document.getElementById('advDateFrom').value = '';
+                document.getElementById('advDateTo').value = '';
+                document.getElementById('advMinVal').value = '';
+                document.getElementById('advMaxVal').value = '';
+                currentSortCol = 'date';
+                currentSortDir = 'desc';
+                syncSortUI();
+                setQuickFilter('all');
+            }
+
+            function getIsoDateDaysAgo(days) {
+                const d = new Date();
+                d.setDate(d.getDate() - days);
+                return d.toISOString().slice(0, 10);
+            }
+
+            function applyFiltersAndRender() {
+                const query = document.getElementById('tableFilterInput').value.toLowerCase().trim();
+                const exactWo = document.getElementById('exactWoCheck').checked;
+                const advWt = document.getElementById('advWorkType').value;
+                const advCl = document.getElementById('advClient').value;
+                const dateFrom = document.getElementById('advDateFrom').value;
+                const dateTo = document.getElementById('advDateTo').value;
+                const minValRaw = document.getElementById('advMinVal').value;
+                const maxValRaw = document.getElementById('advMaxVal').value;
+                const minVal = minValRaw !== '' ? parseFloat(minValRaw) : null;
+                const maxVal = maxValRaw !== '' ? parseFloat(maxValRaw) : null;
+
+                const dayCutoff = getIsoDateDaysAgo(1);
+                const weekCutoff = getIsoDateDaysAgo(7);
+                const monthCutoff = getIsoDateDaysAgo(30);
+
+                // Base subset: search + advance filters (used to recalculate quick filter chip counts!)
+                const baseMatched = allOrders.filter(o => {
+                    if (query) {
+                        if (exactWo) {
+                            if (o.wo.toLowerCase() !== query) return false;
+                        } else if (!o.search.includes(query)) {
+                            return false;
+                        }
+                    }
+                    if (advWt && o.workType !== advWt) return false;
+                    if (advCl && o.client !== advCl) return false;
+                    if (dateFrom && o.date < dateFrom) return false;
+                    if (dateTo && o.date > dateTo) return false;
+                    if (minVal !== null && (o.value === null || o.value < minVal)) return false;
+                    if (maxVal !== null && (o.value === null || o.value > maxVal)) return false;
+                    return true;
+                });
+
+                let bDup = 0, bHasVal = 0, bNoVal = 0;
+                baseMatched.forEach(o => {
+                    if (o.dupCount > 1) bDup++;
+                    if (o.value !== null && o.value > 0) bHasVal++;
+                    else bNoVal++;
+                });
+                document.getElementById('qfCountAll').textContent = baseMatched.length.toLocaleString();
+                document.getElementById('qfCountDup').textContent = bDup.toLocaleString();
+                document.getElementById('qfCountHasVal').textContent = bHasVal.toLocaleString();
+                document.getElementById('qfCountNoVal').textContent = bNoVal.toLocaleString();
+
+                filteredOrders = baseMatched.filter(o => {
+                    if (currentQuickFilter === 'duplicates' && o.dupCount < 2) return false;
+                    if (currentQuickFilter === 'hasValue' && !(o.value !== null && o.value > 0)) return false;
+                    if (currentQuickFilter === 'noValue' && (o.value !== null && o.value > 0)) return false;
+                    if (currentQuickFilter === 'lastDay' && o.date < dayCutoff) return false;
+                    if (currentQuickFilter === 'lastWeek' && o.date < weekCutoff) return false;
+                    if (currentQuickFilter === 'lastMonth' && o.date < monthCutoff) return false;
+                    return true;
+                });
+
+                filteredOrders.sort((a, b) => {
+                    let cmp = 0;
+                    if (currentSortCol === 'value') {
+                        const va = a.value === null ? -Infinity : a.value;
+                        const vb = b.value === null ? -Infinity : b.value;
+                        cmp = va < vb ? -1 : (va > vb ? 1 : 0);
+                    } else if (currentSortCol === 'date') {
+                        cmp = a.date.localeCompare(b.date);
+                    } else if (currentSortCol === 'client') {
+                        cmp = a.client.localeCompare(b.client, undefined, { numeric: true, sensitivity: 'base' });
+                    } else if (currentSortCol === 'workType') {
+                        cmp = a.workType.localeCompare(b.workType, undefined, { sensitivity: 'base' });
+                    } else {
+                        cmp = a.wo.localeCompare(b.wo, undefined, { numeric: true, sensitivity: 'base' });
+                    }
+                    return currentSortDir === 'asc' ? cmp : -cmp;
+                });
+
+                document.getElementById('visibleOrderCount').textContent = `${filteredOrders.length.toLocaleString()} entries`;
+                updateFilteredKpis();
+                renderOrdersPage();
+            }
+
+            function updateFilteredKpis() {
+                const count = filteredOrders.length;
+                let totalVal = 0;
+                const days = new Set();
+                filteredOrders.forEach(o => {
+                    if (o.value !== null && !isNaN(o.value)) totalVal += o.value;
+                    if (o.date) days.add(o.date);
+                });
+                const avgVal = count > 0 ? totalVal / count : 0;
+                const isFiltered = count !== allOrders.length;
+
+                const elEntries = document.getElementById('kpiEntriesVal');
+                const elSub = document.getElementById('kpiEntriesSub');
+                const elVal = document.getElementById('kpiValueVal');
+                const elDays = document.getElementById('kpiDaysVal');
+                const elAvg = document.getElementById('kpiAvgVal');
+                const elTabBadge = document.getElementById('ordersTabBadge');
+
+                if (elTabBadge) elTabBadge.textContent = count.toLocaleString();
+                if (elEntries) elEntries.textContent = count.toLocaleString();
+                if (elSub) {
+                    elSub.innerHTML = isFiltered
+                        ? `<span style="color:#0F6B52;font-weight:600;">Filtered</span> of ${allOrders.length.toLocaleString()} WOs`
+                        : 'All recorded WOs';
+                }
+                if (elVal) elVal.textContent = '$' + totalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                if (elDays) elDays.textContent = days.size.toLocaleString();
+                if (elAvg) elAvg.textContent = '$' + avgVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function renderOrdersPage() {
+                const tbody = document.getElementById('ordersTbody');
+                const mobWrap = document.getElementById('ordersMobCards');
+                const pagerBar = document.getElementById('ordersPagerBar');
+                const total = filteredOrders.length;
+
+                if (total === 0) {
+                    const emptyHtml = `
+                        <i class="fas fa-inbox fa-2x mb-2 d-block" style="color: #9CA3AF;"></i>
+                        <div class="fw-bold" style="color: #374151;">No matching work orders found.</div>
+                        <div class="small" style="color: #6B7280;">Try changing your search or clearing filters.</div>`;
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5">${emptyHtml}</td></tr>`;
+                    if (mobWrap) mobWrap.innerHTML = `<div class="bg-white border rounded-3 text-center py-4 px-3">${emptyHtml}</div>`;
+                    pagerBar.style.display = 'none';
+                    return;
+                }
+
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                if (currentPage > totalPages) currentPage = totalPages;
+                const startIdx = (currentPage - 1) * pageSize;
+                const slice = filteredOrders.slice(startIdx, startIdx + pageSize);
+
+                tbody.innerHTML = slice.map((o, idx) => {
+                    const dupTag = o.dupCount > 1
+                        ? `<span class="imp-dup-pill"><i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${o.dupCount}</span>`
+                        : '';
+                    const valStr = o.value !== null
+                        ? '$' + o.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                        : '-';
+                    return `
+                        <tr class="order-row">
+                            <td class="ps-4" style="color: #6B7280;">${startIdx + idx + 1}</td>
+                            <td class="imp-wo-cell" data-field="woNumber">${escapeHtml(o.wo)}${dupTag}</td>
+                            <td class="fw-medium">${escapeHtml(o.client || '-')}</td>
+                            <td style="color: #4B5563;">${escapeHtml(o.workType || '-')}</td>
+                            <td class="text-end fw-bold">${valStr}</td>
+                            <td class="small" style="color: #6B7280;">${escapeHtml(o.date || '-')}</td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <button type="button" class="btn btn-sm imp-btn-outline px-2 py-1"
+                                        data-wo="${escapeHtml(o.wo)}" onclick="toggleInlineHistory(this)">
+                                    <i class="fas fa-history me-1" style="font-size: 0.72rem;"></i>History
+                                </button>
+                            </td>
+                        </tr>`;
+                }).join('');
+
+                if (mobWrap) {
+                    mobWrap.innerHTML = slice.map((o) => {
+                        const dupTag = o.dupCount > 1
+                            ? `<span class="imp-dup-pill"><i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>&times;${o.dupCount}</span>`
+                            : '';
+                        const valStr = o.value !== null
+                            ? '$' + o.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                            : '—';
+                        return `
+                            <div class="imp-mob-card">
+                                <div class="imp-mob-row">
+                                    <div class="fw-bold text-truncate" style="color: #0F6B52; font-size: 0.86rem;">
+                                        ${escapeHtml(o.wo)}${dupTag}
+                                    </div>
+                                    <span class="fw-bold flex-shrink-0" style="font-size: 0.84rem; color: ${o.value !== null ? '#111827' : '#9CA3AF'};">${valStr}</span>
+                                </div>
+                                <div class="imp-mob-row mt-1">
+                                    <div class="small text-truncate" style="color: #4B5563;">
+                                        Client <strong>${escapeHtml(o.client || '—')}</strong> &middot; ${escapeHtml(o.workType || '—')}
+                                    </div>
+                                    <span class="small flex-shrink-0" style="color: #6B7280; font-size: 0.72rem;">${escapeHtml(o.date || '')}</span>
+                                </div>
+                                <div class="d-flex justify-content-end mt-2 pt-2 border-top" style="border-color: #E5E7EB !important;">
+                                    <button type="button" class="btn btn-sm imp-btn-outline px-3 py-1" style="font-size: 0.74rem;"
+                                            data-mob-wo="${escapeHtml(o.wo)}" onclick="toggleMobileHistory(this)">
+                                        <i class="fas fa-history me-1"></i>History
+                                    </button>
+                                </div>
+                                <div class="imp-mob-hist" style="display: none;"></div>
+                            </div>`;
+                    }).join('');
+                }
+
+                // Render pagination bar
+                pagerBar.style.display = 'flex';
+                document.getElementById('pagerInfoText').textContent = `Showing ${startIdx + 1}–${Math.min(startIdx + pageSize, total)} of ${total}`;
+
+                const btns = [];
+                btns.push(`<button type="button" class="imp-pg-btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">&laquo;</button>`);
+                const win = [];
+                for (let p = 1; p <= totalPages; p++) {
+                    if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+                        win.push(p);
+                    }
+                }
+                let prev = 0;
+                win.forEach(p => {
+                    if (prev && p - prev > 1) btns.push(`<span class="px-1 text-muted">&hellip;</span>`);
+                    btns.push(`<button type="button" class="imp-pg-btn ${p === currentPage ? 'is-active' : ''}" onclick="goToPage(${p})">${p}</button>`);
+                    prev = p;
+                });
+                btns.push(`<button type="button" class="imp-pg-btn" ${currentPage >= totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">&raquo;</button>`);
+                document.getElementById('pagerBtns').innerHTML = btns.join('');
+            }
+
+            function markRowDupFromHistory(woNumber, data) {
+                const createdCount = Array.isArray(data) ? data.filter(i => i.actionType === 'CREATED').length : 0;
+                if (createdCount < 2) return;
+                document.querySelectorAll('#allOrdersTable tbody tr.order-row td[data-field="woNumber"]').forEach(td => {
+                    const raw = td.closest('tr').querySelector('[data-wo]')?.getAttribute('data-wo') || '';
+                    if (raw.toUpperCase() === String(woNumber).toUpperCase() && !td.querySelector('.imp-dup-pill')) {
+                        const badge = document.createElement('span');
+                        badge.className = 'imp-dup-pill';
+                        badge.innerHTML = `<i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${createdCount}`;
+                        td.appendChild(badge);
+                    }
+                });
+            }
+
+            function buildLifelinePanelHtml(woNumber, data) {
+                const createdCount = Array.isArray(data) ? data.filter(i => i.actionType === 'CREATED').length : 0;
+                const dupPill = createdCount > 1
+                    ? `<span class="imp-dup-pill"><i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${createdCount}</span>`
+                    : '';
+
+                if (!data || data.length === 0) {
+                    return `
+                        <div class="imp-hist-panel">
+                            <div class="imp-hist-panel-head">
+                                <span class="small fw-bold"><i class="fas fa-history me-1" style="color: #0F6B52;"></i>Lifecycle &middot; WO #${escapeHtml(woNumber)}</span>
+                                <button type="button" class="btn-close btn-sm" style="font-size:0.65rem;" onclick="closeRowHistory(this)"></button>
+                            </div>
+                            <div class="small text-muted py-2">No lifecycle history found for this work order.</div>
+                        </div>`;
+                }
+
+                const groups = [];
+                const map = new Map();
+                data.forEach(item => {
+                    const dt = item.changedAt ? new Date(item.changedAt) : null;
+                    const key = dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Unknown Date';
+                    if (!map.has(key)) {
+                        const g = { key, items: [] };
+                        map.set(key, g);
+                        groups.push(g);
+                    }
+                    map.get(key).items.push(item);
+                });
+
+                const timelineHtml = groups.map(g => `
+                    <div class="imp-date-group"><span>${escapeHtml(g.key)}</span><span class="imp-date-line"></span></div>
+                    <div class="imp-tl">
+                        ${g.items.map(item => {
+                            const act = item.actionType || 'UPDATED';
+                            let pillCls = 'imp-act-updated', dotCls = 'imp-dot-updated';
+                            if (act === 'CREATED') { pillCls = 'imp-act-created'; dotCls = 'imp-dot-created'; }
+                            else if (act === 'DELETED') { pillCls = 'imp-act-deleted'; dotCls = 'imp-dot-deleted'; }
+
+                            const dt = item.changedAt ? new Date(item.changedAt) : null;
+                            const timeStr = dt ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
+                            const actor = escapeHtml(item.changedByName || 'System');
+                            const label = escapeHtml(act.replace(/^UPDATED_/, 'UPDATED '));
+
+                            const bodyHtml = act === 'CREATED'
+                                ? `<div class="small mt-1" style="color: #4B5563;">${escapeHtml(item.newValue || 'Created Work Order')}</div>`
+                                : (act === 'DELETED'
+                                    ? `<div class="small mt-1" style="color: #C81E1E;">${escapeHtml(item.oldValue || 'Work order deleted')}</div>`
+                                    : `<div class="d-flex flex-wrap align-items-center gap-1 mt-1 small">
+                                          <span class="imp-diff-old">${escapeHtml(item.oldValue || 'Empty')}</span>
+                                          <span style="color: #6B7280;">&rarr;</span>
+                                          <span class="imp-diff-new">${escapeHtml(item.newValue || 'Empty')}</span>
+                                       </div>`);
+
+                            return `
+                                <div class="imp-tl-item">
+                                    <span class="imp-tl-dot ${dotCls}"></span>
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="imp-tl-pill ${pillCls}">${label}</span>
+                                            <span class="small fw-semibold" style="color: #111827;">${actor}</span>
+                                        </div>
+                                        <span style="font-size: 0.71rem; color: #6B7280; font-variant-numeric: tabular-nums;">${escapeHtml(timeStr)}</span>
+                                    </div>
+                                    ${bodyHtml}
+                                </div>`;
+                        }).join('')}
+                    </div>`).join('');
+
+                return `
+                    <div class="imp-hist-panel">
+                        <div class="imp-hist-panel-head">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="small fw-bold"><i class="fas fa-history me-1" style="color: #0F6B52;"></i>Lifecycle &middot; WO #${escapeHtml(woNumber)}</span>
+                                <span class="small" style="color: #6B7280; font-size: 0.72rem; font-variant-numeric: tabular-nums;">${data.length} event(s)</span>
+                                ${dupPill}
+                            </div>
+                            <button type="button" class="btn-close btn-sm" style="font-size:0.65rem;" onclick="closeRowHistory(this)" aria-label="Close"></button>
+                        </div>
+                        ${timelineHtml}
+                    </div>`;
+            }
+
+            function closeRowHistory(closeBtn) {
+                const childTr = closeBtn.closest('tr.imp-history-child');
+                if (!childTr) return;
+                const parentTr = childTr.previousElementSibling;
+                if (parentTr) {
+                    const b = parentTr.querySelector('[data-wo]');
+                    if (b) b.classList.remove('is-open');
+                }
+                childTr.remove();
+            }
+
+            async function toggleMobileHistory(btn) {
+                const woNumber = btn.getAttribute('data-mob-wo');
+                const card = btn.closest('.imp-mob-card');
+                const panel = card ? card.querySelector('.imp-mob-hist') : null;
+                if (!panel || !woNumber) return;
+
+                if (btn.classList.contains('is-open')) {
+                    btn.classList.remove('is-open');
+                    panel.style.display = 'none';
+                    return;
+                }
+
+                btn.classList.add('is-open');
+                panel.style.display = 'block';
+                if (lifelineCache[woNumber]) {
+                    panel.innerHTML = buildLifelinePanelHtml(woNumber, lifelineCache[woNumber]);
+                    return;
+                }
+                panel.innerHTML = `<div class="small text-muted py-2"><i class="fas fa-spinner fa-spin me-2" style="color:#0F6B52;"></i>Loading...</div>`;
+                try {
+                    const response = await fetch(`/processing-sheet/importer/api/lifeline?woNumber=${encodeURIComponent(woNumber)}`);
+                    const data = await response.json();
+                    const list = Array.isArray(data) ? data : [];
+                    lifelineCache[woNumber] = list;
+                    if (btn.classList.contains('is-open')) {
+                        panel.innerHTML = buildLifelinePanelHtml(woNumber, list);
+                    }
+                } catch (e) {
+                    panel.innerHTML = `<div class="small text-danger py-2">Failed to load history.</div>`;
+                }
+            }
+
+            async function toggleInlineHistory(btn) {
+                const woNumber = btn.getAttribute('data-wo');
+                const tr = btn.closest('tr');
+                if (!tr || !woNumber) return;
+
+                if (btn.classList.contains('is-open')) {
+                    btn.classList.remove('is-open');
+                    if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('imp-history-child')) tr.nextElementSibling.remove();
+                    return;
+                }
+
+                document.querySelectorAll('#allOrdersTable button.is-open').forEach(other => {
+                    other.classList.remove('is-open');
+                    const otr = other.closest('tr');
+                    if (otr && otr.nextElementSibling && otr.nextElementSibling.classList.contains('imp-history-child')) otr.nextElementSibling.remove();
+                });
+
+                btn.classList.add('is-open');
+                const showContent = (html) => {
+                    if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('imp-history-child')) {
+                        tr.nextElementSibling.innerHTML = `<td colspan="7">${html}</td>`;
+                    } else {
+                        const childTr = document.createElement('tr');
+                        childTr.className = 'imp-history-child';
+                        childTr.innerHTML = `<td colspan="7">${html}</td>`;
+                        tr.after(childTr);
+                    }
+                };
+
+                if (lifelineCache[woNumber]) {
+                    showContent(buildLifelinePanelHtml(woNumber, lifelineCache[woNumber]));
+                    markRowDupFromHistory(woNumber, lifelineCache[woNumber]);
+                    return;
+                }
+
+                showContent(`<div class="imp-hist-panel small text-muted py-2"><i class="fas fa-spinner fa-spin me-2" style="color:#0F6B52;"></i>Loading lifecycle for WO #${escapeHtml(woNumber)}...</div>`);
+                try {
+                    const response = await fetch(`/processing-sheet/importer/api/lifeline?woNumber=${encodeURIComponent(woNumber)}`);
+                    const data = await response.json();
+                    const list = Array.isArray(data) ? data : [];
+                    lifelineCache[woNumber] = list;
+                    markRowDupFromHistory(woNumber, list);
+                    if (btn.classList.contains('is-open')) {
+                        showContent(buildLifelinePanelHtml(woNumber, list));
+                    }
+                } catch (e) {
+                    showContent(`<div class="imp-hist-panel small text-danger py-2"><i class="fas fa-exclamation-circle me-1"></i>Failed to load lifecycle events.</div>`);
+                }
+            }
+
+            function applyBreakdownSortFilter() {
+                const q = (document.getElementById('bdSearchInput')?.value || '').toLowerCase().trim();
+                const [col, dir] = (document.getElementById('bdSortSelect')?.value || 'count:desc').split(':');
+
+                const sortAndFilterContainer = (containerId, badgeId, noun) => {
+                    const wrap = document.getElementById(containerId);
+                    if (!wrap) return;
+                    const items = Array.from(wrap.querySelectorAll('.imp-bd-item'));
+                    items.sort((a, b) => {
+                        let cmp = 0;
+                        if (col === 'count' || col === 'value') {
+                            const va = parseFloat(a.dataset[col] || '0') || 0;
+                            const vb = parseFloat(b.dataset[col] || '0') || 0;
+                            cmp = va < vb ? -1 : (va > vb ? 1 : 0);
+                        } else {
+                            cmp = (a.dataset.name || '').localeCompare(b.dataset.name || '', undefined, { numeric: true, sensitivity: 'base' });
+                        }
+                        return dir === 'asc' ? cmp : -cmp;
+                    });
+                    let shown = 0;
+                    items.forEach(el => {
+                        const match = !q || (el.dataset.name || '').toLowerCase().includes(q);
+                        el.style.display = match ? '' : 'none';
+                        if (match) shown++;
+                        wrap.appendChild(el);
+                    });
+                    const badge = document.getElementById(badgeId);
+                    if (badge) badge.textContent = `${shown} ${noun}`;
+                };
+
+                sortAndFilterContainer('bdListWorkTypes', 'bdCountWt', 'types');
+                sortAndFilterContainer('bdListClients', 'bdCountClient', 'clients');
+                sortAndFilterContainer('bdListSeries', 'bdCountSeries', 'series');
+            }
+
+            function resetBreakdownFilters() {
+                document.getElementById('bdSearchInput').value = '';
+                document.getElementById('bdSortSelect').value = 'count:desc';
+                applyBreakdownSortFilter();
+            }
+
+            function drillDownWorkType(wtName) {
+                resetOrderFilters();
+                document.getElementById('advWorkType').value = wtName;
+                setDashTab('orders');
+                onFilterChange();
+            }
+
+            function drillDownClient(clientName) {
+                resetOrderFilters();
+                document.getElementById('advClient').value = clientName;
+                setDashTab('orders');
+                onFilterChange();
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             }
 
             document.addEventListener('DOMContentLoaded', function() {
                 toggleFilterFields();
+                initOrdersIndex();
             });
-
-            // Live Table Filter
-            function filterTable() {
-                const query = document.getElementById('tableFilterInput').value.toLowerCase().trim();
-                const rows = document.querySelectorAll('#allOrdersTable tbody tr.order-row');
-                rows.forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = text.includes(query) ? '' : 'none';
-                });
-            }
-
-            // Lifeline Modal Function
-            async function openLifelineModal(woNumber) {
-                document.getElementById('modalWoNumber').textContent = woNumber;
-                const spinner = document.getElementById('lifelineSpinner');
-                const empty = document.getElementById('lifelineEmpty');
-                const timeline = document.getElementById('lifelineTimeline');
-                const list = document.getElementById('timelineList');
-
-                spinner.classList.remove('d-none');
-                empty.classList.add('d-none');
-                timeline.classList.add('d-none');
-                list.innerHTML = '';
-
-                const modal = new bootstrap.Modal(document.getElementById('lifelineModal'));
-                modal.show();
-
-                try {
-                    const response = await fetch(`/processing-sheet/importer/api/lifeline?woNumber=${encodeURIComponent(woNumber)}`);
-                    const data = await response.json();
-
-                    spinner.classList.add('d-none');
-                    if (!data || data.length === 0) {
-                        empty.classList.remove('d-none');
-                        return;
-                    }
-
-                    timeline.classList.remove('d-none');
-                    data.forEach(item => {
-                        const li = document.createElement('li');
-                        li.className = 'list-group-item px-0 py-3 border-bottom';
-
-                        let badgeClass = 'bg-primary-subtle text-primary border border-primary';
-                        let actionLabel = item.actionType;
-                        let icon = 'fas fa-info-circle';
-
-                        if (item.actionType === 'CREATED') {
-                            badgeClass = 'bg-success-subtle text-success border border-success';
-                            icon = 'fas fa-plus-circle';
-                        } else if (item.actionType === 'DELETED') {
-                            badgeClass = 'bg-danger-subtle text-danger border border-danger';
-                            icon = 'fas fa-trash-alt';
-                        } else if (item.actionType.startsWith('UPDATED_')) {
-                            badgeClass = 'bg-info-subtle text-info border border-info';
-                            icon = 'fas fa-edit';
-                        }
-
-                        let descHtml = '';
-                        if (item.actionType === 'CREATED') {
-                            descHtml = `<div class="text-dark small fw-medium mt-1">${escapeHtml(item.newValue || 'Created Work Order')}</div>`;
-                        } else if (item.actionType === 'DELETED') {
-                            descHtml = `<div class="text-danger small fw-medium mt-1">${escapeHtml(item.oldValue || 'Deleted')}</div>`;
-                        } else {
-                            descHtml = `<div class="text-dark small mt-1">
-                                <span class="text-muted text-decoration-line-through">${escapeHtml(item.oldValue || '(empty)')}</span> 
-                                <i class="fas fa-arrow-right mx-1 text-secondary fa-xs"></i> 
-                                <strong class="text-primary">${escapeHtml(item.newValue || '(empty)')}</strong>
-                            </div>`;
-                        }
-
-                        const formattedDate = item.changedAt ? new Date(item.changedAt).toLocaleString() : '-';
-
-                        li.innerHTML = `
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="badge ${badgeClass} rounded-pill px-3 py-1">
-                                    <i class="${icon} me-1"></i>${escapeHtml(actionLabel)}
-                                </span>
-                                <span class="text-muted small font-monospace"><i class="far fa-clock me-1"></i>${formattedDate}</span>
-                            </div>
-                            ${descHtml}
-                            <div class="small text-muted mt-1">
-                                <i class="fas fa-user-circle me-1 text-secondary"></i>Performed by: <strong>${escapeHtml(item.changedByName || 'System')}</strong>
-                            </div>
-                        `;
-                        list.appendChild(li);
-                    });
-                } catch (e) {
-                    spinner.classList.add('d-none');
-                    empty.classList.remove('d-none');
-                    empty.innerHTML = `<p class="text-danger">Failed to load lifecycle events.</p>`;
-                }
-            }
-
-            function escapeHtml(str) {
-                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            }
         </script>
     </div>
 </body>
