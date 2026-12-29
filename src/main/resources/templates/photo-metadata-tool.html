@@ -161,182 +161,307 @@
                 }
             </style>
 
-            <!-- Page Header -->
-            <div class="tool-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div>
-                    <h3 class="fw-bold mb-1"><i class="fas fa-camera-retro me-2 text-info"></i>Photo EXIF Metadata Tool</h3>
-                    <p class="text-slate-300 mb-0 small">Upload photos, edit GPS coordinates & camera metadata, save presets, and export as ZIP. (No files stored on server)</p>
-                </div>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-primary" onclick="triggerFileInput()"><i class="fas fa-plus me-1"></i> Add Photos</button>
-                    <button class="btn btn-outline-light" onclick="clearAllPhotos()"><i class="fas fa-trash me-1"></i> Clear</button>
-                </div>
-            </div>
+            <!-- Page-scoped DESIGN.md stylesheet inside <section> -->
+            <link href="/css/photo-metadata-design.css" rel="stylesheet">
 
-            <!-- Main Content Container -->
-            <div class="row g-4">
-                <!-- Left Column: Upload Dropzone & Photo Gallery -->
-                <div class="col-lg-8">
-                    <!-- Dropzone -->
-                    <div id="dropzone" class="dropzone-box mb-4" onclick="triggerFileInput()">
-                        <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp,image/tiff" style="display: none;" onchange="handleFileSelect(event)">
-                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-2"></i>
-                        <h5 class="fw-bold mb-1">Drag & Drop Photos Here</h5>
-                        <p class="text-muted small mb-0">Supports JPEG, PNG, WebP, TIFF. Files are processed transiently in memory.</p>
-                    </div>
-
-                    <!-- Toolbar -->
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="pm-root">
+                <!-- Unified Header Card -->
+                <div class="card pm-header-card mb-3">
+                    <div class="card-body py-3 px-3 px-md-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
                         <div>
-                            <span id="photoCountBadge" class="badge bg-secondary">0 Photos</span>
-                            <span id="selectedCountBadge" class="badge bg-primary ms-1" style="display: none;">0 Selected</span>
+                            <h1 class="mb-0 fw-bold" style="font-size: 1.2rem; color: #111827;">
+                                <i class="fas fa-camera-retro me-2" style="color: #0F6B52;"></i>Photo EXIF Metadata Tool
+                            </h1>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">Upload photos, edit GPS &amp; camera metadata, preview changes, and export as ZIP. (No files stored on server)</p>
                         </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-sm btn-outline-secondary" onclick="selectAllPhotos(true)">Select All</button>
-                            <button class="btn btn-sm btn-outline-secondary" onclick="selectAllPhotos(false)">Deselect All</button>
+                        <div class="d-flex gap-2 flex-shrink-0">
+                            <button type="button" class="btn pm-btn-outline btn-sm px-3" onclick="clearAllPhotos()">
+                                <i class="fas fa-trash me-1"></i>Clear
+                            </button>
+                            <button type="button" class="btn pm-btn-primary btn-sm px-3" onclick="triggerFileInput()">
+                                <i class="fas fa-plus me-1"></i>Add Photos
+                            </button>
                         </div>
-                    </div>
-
-                    <!-- Photo Cards Grid -->
-                    <div id="photoGrid" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
-                        <!-- Cards dynamically rendered -->
                     </div>
                 </div>
 
-                <!-- Right Column: Metadata Inspector & Profile Presets -->
-                <div class="col-lg-4">
-                    <!-- Presets Panel -->
-                    <div class="card shadow-sm mb-4">
-                        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                            <span class="fw-bold"><i class="fas fa-bookmark me-2 text-warning"></i>Metadata Profiles</span>
-                            <button class="btn btn-sm btn-outline-warning" onclick="openSaveProfileModal()"><i class="fas fa-save me-1"></i> Save Current</button>
+                <!-- 4-Step Progress Stepper -->
+                <div class="pm-stepper" id="pmStepper">
+                    <div class="pm-step is-active" data-pm-step="1">
+                        <span class="pm-step-num">1</span>
+                        <span class="pm-step-label">Upload Photos</span>
+                    </div>
+                    <div class="pm-step-line" data-pm-line="1"></div>
+                    <div class="pm-step" data-pm-step="2">
+                        <span class="pm-step-num">2</span>
+                        <span class="pm-step-label">Edit Metadata</span>
+                    </div>
+                    <div class="pm-step-line" data-pm-line="2"></div>
+                    <div class="pm-step" data-pm-step="3">
+                        <span class="pm-step-num">3</span>
+                        <span class="pm-step-label">Preview &amp; Confirm</span>
+                    </div>
+                    <div class="pm-step-line" data-pm-line="3"></div>
+                    <div class="pm-step" data-pm-step="4">
+                        <span class="pm-step-num">4</span>
+                        <span class="pm-step-label">Export ZIP</span>
+                    </div>
+                </div>
+
+                <!-- Wizard Card -->
+                <div class="card">
+                    <div class="pm-card-head">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h6 class="mb-0 fw-bold" style="color: #111827;" id="pmStepTitle">Step 1: Upload &amp; Select Photos</h6>
+                            <span id="photoCountBadge" class="badge bg-secondary rounded-pill">0 Photos</span>
+                            <span id="selectedCountBadge" class="badge bg-primary rounded-pill" style="display: none;">0 Selected</span>
                         </div>
-                        <div class="card-body">
-                            <label class="form-label small fw-bold">Select Saved Profile</label>
-                            <select id="profileSelect" class="form-select form-select-sm mb-3" onchange="loadSelectedProfile()">
-                                <option value="">-- Choose a Preset Profile --</option>
-                            </select>
-                            <div class="d-grid gap-2">
-                                <button class="btn btn-sm btn-success" onclick="applyProfileToSelected()"><i class="fas fa-check-double me-1"></i> Apply to Selected Photos</button>
-                                <button class="btn btn-sm btn-outline-success" onclick="applyProfileToAll()"><i class="fas fa-globe me-1"></i> Apply to ALL Photos</button>
-                            </div>
-                        </div>
+                        <span class="pm-pill" id="pmStepBadge">0 files on server</span>
                     </div>
 
-                    <!-- Active Photo Inspector & Map -->
-                    <div class="card shadow-sm mb-4">
-                        <div class="card-header bg-slate-800 text-dark fw-bold">
-                            <i class="fas fa-sliders-h me-2 text-primary"></i>Metadata Editor
+                    <div class="pm-card-body">
+                        <!-- STEP 1: Upload & Photo Queue -->
+                        <div class="pm-pane" id="pmStep1">
+                            <div id="dropzone" class="dropzone-box mb-3" onclick="triggerFileInput()">
+                                <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp,image/tiff" style="display: none;" onchange="handleFileSelect(event)">
+                                <i class="fas fa-cloud-upload-alt fa-2x mb-2" style="color: #0F6B52;"></i>
+                                <h5 class="fw-bold mb-1" style="font-size: 1rem;">Drag &amp; Drop Photos Here</h5>
+                                <p class="small mb-0" style="color: #6B7280;">Or click to browse JPEG, PNG, WebP, TIFF. Processed transiently in memory.</p>
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2 mb-3">
+                                <button type="button" class="btn btn-sm pm-btn-outline" onclick="selectAllPhotos(true)">Select All</button>
+                                <button type="button" class="btn btn-sm pm-btn-outline" onclick="selectAllPhotos(false)">Deselect All</button>
+                            </div>
+
+                            <div id="photoGrid" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+                                <!-- Cards dynamically rendered -->
+                            </div>
                         </div>
-                        <div class="card-body">
-                            <!-- Default Metadata Fields -->
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">UploadBy</label>
-                                    <input type="text" id="editUploadBy" class="form-control form-control-sm" th:value="${username}" placeholder="e.g. Alray Johnson">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">UploadTimestamp</label>
-                                    <input type="text" id="editUploadTimestamp" class="form-control form-control-sm" placeholder="e.g. 7/1/2026 5:58 PM">
-                                </div>
-                            </div>
 
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">FileName</label>
-                                    <input type="text" id="editFileName" class="form-control form-control-sm bg-light" readonly placeholder="Image filename">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">DateTimeOriginal</label>
-                                    <input type="text" id="editDateTimeOriginal" class="form-control form-control-sm" placeholder="e.g. 2026:07:01 17:58:27">
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold"><i class="fas fa-map-marker-alt me-1 text-danger"></i>GPS Coordinates</label>
-                                <div class="row g-2 mb-2">
-                                    <div class="col">
-                                        <input type="number" step="any" id="editLat" class="form-control form-control-sm" placeholder="GPSLatitude (e.g. 40.344035)">
-                                    </div>
-                                    <div class="col">
-                                        <input type="number" step="any" id="editLng" class="form-control form-control-sm" placeholder="GPSLongitude (e.g. -75.869876)">
-                                    </div>
-                                </div>
-                                <div id="mapPicker"></div>
-                                <small class="text-muted d-block mt-1">Click anywhere on the map to set GPS location pin.</small>
-                            </div>
-
-                            <hr>
-
-                            <!-- Camera Device & System Fields -->
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">Make</label>
-                                    <input type="text" id="editMake" class="form-control form-control-sm" placeholder="e.g. Apple">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">Model</label>
-                                    <input type="text" id="editModel" class="form-control form-control-sm" placeholder="e.g. iPhone">
-                                </div>
-                            </div>
-
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">UploadFrom</label>
-                                    <input type="text" id="editUploadFrom" class="form-control form-control-sm" placeholder="e.g. PPW 2">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small fw-bold">Duplicate</label>
-                                    <select id="editDuplicate" class="form-select form-select-sm">
-                                        <option value="False">False</option>
-                                        <option value="True">True</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label small fw-bold">Software</label>
-                                <input type="text" id="editSoftware" class="form-control form-control-sm" placeholder="e.g. Adobe Lightroom / iOS 17">
-                            </div>
-                            <div class="mb-2">
-                                <label class="form-label small fw-bold">Author / Artist</label>
-                                <input type="text" id="editArtist" class="form-control form-control-sm" placeholder="e.g. John Doe">
-                            </div>
-                            <div class="mb-2">
-                                <label class="form-label small fw-bold">Copyright</label>
-                                <input type="text" id="editCopyright" class="form-control form-control-sm" placeholder="e.g. © 2026 Company Ltd">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold">Description / User Comment</label>
-                                <textarea id="editDescription" class="form-control form-control-sm" rows="2" placeholder="e.g. Field inspection photo"></textarea>
-                            </div>
-
-                            <!-- Custom User-Defined Metadata Fields Container -->
-                            <div id="customFieldsContainer" class="mb-3">
-                                <!-- Dynamic custom fields rendered here -->
-                            </div>
-
-                            <div class="d-flex gap-2 mb-3">
-                                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openAddCustomFieldModal()">
-                                    <i class="fas fa-plus-circle me-1"></i> Add Custom Field
+                        <!-- STEP 2: Tabbed Metadata Editor & Map -->
+                        <div class="pm-pane d-none" id="pmStep2">
+                            <div class="pm-etabs" role="tablist">
+                                <button type="button" class="pm-etab is-active" data-pm-etab="gps">
+                                    <i class="fas fa-map-marker-alt me-1"></i>GPS &amp; Time
+                                </button>
+                                <button type="button" class="pm-etab" data-pm-etab="camera">
+                                    <i class="fas fa-camera me-1"></i>Camera &amp; Info
+                                </button>
+                                <button type="button" class="pm-etab" data-pm-etab="presets">
+                                    <i class="fas fa-bookmark me-1"></i>Presets &amp; Custom
                                 </button>
                             </div>
 
-                            <div class="d-grid">
-                                <button class="btn btn-primary btn-sm" onclick="saveActivePhotoMetadata()"><i class="fas fa-sync me-1"></i> Update Selected Photo(s)</button>
+                            <!-- Sub-tab: GPS & Time (2-Column Split: Clean Inputs | Searchable Map) -->
+                            <div class="pm-epane is-active" data-pm-epane="gps">
+                                <div class="row g-3 align-items-stretch">
+                                    <!-- Left: Stacked Inputs -->
+                                    <div class="col-lg-5 d-flex flex-column gap-2">
+                                        <div>
+                                            <label class="form-label" for="editUploadBy">UploadBy</label>
+                                            <input type="text" id="editUploadBy" class="form-control form-control-sm" th:value="${username}" placeholder="e.g. Alray Johnson">
+                                        </div>
+
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="form-label mb-0" for="uploadTsPicker">UploadTimestamp</label>
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.7rem; color: #0F6B52;" onclick="syncDtoToUploadTs()" title="Copy DateTimeOriginal to UploadTimestamp">Sync</button>
+                                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.7rem; color: #0F6B52;" onclick="setPickerNow('uploadTsPicker', 'upload')">Now</button>
+                                                </div>
+                                            </div>
+                                            <input type="datetime-local" id="uploadTsPicker" class="form-control form-control-sm" onchange="syncUploadTsFromPicker(this.value)">
+                                            <input type="hidden" id="editUploadTimestamp">
+                                        </div>
+
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="form-label mb-0" for="dtoPicker">DateTimeOriginal</label>
+                                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.7rem; color: #0F6B52;" onclick="setPickerNow('dtoPicker', 'dto')">Now</button>
+                                            </div>
+                                            <input type="datetime-local" step="1" id="dtoPicker" class="form-control form-control-sm" onchange="syncDtoFromPicker(this.value)">
+                                            <input type="hidden" id="editDateTimeOriginal">
+                                        </div>
+
+                                        <div class="row g-2">
+                                            <div class="col-6">
+                                                <label class="form-label" for="editLat">GPS Latitude</label>
+                                                <input type="number" step="any" id="editLat" class="form-control form-control-sm" placeholder="e.g. 40.344035">
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label" for="editLng">GPS Longitude</label>
+                                                <input type="number" step="any" id="editLng" class="form-control form-control-sm" placeholder="e.g. -75.869876">
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-auto pt-1">
+                                            <label class="form-label mb-1" for="editFileName" style="font-size: 0.7rem; color: #6B7280;">Active File</label>
+                                            <input type="text" id="editFileName" class="form-control form-control-sm bg-light" readonly placeholder="No photo selected" style="font-size: 0.74rem;">
+                                        </div>
+                                    </div>
+
+                                    <!-- Right: Address / ZIP Search + Interactive Map -->
+                                    <div class="col-lg-7 d-flex flex-column">
+                                        <div class="input-group input-group-sm mb-2">
+                                            <span class="input-group-text bg-light border-end-0" style="border-color: #E5E7EB;">
+                                                <i class="fas fa-search" style="color: #6B7280;"></i>
+                                            </span>
+                                            <input type="text" id="mapSearchInput" class="form-control border-start-0"
+                                                placeholder="Search address, city, or ZIP code..."
+                                                onkeydown="if(event.key==='Enter'){event.preventDefault(); searchMapLocation();}">
+                                            <button type="button" class="btn pm-btn-outline px-3" id="mapSearchBtn" onclick="searchMapLocation()">
+                                                Find
+                                            </button>
+                                        </div>
+                                        <div id="mapPicker" style="height: 100%; min-height: 290px;"></div>
+                                        <small class="d-block mt-1" style="color: #6B7280;">Search a location above or click anywhere on the map to drop the GPS pin.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sub-tab: Camera & Info -->
+                            <div class="pm-epane" data-pm-epane="camera">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Make</label>
+                                        <input type="text" id="editMake" class="form-control form-control-sm" placeholder="e.g. Apple">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Model</label>
+                                        <input type="text" id="editModel" class="form-control form-control-sm" placeholder="e.g. iPhone">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">UploadFrom</label>
+                                        <input type="text" id="editUploadFrom" class="form-control form-control-sm" placeholder="e.g. PPW 2">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Duplicate</label>
+                                        <select id="editDuplicate" class="form-select form-select-sm">
+                                            <option value="False">False</option>
+                                            <option value="True">True</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Software</label>
+                                        <input type="text" id="editSoftware" class="form-control form-control-sm" placeholder="e.g. Adobe Lightroom / iOS 17">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Author / Artist</label>
+                                        <input type="text" id="editArtist" class="form-control form-control-sm" placeholder="e.g. John Doe">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Copyright</label>
+                                        <input type="text" id="editCopyright" class="form-control form-control-sm" placeholder="e.g. © 2026 Company Ltd">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Description / User Comment</label>
+                                        <textarea id="editDescription" class="form-control form-control-sm" rows="2" placeholder="e.g. Field inspection photo"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sub-tab: Presets & Custom Fields -->
+                            <div class="pm-epane" data-pm-epane="presets">
+                                <div class="pm-rev-box mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="pm-rev-box-h mb-0 pb-0 border-0">Saved Metadata Profiles</span>
+                                        <button type="button" class="btn btn-sm pm-btn-outline py-1 px-2" onclick="openSaveProfileModal()">
+                                            <i class="fas fa-save me-1"></i>Save Current
+                                        </button>
+                                    </div>
+                                    <select id="profileSelect" class="form-select form-select-sm mb-2" onchange="loadSelectedProfile()">
+                                        <option value="">-- Choose a Preset Profile --</option>
+                                    </select>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-sm pm-btn-primary" onclick="applyProfileToSelected()">
+                                            <i class="fas fa-check-double me-1"></i>Apply to Selected
+                                        </button>
+                                        <button type="button" class="btn btn-sm pm-btn-outline" onclick="applyProfileToAll()">
+                                            <i class="fas fa-globe me-1"></i>Apply to ALL Photos
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="pm-rev-box">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="pm-rev-box-h mb-0 pb-0 border-0">Custom Metadata Fields</span>
+                                        <button type="button" class="btn btn-sm pm-btn-outline py-1 px-2" onclick="openAddCustomFieldModal()">
+                                            <i class="fas fa-plus-circle me-1"></i>Add Field
+                                        </button>
+                                    </div>
+                                    <div id="customFieldsContainer">
+                                        <div class="small" style="color: #6B7280;">No custom fields added yet.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-3 pt-3" style="border-top: 1px solid #E5E7EB;">
+                                <button type="button" class="btn btn-sm pm-btn-primary px-3" onclick="saveActivePhotoMetadata()">
+                                    <i class="fas fa-sync me-1"></i>Apply Metadata to Selected Photo(s)
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- ZIP Download Action Card -->
-                    <div class="card shadow-sm border-primary">
-                        <div class="card-body text-center">
-                            <h6 class="fw-bold mb-2"><i class="fas fa-file-archive me-1 text-primary"></i>Export Processed Photos</h6>
-                            <p class="text-muted small mb-3">Download modified images directly into a single ZIP archive.</p>
-                            <button id="downloadZipBtn" class="btn btn-primary w-100 py-2 fw-bold" onclick="downloadZipArchive()" disabled>
+                        <!-- STEP 3: Preview & Double Confirm -->
+                        <div class="pm-pane d-none" id="pmStep3">
+                            <div class="pm-rev-hero">
+                                <div>
+                                    <div class="small fw-bold text-uppercase" style="color: #0F6B52; font-size: 0.68rem;">Batch Ready to Export</div>
+                                    <div class="fw-bold" style="font-size: 1.45rem; color: #0F6B52;" id="pmRevCount">0 Photos</div>
+                                </div>
+                                <span class="pm-pill" id="pmRevGpsPill">GPS Pending</span>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="pm-rev-box">
+                                        <div class="pm-rev-box-h">Location &amp; Timestamp</div>
+                                        <div class="pm-kv"><span class="pm-kv-k">GPS Latitude</span><span class="pm-kv-v" id="pmRevLat">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">GPS Longitude</span><span class="pm-kv-v" id="pmRevLng">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">DateTimeOriginal</span><span class="pm-kv-v" id="pmRevDate">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">UploadBy</span><span class="pm-kv-v" id="pmRevUploadBy">—</span></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="pm-rev-box">
+                                        <div class="pm-rev-box-h">Camera &amp; Attribution</div>
+                                        <div class="pm-kv"><span class="pm-kv-k">Make / Model</span><span class="pm-kv-v" id="pmRevCam">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">Software</span><span class="pm-kv-v" id="pmRevSoft">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">Author / Artist</span><span class="pm-kv-v" id="pmRevArtist">—</span></div>
+                                        <div class="pm-kv"><span class="pm-kv-k">UploadFrom</span><span class="pm-kv-v" id="pmRevFrom">—</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <label class="pm-confirm-box" id="pmConfirmBox">
+                                <input type="checkbox" id="pmDoubleConfirmCheck">
+                                <span>I double-checked the photos, GPS coordinates, date/time, and camera metadata. Everything is correct and ready to export as ZIP.</span>
+                            </label>
+                        </div>
+
+                        <!-- STEP 4: Export ZIP -->
+                        <div class="pm-pane d-none text-center py-4" id="pmStep4">
+                            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle"
+                                style="width: 60px; height: 60px; background: #ECFDF5; border: 1px solid #A7F3D0; color: #0F6B52; font-size: 1.5rem;">
+                                <i class="fas fa-file-archive"></i>
+                            </div>
+                            <h5 class="fw-bold mb-1" style="color: #111827;">Ready to Download ZIP</h5>
+                            <p class="small mb-4" style="color: #6B7280;">Your edited EXIF metadata will be embedded into a single ZIP archive.</p>
+                            <button id="downloadZipBtn" type="button" class="btn pm-btn-primary px-4 py-2 fw-bold" onclick="downloadZipArchive()" disabled>
                                 <i class="fas fa-download me-2"></i>Download Photos as ZIP
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Wizard Footer -->
+                    <div class="pm-card-foot">
+                        <button type="button" class="btn pm-btn-outline" id="pmBackBtn" style="visibility: hidden;">
+                            <i class="fas fa-arrow-left me-1"></i>Back
+                        </button>
+                        <button type="button" class="btn pm-btn-primary" id="pmNextBtn">
+                            Next: Edit Metadata<i class="fas fa-arrow-right ms-2"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1103,6 +1228,195 @@
                     btn.innerHTML = '<i class="fas fa-download me-2"></i>Download Photos as ZIP';
                 });
             }
+
+            // --- Date/Time Pickers for UploadTimestamp & DateTimeOriginal ---
+            function syncUploadTsFromPicker(val) {
+                if (!val) return;
+                const d = new Date(val);
+                if (isNaN(d.getTime())) return;
+                let h = d.getHours();
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                h = h % 12 || 12;
+                const m = String(d.getMinutes()).padStart(2, '0');
+                const formatted = (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() + ' ' + h + ':' + m + ' ' + ampm;
+                const target = document.getElementById('editUploadTimestamp');
+                if (target) {
+                    target.value = formatted;
+                    target.dispatchEvent(new Event('change'));
+                }
+            }
+
+            function syncDtoFromPicker(val) {
+                if (!val) return;
+                const parts = val.split('T');
+                if (parts.length !== 2) return;
+                const datePart = parts[0].replace(/-/g, ':');
+                const timePart = parts[1].length === 5 ? parts[1] + ':00' : parts[1].slice(0, 8);
+                const target = document.getElementById('editDateTimeOriginal');
+                if (target) {
+                    target.value = datePart + ' ' + timePart;
+                    target.dispatchEvent(new Event('change'));
+                }
+            }
+
+            function setPickerNow(pickerId, mode) {
+                const now = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                const localIso = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+                    'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+                const picker = document.getElementById(pickerId);
+                if (picker) picker.value = mode === 'upload' ? localIso.slice(0, 16) : localIso;
+                if (mode === 'upload') syncUploadTsFromPicker(localIso.slice(0, 16));
+                else syncDtoFromPicker(localIso);
+            }
+
+            function syncDtoToUploadTs() {
+                const dtoVal = (document.getElementById('dtoPicker') || {}).value || '';
+                if (!dtoVal) {
+                    setPickerNow('dtoPicker', 'dto');
+                }
+                const src = (document.getElementById('dtoPicker') || {}).value || '';
+                if (!src) return;
+                const upVal = src.slice(0, 16);
+                const upPicker = document.getElementById('uploadTsPicker');
+                if (upPicker) upPicker.value = upVal;
+                syncUploadTsFromPicker(upVal);
+            }
+
+            function searchMapLocation() {
+                const input = document.getElementById('mapSearchInput');
+                const btn = document.getElementById('mapSearchBtn');
+                const q = input ? input.value.trim() : '';
+                if (!q) return;
+                if (btn) { btn.disabled = true; btn.textContent = '...'; }
+                fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))
+                    .then(res => res.json())
+                    .then(results => {
+                        if (!Array.isArray(results) || results.length === 0) {
+                            alert('Location not found. Try a more specific address, city, or ZIP code.');
+                            return;
+                        }
+                        const lat = parseFloat(results[0].lat);
+                        const lng = parseFloat(results[0].lon);
+                        if (isNaN(lat) || isNaN(lng)) return;
+                        const latEl = document.getElementById('editLat');
+                        const lngEl = document.getElementById('editLng');
+                        if (latEl) latEl.value = lat.toFixed(6);
+                        if (lngEl) lngEl.value = lng.toFixed(6);
+                        if (typeof map !== 'undefined' && map) {
+                            map.setView([lat, lng], 15);
+                            if (typeof marker !== 'undefined' && marker) {
+                                marker.setLatLng([lat, lng]);
+                            } else {
+                                marker = L.marker([lat, lng]).addTo(map);
+                            }
+                            setTimeout(() => map.invalidateSize(), 100);
+                        }
+                    })
+                    .catch(() => alert('Search failed. Please check your internet connection.'))
+                    .finally(() => {
+                        if (btn) { btn.disabled = false; btn.textContent = 'Find'; }
+                    });
+            }
+
+            // --- 4-Step Batch Wizard Controller ---
+            (function () {
+                let pmStep = 1;
+                const backBtn = document.getElementById('pmBackBtn');
+                const nextBtn = document.getElementById('pmNextBtn');
+                const confirmCb = document.getElementById('pmDoubleConfirmCheck');
+                const confirmBox = document.getElementById('pmConfirmBox');
+                const titles = {
+                    1: ['Step 1: Upload & Select Photos', '0 files on server'],
+                    2: ['Step 2: Edit GPS & Metadata', 'Step 2 of 4'],
+                    3: ['Step 3: Preview & Double Confirm', 'Final Check'],
+                    4: ['Step 4: Export ZIP Archive', 'Ready to Download']
+                };
+
+                // Editor sub-tabs (GPS & Time | Camera & Info | Presets & Custom)
+                document.querySelectorAll('.pm-etab').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const key = btn.getAttribute('data-pm-etab');
+                        document.querySelectorAll('.pm-etab').forEach(b => b.classList.remove('is-active'));
+                        document.querySelectorAll('.pm-epane').forEach(p => p.classList.remove('is-active'));
+                        btn.classList.add('is-active');
+                        const pane = document.querySelector('.pm-epane[data-pm-epane="' + key + '"]');
+                        if (pane) pane.classList.add('is-active');
+                        if (key === 'gps' && typeof map !== 'undefined' && map) {
+                            setTimeout(() => map.invalidateSize(), 120);
+                        }
+                    });
+                });
+
+                function populatePmReview() {
+                    const count = typeof photosData !== 'undefined' ? photosData.length : (document.querySelectorAll('#photoGrid .photo-card').length);
+                    document.getElementById('pmRevCount').textContent = count + ' Photo' + (count === 1 ? '' : 's');
+                    const lat = (document.getElementById('editLat') || {}).value || '';
+                    const lng = (document.getElementById('editLng') || {}).value || '';
+                    document.getElementById('pmRevLat').textContent = lat || '—';
+                    document.getElementById('pmRevLng').textContent = lng || '—';
+                    document.getElementById('pmRevGpsPill').textContent = (lat && lng) ? 'GPS Set' : 'No GPS';
+                    document.getElementById('pmRevDate').textContent = (document.getElementById('editDateTimeOriginal') || {}).value || '—';
+                    document.getElementById('pmRevUploadBy').textContent = (document.getElementById('editUploadBy') || {}).value || '—';
+                    const make = (document.getElementById('editMake') || {}).value || '';
+                    const model = (document.getElementById('editModel') || {}).value || '';
+                    document.getElementById('pmRevCam').textContent = (make || model) ? (make + ' ' + model).trim() : '—';
+                    document.getElementById('pmRevSoft').textContent = (document.getElementById('editSoftware') || {}).value || '—';
+                    document.getElementById('pmRevArtist').textContent = (document.getElementById('editArtist') || {}).value || '—';
+                    document.getElementById('pmRevFrom').textContent = (document.getElementById('editUploadFrom') || {}).value || '—';
+                }
+
+                function setPmStep(n) {
+                    pmStep = n;
+                    for (let i = 1; i <= 4; i++) {
+                        document.getElementById('pmStep' + i).classList.toggle('d-none', i !== n);
+                    }
+                    document.getElementById('pmStepTitle').textContent = titles[n][0];
+                    document.getElementById('pmStepBadge').textContent = titles[n][1];
+
+                    document.querySelectorAll('#pmStepper .pm-step').forEach(el => {
+                        const s = parseInt(el.getAttribute('data-pm-step'), 10);
+                        el.classList.toggle('is-done', s < n);
+                        el.classList.toggle('is-active', s === n);
+                        el.querySelector('.pm-step-num').innerHTML = s < n ? '&#10003;' : s;
+                    });
+                    document.querySelectorAll('#pmStepper .pm-step-line').forEach(el => {
+                        el.classList.toggle('is-done', parseInt(el.getAttribute('data-pm-line'), 10) < n);
+                    });
+
+                    backBtn.style.visibility = n === 1 ? 'hidden' : 'visible';
+                    nextBtn.style.visibility = n === 4 ? 'hidden' : 'visible';
+
+                    if (n === 2 && typeof map !== 'undefined' && map) {
+                        setTimeout(() => map.invalidateSize(), 120);
+                    } else if (n === 3) {
+                        populatePmReview();
+                        if (confirmCb) confirmCb.checked = false;
+                        if (confirmBox) confirmBox.classList.remove('is-checked');
+                        nextBtn.disabled = true;
+                        nextBtn.innerHTML = 'Confirm &amp; Go to Export<i class="fas fa-arrow-right ms-2"></i>';
+                    } else if (n < 3) {
+                        nextBtn.disabled = false;
+                        nextBtn.innerHTML = 'Next: ' + (n === 1 ? 'Edit Metadata' : 'Preview &amp; Confirm') + '<i class="fas fa-arrow-right ms-2"></i>';
+                    }
+                }
+
+                if (backBtn) backBtn.addEventListener('click', () => { if (pmStep > 1) setPmStep(pmStep - 1); });
+                if (nextBtn) nextBtn.addEventListener('click', () => {
+                    if (pmStep === 3 && (!confirmCb || !confirmCb.checked)) return;
+                    if (pmStep < 4) setPmStep(pmStep + 1);
+                });
+                if (confirmCb) confirmCb.addEventListener('change', function () {
+                    if (confirmBox) confirmBox.classList.toggle('is-checked', this.checked);
+                    if (pmStep === 3) nextBtn.disabled = !this.checked;
+                });
+                document.querySelectorAll('#pmStepper .pm-step').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const target = parseInt(el.getAttribute('data-pm-step'), 10);
+                        if (target < pmStep) setPmStep(target);
+                    });
+                });
+            })();
         </script>
     </div>
 </body>

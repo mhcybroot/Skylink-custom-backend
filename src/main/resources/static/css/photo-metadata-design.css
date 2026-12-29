@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Photo EXIF Metadata Tool (4-Step Batch Wizard) — DESIGN.md
+   Strictly scoped under `.pm-root` for /tools/photo-metadata ONLY.
+   ========================================================================== */
+
+.pm-root {
+    --pm-primary: #0F6B52;
+    --pm-primary-hover: #0B5541;
+    --pm-primary-soft: #ECFDF5;
+    --pm-primary-border: #A7F3D0;
+
+    --pm-canvas: #F6F7F9;
+    --pm-surface: #FFFFFF;
+    --pm-surface-alt: #F9FAFB;
+    --pm-border: #E5E7EB;
+    --pm-border-strong: #D1D5DB;
+
+    --pm-text: #111827;
+    --pm-text-secondary: #4B5563;
+    --pm-text-muted: #6B7280;
+
+    --pm-warning-bg: #FFFBEB;
+    --pm-warning-border: #FDE68A;
+    --pm-warning-text: #92400E;
+
+    --pm-danger: #C81E1E;
+
+    --pm-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--pm-font);
+    color: var(--pm-text);
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.pm-root *,
+.pm-root *::before,
+.pm-root *::after {
+    box-sizing: border-box;
+}
+
+/* Flat Card Reset */
+.pm-root .card {
+    background: var(--pm-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--pm-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+}
+
+.pm-root .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.pm-root .pm-header-card {
+    border-left: 4px solid var(--pm-primary) !important;
+}
+
+/* 4-Step Stepper */
+.pm-root .pm-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    background: var(--pm-surface);
+    border: 1px solid var(--pm-border);
+    border-radius: 12px;
+    padding: 0.78rem 1.15rem;
+    margin-bottom: 1rem;
+}
+
+.pm-root .pm-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.79rem;
+    font-weight: 600;
+    color: var(--pm-text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pm-root .pm-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--pm-border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--pm-surface);
+    color: var(--pm-text-muted);
+}
+
+.pm-root .pm-step.is-done {
+    color: var(--pm-primary);
+}
+
+.pm-root .pm-step.is-done .pm-step-num {
+    background: var(--pm-primary-soft);
+    border-color: var(--pm-primary);
+    color: var(--pm-primary);
+}
+
+.pm-root .pm-step.is-active {
+    color: var(--pm-text);
+    font-weight: 700;
+}
+
+.pm-root .pm-step.is-active .pm-step-num {
+    background: var(--pm-primary);
+    border-color: var(--pm-primary);
+    color: #FFFFFF;
+}
+
+.pm-root .pm-step-line {
+    flex: 1;
+    height: 1.5px;
+    background: var(--pm-border);
+    min-width: 12px;
+}
+
+.pm-root .pm-step-line.is-done {
+    background: var(--pm-primary);
+}
+
+/* Wizard Card Head / Body / Foot */
+.pm-root .pm-card-head {
+    padding: 0.85rem 1.2rem;
+    border-bottom: 1px solid var(--pm-border);
+    background: var(--pm-surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.pm-root .pm-card-body {
+    padding: 1.15rem 1.2rem;
+}
+
+.pm-root .pm-card-foot {
+    padding: 0.85rem 1.2rem;
+    border-top: 1px solid var(--pm-border);
+    background: var(--pm-surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+/* Dropzone Override */
+.pm-root .dropzone-box {
+    border: 1.5px dashed var(--pm-border-strong) !important;
+    background: var(--pm-surface-alt) !important;
+    border-radius: 12px !important;
+    padding: 2.25rem 1.25rem !important;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.pm-root .dropzone-box:hover,
+.pm-root .dropzone-box.dragover {
+    background: var(--pm-primary-soft) !important;
+    border-color: var(--pm-primary) !important;
+    transform: none !important;
+}
+
+/* Photo Card Override */
+.pm-root .photo-card {
+    border: 1px solid var(--pm-border) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+
+.pm-root .photo-card.selected {
+    border-color: var(--pm-primary) !important;
+    box-shadow: 0 0 0 2px rgba(15, 107, 82, 0.25) !important;
+}
+
+/* Editor Tabs inside Step 2 */
+.pm-root .pm-etabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--pm-border);
+    margin-bottom: 0.9rem;
+}
+
+.pm-root .pm-etab {
+    border: 0;
+    background: transparent;
+    color: var(--pm-text-muted);
+    font-family: var(--pm-font);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.45rem 0.85rem;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+
+.pm-root .pm-etab.is-active {
+    color: var(--pm-primary);
+    border-bottom-color: var(--pm-primary);
+}
+
+.pm-root .pm-epane {
+    display: none;
+}
+
+.pm-root .pm-epane.is-active {
+    display: block;
+}
+
+/* Buttons & Form Controls */
+.pm-root .btn {
+    font-family: var(--pm-font) !important;
+    font-weight: 600 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.pm-root .pm-btn-primary {
+    background: var(--pm-primary) !important;
+    border: 1px solid var(--pm-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.pm-root .pm-btn-primary:hover {
+    background: var(--pm-primary-hover) !important;
+    border-color: var(--pm-primary-hover) !important;
+}
+
+.pm-root .pm-btn-primary:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+}
+
+.pm-root .pm-btn-outline {
+    background: var(--pm-surface) !important;
+    border: 1px solid var(--pm-border) !important;
+    color: var(--pm-text) !important;
+}
+
+.pm-root .pm-btn-outline:hover {
+    background: var(--pm-canvas) !important;
+    border-color: var(--pm-border-strong) !important;
+}
+
+.pm-root .form-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--pm-text-secondary);
+    margin-bottom: 0.28rem;
+}
+
+.pm-root .form-control,
+.pm-root .form-select {
+    font-family: var(--pm-font) !important;
+    border: 1px solid var(--pm-border) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+.pm-root .form-control:focus,
+.pm-root .form-select:focus {
+    border-color: var(--pm-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 107, 82, 0.12) !important;
+}
+
+/* Pills */
+.pm-root .pm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    background: var(--pm-primary-soft);
+    border: 1px solid var(--pm-primary-border);
+    color: var(--pm-primary);
+    white-space: nowrap;
+}
+
+/* Preview & Double Confirm (Step 3) */
+.pm-root .pm-rev-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    background: var(--pm-primary-soft);
+    border: 1px solid var(--pm-primary-border);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.95rem;
+}
+
+.pm-root .pm-rev-box {
+    border: 1px solid var(--pm-border);
+    border-radius: 10px;
+    padding: 0.75rem 0.95rem;
+    background: var(--pm-surface);
+    height: 100%;
+}
+
+.pm-root .pm-rev-box-h {
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pm-text-muted);
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--pm-border);
+}
+
+.pm-root .pm-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    padding: 0.22rem 0;
+}
+
+.pm-root .pm-kv-k {
+    color: var(--pm-text-muted);
+}
+
+.pm-root .pm-kv-v {
+    color: var(--pm-text);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+.pm-root .pm-confirm-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    background: var(--pm-warning-bg);
+    border: 1px solid var(--pm-warning-border);
+    border-radius: 10px;
+    padding: 0.78rem 0.95rem;
+    margin-top: 0.95rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--pm-warning-text);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pm-root .pm-confirm-box input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--pm-primary);
+    cursor: pointer;
+}
+
+.pm-root .pm-confirm-box.is-checked {
+    background: var(--pm-primary-soft);
+    border-color: var(--pm-primary-border);
+    color: var(--pm-primary);
+}
+
+@media (max-width: 575.98px) {
+    .pm-root .pm-step-label {
+        display: none;
+    }
+    .pm-root .pm-stepper {
+        padding: 0.65rem 0.85rem;
+    }
+}
