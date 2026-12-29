@@ -85,176 +85,270 @@
                 }
             </style>
 
-            <!-- Page Header Card -->
-            <div class="border-0 shadow-sm rounded-3 mb-4 p-4 text-white" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div>
-                        <h3 class="fw-bold mb-1 text-white"><i class="fas fa-clipboard-list text-warning me-2"></i>RTV Sheet</h3>
-                        <p class="text-white-50 small mb-0">Return to Vendor Tracking with Complete Lifecycle Audit History</p>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-outline-light fw-bold rounded-3 px-3 shadow-sm" onclick="exportToCsv()">
-                            <i class="fas fa-file-csv text-success me-1"></i> Export CSV
-                        </button>
-                        <a href="/rtv-sheet/deleted" class="btn btn-outline-danger fw-bold rounded-3 px-3 shadow-sm">
-                            <i class="fas fa-trash-restore me-1"></i> Deleted History
-                        </a>
-                        <button class="btn btn-warning fw-bold rounded-3 px-3 shadow-sm" onclick="openAddRtvModal()">
-                            <i class="fas fa-plus me-1"></i> Add RTV Record
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <!-- Page-scoped DESIGN.md stylesheet inside <section> -->
+            <link href="/css/rtv-sheet-design.css" rel="stylesheet">
 
-            <!-- Summary Stat Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-2 col-sm-6">
-                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
-                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Total RTVs</span>
-                        <h3 class="fw-bold mb-0 text-dark" id="statTotal">0</h3>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-6">
-                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
-                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Solved</span>
-                        <h3 class="fw-bold mb-0 text-success" id="statSolved">0</h3>
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
-                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Follow Up</span>
-                        <h3 class="fw-bold mb-0 text-warning" id="statFollowUp">0</h3>
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
-                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Waiting For Update</span>
-                        <h3 class="fw-bold mb-0 text-info" id="statWaiting">0</h3>
-                    </div>
-                </div>
-                <div class="col-md-2 col-sm-6">
-                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
-                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">On Process</span>
-                        <h3 class="fw-bold mb-0 text-primary" id="statOnProcess">0</h3>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filters & Search Bar -->
-            <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
-                <div class="row g-2 align-items-center mb-2">
-                    <div class="col-md-3">
-                        <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search WO, Client, Details..." onkeyup="filterRtvRecords()">
+            <div class="rtv-root">
+                <!-- Unified Header Card -->
+                <div class="card rtv-header-card mb-3">
+                    <div class="card-body py-3 px-3 px-md-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div>
+                            <h1 class="mb-0 fw-bold" style="font-size: 1.2rem; color: #111827;">
+                                <i class="fas fa-clipboard-list me-2" style="color: #0F6B52;"></i>RTV Sheet
+                            </h1>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">Return to Vendor tracking with complete lifecycle audit history</p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn rtv-btn-outline btn-sm px-3" onclick="exportToCsv()">
+                                <i class="fas fa-file-csv me-1" style="color: #15803D;"></i>Export CSV
+                            </button>
+                            <a href="/rtv-sheet/deleted" class="btn rtv-btn-danger-outline btn-sm px-3">
+                                <i class="fas fa-trash-restore me-1"></i>Deleted History
+                            </a>
+                            <button type="button" class="btn rtv-btn-primary btn-sm px-3" onclick="openAddRtvModal()">
+                                <i class="fas fa-plus me-1"></i>Add RTV Record
+                            </button>
                         </div>
                     </div>
-                    <div class="col-md-2">
-                        <select id="statusFilter" class="form-select" onchange="filterRtvRecords()">
-                            <option value="">-- All Statuses --</option>
-                            <option value="SOLVED">SOLVED</option>
-                            <option value="FOLLOW_UP">FOLLOW_UP</option>
-                            <option value="WAITING_FOR_UPDATE">WAITING_FOR_UPDATE</option>
-                            <option value="ON_PROCESS">ON_PROCESS</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select id="issueFromFilter" class="form-select" onchange="filterRtvRecords()">
-                            <option value="">-- All Issue Sources --</option>
-                            <option value="CLIENT">CLIENT</option>
-                            <option value="RVM">RVM</option>
-                            <option value="CT">CT</option>
-                            <option value="PROCESSOR">PROCESSOR</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2.5 col-md-2">
-                        <select id="processorFilter" class="form-select" onchange="filterRtvRecords()">
-                            <option value="">-- All Processors --</option>
-                            <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="solvedByFilter" class="form-select" onchange="filterRtvRecords()">
-                            <option value="">-- All Solved By --</option>
-                            <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
-                        </select>
-                    </div>
                 </div>
 
-                <div class="row g-2 align-items-center">
-                    <div class="col-md-4">
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-muted small fw-bold"><i class="far fa-calendar-alt me-1"></i>From Date</span>
-                            <input type="date" id="startDateFilter" class="form-control" onchange="filterRtvRecords()">
+                <!-- Main Workspace Card -->
+                <div class="card">
+                    <!-- Search + Sort + Collapsible Filters Bar -->
+                    <div class="p-3 border-bottom bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="input-group input-group-sm" style="max-width: 340px;">
+                            <span class="input-group-text bg-light border-end-0" style="border-color: #E5E7EB;"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search WO, Client, Processor, Details..." onkeyup="filterRtvRecords()">
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select id="rtvSortSelect" class="form-select form-select-sm" style="width: 170px;" onchange="applySortSelect(this.value)">
+                                <option value="createdAt:desc">Newest First</option>
+                                <option value="createdAt:asc">Oldest First</option>
+                                <option value="woNumber:asc">WO # (A–Z)</option>
+                                <option value="rtvStatus:asc">Status (A–Z)</option>
+                                <option value="clientCode:asc">Client (A–Z)</option>
+                            </select>
+                            <button type="button" class="btn btn-sm rtv-btn-outline" data-bs-toggle="collapse" data-bs-target="#rtvAdvancedFilters">
+                                <i class="fas fa-filter me-1"></i>Filters
+                            </button>
+                            <button type="button" class="btn btn-sm rtv-btn-outline" onclick="resetFilters()" title="Reset all filters">
+                                <i class="fas fa-redo"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-muted small fw-bold"><i class="far fa-calendar-alt me-1"></i>To Date</span>
-                            <input type="date" id="endDateFilter" class="form-control" onchange="filterRtvRecords()">
+
+                    <!-- Collapsible Advanced Filters (hidden select #statusFilter stays synced with KPI chips) -->
+                    <div class="collapse border-bottom bg-light" id="rtvAdvancedFilters">
+                        <div class="p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-3">
+                                    <select id="statusFilter" class="form-select form-select-sm" onchange="syncKpiChipFromSelect(); filterRtvRecords()">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="SOLVED">SOLVED</option>
+                                        <option value="FOLLOW_UP">FOLLOW_UP</option>
+                                        <option value="WAITING_FOR_UPDATE">WAITING_FOR_UPDATE</option>
+                                        <option value="ON_PROCESS">ON_PROCESS</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="issueFromFilter" class="form-select form-select-sm" onchange="filterRtvRecords()">
+                                        <option value="">-- All Issue Sources --</option>
+                                        <option value="CLIENT">CLIENT</option>
+                                        <option value="RVM">RVM</option>
+                                        <option value="CT">CT</option>
+                                        <option value="PROCESSOR">PROCESSOR</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="processorFilter" class="form-select form-select-sm" onchange="filterRtvRecords()">
+                                        <option value="">-- All Processors --</option>
+                                        <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="solvedByFilter" class="form-select form-select-sm" onchange="filterRtvRecords()">
+                                        <option value="">-- All Solved By --</option>
+                                        <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white text-muted fw-semibold">From</span>
+                                        <input type="date" id="startDateFilter" class="form-control" onchange="filterRtvRecords()">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white text-muted fw-semibold">To</span>
+                                        <input type="date" id="endDateFilter" class="form-control" onchange="filterRtvRecords()">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-4 text-end">
-                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
-                            <i class="fas fa-redo me-1"></i> Reset Filters
+
+                    <!-- Clickable KPI Status Chips Bar -->
+                    <div class="rtv-kpi-bar" id="rtvKpiBar">
+                        <button type="button" class="rtv-kpi-chip is-active" data-status="" onclick="selectKpiStatus('')">
+                            All <span class="rtv-kpi-count" id="statTotal">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="SOLVED" onclick="selectKpiStatus('SOLVED')">
+                            Solved <span class="rtv-kpi-count" id="statSolved">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="FOLLOW_UP" onclick="selectKpiStatus('FOLLOW_UP')">
+                            Follow Up <span class="rtv-kpi-count" id="statFollowUp">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="WAITING_FOR_UPDATE" onclick="selectKpiStatus('WAITING_FOR_UPDATE')">
+                            Waiting <span class="rtv-kpi-count" id="statWaiting">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="ON_PROCESS" onclick="selectKpiStatus('ON_PROCESS')">
+                            On Process <span class="rtv-kpi-count" id="statOnProcess">0</span>
                         </button>
                     </div>
+
+                    <!-- Split-Pane Workspace: Left Cards Feed | Right Sticky Preview Drawer -->
+                    <div class="rtv-split">
+                        <div class="rtv-feed" id="rtvTableBody">
+                            <div class="text-center py-5 small" style="color: #6B7280;">
+                                <i class="fas fa-spinner fa-spin me-2"></i>Loading RTV records...
+                            </div>
+                        </div>
+
+                        <aside class="rtv-drawer d-none d-lg-flex" id="rtvPreviewDrawer">
+                            <div class="rtv-drawer-head">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate" style="font-size: 0.98rem; color: #111827;" id="rtvDrWo">Select a record</div>
+                                    <div class="small" style="color: #6B7280;" id="rtvDrDate">—</div>
+                                </div>
+                                <div id="rtvDrStatus">—</div>
+                            </div>
+                            <div class="rtv-drawer-tabs" id="rtvDrTabs">
+                                <button type="button" class="rtv-drawer-tab is-active" data-tab="details" onclick="setDrawerTab('details')">
+                                    <i class="fas fa-info-circle" style="font-size: 0.72rem;"></i>Details
+                                </button>
+                                <button type="button" class="rtv-drawer-tab" data-tab="history" onclick="setDrawerTab('history')">
+                                    <i class="fas fa-history" style="font-size: 0.72rem;"></i>History
+                                    <span class="rtv-drawer-tab-badge" id="rtvDrHistCount">0</span>
+                                </button>
+                            </div>
+                            <div class="rtv-drawer-body">
+                                <div id="rtvDrTabDetails">
+                                    <div id="rtvDrViewMode">
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><span class="rtv-kv-v" id="rtvDrClient">—</span></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><span class="rtv-kv-v" id="rtvDrIssue">—</span></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><span class="rtv-kv-v" id="rtvDrProcessor">—</span></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><span class="rtv-kv-v" id="rtvDrSolvedBy">—</span></div>
+                                        <div class="rtv-note-box">
+                                            <span class="rtv-note-label">Details</span>
+                                            <span id="rtvDrDetails">—</span>
+                                        </div>
+                                        <div class="rtv-note-box">
+                                            <span class="rtv-note-label">Notes</span>
+                                            <span id="rtvDrNotes">—</span>
+                                        </div>
+                                    </div>
+                                    <div id="rtvDrEditMode" class="rtv-edit-form" style="display: none;">
+                                        <div class="rtv-edit-grid">
+                                            <div>
+                                                <label class="rtv-edit-label">WO Number <span class="text-danger">*</span></label>
+                                                <input type="text" id="drWoNumber" class="form-control form-control-sm">
+                                            </div>
+                                            <div>
+                                                <label class="rtv-edit-label">Client Code <span class="text-danger">*</span></label>
+                                                <input type="text" id="drClientCode" class="form-control form-control-sm">
+                                            </div>
+                                        </div>
+                                        <div class="rtv-edit-grid">
+                                            <div>
+                                                <label class="rtv-edit-label">Original Processor <span class="text-danger">*</span></label>
+                                                <select id="drOriginalProcessorId" class="form-select form-select-sm">
+                                                    <option value="">-- Select Employee --</option>
+                                                    <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name + ' (' + emp.id + ')'}"></option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="rtv-edit-label">RTV Solved By</label>
+                                                <select id="drRtvSolvedById" class="form-select form-select-sm">
+                                                    <option value="">-- Unassigned --</option>
+                                                    <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name + ' (' + emp.id + ')'}"></option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="rtv-edit-grid">
+                                            <div>
+                                                <label class="rtv-edit-label">Issue From <span class="text-danger">*</span></label>
+                                                <select id="drIssueFrom" class="form-select form-select-sm">
+                                                    <option value="CLIENT">CLIENT</option>
+                                                    <option value="RVM">RVM</option>
+                                                    <option value="CT">CT</option>
+                                                    <option value="PROCESSOR">PROCESSOR</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="rtv-edit-label">RTV Status</label>
+                                                <select id="drRtvStatus" class="form-select form-select-sm">
+                                                    <option value="ON_PROCESS">On Process</option>
+                                                    <option value="WAITING_FOR_UPDATE">Waiting for Update</option>
+                                                    <option value="FOLLOW_UP">Follow Up</option>
+                                                    <option value="SOLVED">Solved</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="rtv-edit-label">Details <span class="text-danger">*</span></label>
+                                            <textarea id="drDetails" class="form-control form-control-sm" rows="3"></textarea>
+                                        </div>
+                                        <div>
+                                            <label class="rtv-edit-label">Notes</label>
+                                            <textarea id="drNotes" class="form-control form-control-sm" rows="2" placeholder="Additional notes or action steps..."></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="rtvDrTabHistory" style="display: none;">
+                                    <div class="rtv-drawer-hist-bar" id="rtvDrHistFilterBar" style="display: none;">
+                                        <div class="rtv-hist-chips">
+                                            <button type="button" class="rtv-hist-chip is-active" data-filter="ALL" onclick="setDrawerHistoryFilter('ALL')">All (<span id="drHistCountAll">0</span>)</button>
+                                            <button type="button" class="rtv-hist-chip" data-filter="UPDATES" onclick="setDrawerHistoryFilter('UPDATES')">Updates (<span id="drHistCountUpdates">0</span>)</button>
+                                            <button type="button" class="rtv-hist-chip" data-filter="LIFECYCLE" onclick="setDrawerHistoryFilter('LIFECYCLE')">Lifecycle (<span id="drHistCountLifecycle">0</span>)</button>
+                                        </div>
+                                        <span style="font-size: 0.68rem; color: #6B7280;">Newest</span>
+                                    </div>
+                                    <div class="rtv-drawer-hist-body" id="rtvDrHistTimeline">
+                                        <div class="text-muted text-center py-4 small">Select a record to view history.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rtv-drawer-foot" id="rtvDrFooter" style="display: none;">
+                                <button type="button" class="btn btn-sm rtv-btn-primary flex-fill" id="rtvDrEditBtn">
+                                    <i class="fas fa-edit me-1"></i>Edit Record
+                                </button>
+                                <button type="button" class="btn btn-sm rtv-btn-danger-outline rtv-hold-btn px-3" id="rtvDrDelBtn" title="Hold 3 seconds to delete">
+                                    <span class="rtv-hold-lbl"><i class="fas fa-trash-alt me-1"></i>Hold to Delete</span>
+                                    <span class="rtv-hold-track"><span class="rtv-hold-bar"></span></span>
+                                </button>
+                            </div>
+                            <div class="rtv-drawer-foot" id="rtvDrEditFooter" style="display: none;">
+                                <button type="button" class="btn btn-sm rtv-btn-outline px-3" onclick="exitDrawerEditMode()">
+                                    Cancel
+                                </button>
+                                <button type="button" class="btn btn-sm rtv-btn-primary flex-fill" id="rtvDrSaveBtn" onclick="saveDrawerEdit()">
+                                    <i class="fas fa-save me-1"></i>Save Changes
+                                </button>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
             </div>
 
-            <!-- RTV Data Table -->
-            <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="rtvTable">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3" data-sort="woNumber" onclick="sortTable('woNumber')" style="cursor: pointer; user-select: none;">
-                                    WO Number <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="clientCode" onclick="sortTable('clientCode')" style="cursor: pointer; user-select: none;">
-                                    Client Code <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="originalProcessor" onclick="sortTable('originalProcessor')" style="cursor: pointer; user-select: none;">
-                                    Original Processor <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="rtvSolvedBy" onclick="sortTable('rtvSolvedBy')" style="cursor: pointer; user-select: none;">
-                                    RTV Solved By <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="issueFrom" onclick="sortTable('issueFrom')" style="cursor: pointer; user-select: none;">
-                                    Issue From <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="rtvStatus" onclick="sortTable('rtvStatus')" style="cursor: pointer; user-select: none;">
-                                    Status <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="createdAt" onclick="sortTable('createdAt')" style="cursor: pointer; user-select: none;">
-                                    Created Date <i class="fas fa-sort-down sort-icon text-primary ms-1"></i>
-                                </th>
-                                <th data-sort="details" onclick="sortTable('details')" style="cursor: pointer; user-select: none;">
-                                    Details <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th data-sort="notes" onclick="sortTable('notes')" style="cursor: pointer; user-select: none;">
-                                    Notes <i class="fas fa-sort sort-icon text-muted opacity-50 ms-1"></i>
-                                </th>
-                                <th class="text-end pe-3">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rtvTableBody">
-                            <tr>
-                                <td colspan="10" class="text-center py-4 text-muted">
-                                    <i class="fas fa-spinner fa-spin me-2"></i>Loading RTV records...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Add / Edit RTV Modal -->
-            <div class="modal fade" id="rtvModal" tabindex="-1" aria-hidden="true">
+            <!-- Add / Edit RTV Modal (Add RTV & Mobile fallback) -->
+            <div class="modal fade rtv-form-modal" id="rtvModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-centered">
-                    <div class="modal-content border-0 shadow">
-                        <div class="modal-header bg-light">
-                            <h5 class="modal-title fw-bold" id="rtvModalTitle"><i class="fas fa-plus-circle me-2 text-primary"></i>Add RTV Record</h5>
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rtv-hist-icon"><i class="fas fa-plus"></i></span>
+                                <h5 class="modal-title fw-bold mb-0" style="font-size: 0.96rem;" id="rtvModalTitle">Add RTV Record</h5>
+                            </div>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body p-4">
@@ -300,10 +394,10 @@
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold">RTV Status</label>
                                     <select id="rtvStatus" class="form-select">
-                                        <option value="ON_PROCESS">ON_PROCESS</option>
-                                        <option value="WAITING_FOR_UPDATE">WAITING_FOR_UPDATE</option>
-                                        <option value="FOLLOW_UP">FOLLOW_UP</option>
-                                        <option value="SOLVED">SOLVED</option>
+                                        <option value="ON_PROCESS">On Process</option>
+                                        <option value="WAITING_FOR_UPDATE">Waiting for Update</option>
+                                        <option value="FOLLOW_UP">Follow Up</option>
+                                        <option value="SOLVED">Solved</option>
                                     </select>
                                 </div>
                             </div>
@@ -318,21 +412,35 @@
                                 <textarea id="notes" class="form-control" rows="2" placeholder="Additional notes or action steps..."></textarea>
                             </div>
                         </div>
-                        <div class="modal-footer bg-light">
-                            <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancel</button>
-                            <button type="button" class="btn btn-primary px-4" onclick="saveRtvRecord()"><i class="fas fa-save me-1"></i> Save RTV Record</button>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm rtv-btn-outline px-3" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-sm rtv-btn-primary px-4" onclick="saveRtvRecord()"><i class="fas fa-save me-1"></i> Save RTV Record</button>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Lifecycle History Modal -->
-            <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+            <div class="modal fade rtv-history-modal" id="historyModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                    <div class="modal-content border-0 shadow">
-                        <div class="modal-header bg-light">
-                            <h5 class="modal-title fw-bold" id="historyModalTitle"><i class="fas fa-history me-2 text-info"></i>RTV Lifecycle Audit Trail</h5>
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rtv-hist-icon"><i class="fas fa-history"></i></span>
+                                <div>
+                                    <h5 class="modal-title fw-bold mb-0" style="font-size: 0.96rem;" id="historyModalTitle">Lifecycle History</h5>
+                                    <div class="rtv-hist-subtitle" id="historyModalSubtitle">Loading events...</div>
+                                </div>
+                            </div>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="rtv-hist-filterbar" id="historyFilterBar" style="display: none;">
+                            <div class="rtv-hist-chips">
+                                <button type="button" class="rtv-hist-chip is-active" data-filter="ALL" onclick="filterHistoryLogs('ALL')">All (<span id="histCountAll">0</span>)</button>
+                                <button type="button" class="rtv-hist-chip" data-filter="UPDATES" onclick="filterHistoryLogs('UPDATES')">Updates (<span id="histCountUpdates">0</span>)</button>
+                                <button type="button" class="rtv-hist-chip" data-filter="LIFECYCLE" onclick="filterHistoryLogs('LIFECYCLE')">Lifecycle (<span id="histCountLifecycle">0</span>)</button>
+                            </div>
+                            <span style="font-size: 0.71rem; color: #6B7280;">Newest first</span>
                         </div>
                         <div class="modal-body p-4">
                             <div id="historyTimelineContainer">
@@ -442,56 +550,215 @@
                 }
             }
 
-            function renderTable(records) {
-                const tbody = document.getElementById('rtvTableBody');
-                if (records.length === 0) {
-                    tbody.innerHTML = `
-                        <tr><td colspan="10" class="text-center py-4 text-muted"><i class="fas fa-inbox fa-2x d-block mb-2 text-black-50"></i>No RTV records found</td></tr>
-                    `;
+            let activeRtvId = null;
+
+            function selectKpiStatus(statusVal) {
+                document.getElementById('statusFilter').value = statusVal;
+                syncKpiChipFromSelect();
+                filterRtvRecords();
+            }
+
+            function syncKpiChipFromSelect() {
+                const val = document.getElementById('statusFilter').value || '';
+                document.querySelectorAll('#rtvKpiBar .rtv-kpi-chip').forEach(btn => {
+                    btn.classList.toggle('is-active', (btn.getAttribute('data-status') || '') === val);
+                });
+            }
+
+            function applySortSelect(val) {
+                const parts = String(val || 'createdAt:desc').split(':');
+                currentSortColumn = parts[0];
+                currentSortDirection = parts[1] || 'desc';
+                filterRtvRecords();
+            }
+
+            function getCleanStatusPill(status) {
+                switch (status) {
+                    case 'SOLVED':
+                        return '<span class="rtv-pill rtv-pill--solved"><i class="fas fa-check-circle"></i>SOLVED</span>';
+                    case 'FOLLOW_UP':
+                        return '<span class="rtv-pill rtv-pill--followup"><i class="fas fa-clock"></i>FOLLOW UP</span>';
+                    case 'WAITING_FOR_UPDATE':
+                        return '<span class="rtv-pill rtv-pill--waiting"><i class="fas fa-hourglass-half"></i>WAITING</span>';
+                    default:
+                        return '<span class="rtv-pill rtv-pill--process"><i class="fas fa-cog"></i>ON PROCESS</span>';
+                }
+            }
+
+            function selectRtvCard(id) {
+                activeRtvId = id;
+                const r = allRecords.find(x => x.id === id);
+                document.querySelectorAll('#rtvTableBody .rtv-card-item').forEach(el => {
+                    el.classList.toggle('is-selected', Number(el.getAttribute('data-rtv-id')) === id);
+                });
+                const footer = document.getElementById('rtvDrFooter');
+                if (!r) {
+                    document.getElementById('rtvDrWo').textContent = 'Select a record';
+                    document.getElementById('rtvDrDate').textContent = '—';
+                    document.getElementById('rtvDrStatus').innerHTML = '—';
+                    document.getElementById('rtvDrClient').textContent = '—';
+                    document.getElementById('rtvDrIssue').innerHTML = '—';
+                    document.getElementById('rtvDrProcessor').textContent = '—';
+                    document.getElementById('rtvDrSolvedBy').textContent = '—';
+                    document.getElementById('rtvDrDetails').textContent = '—';
+                    document.getElementById('rtvDrNotes').textContent = '—';
+                    if (footer) footer.style.display = 'none';
+                    return;
+                }
+                const createdDate = r.createdAt ? new Date(r.createdAt).toLocaleString() : 'N/A';
+                document.getElementById('rtvDrWo').textContent = 'WO: ' + (r.woNumber || '—');
+                document.getElementById('rtvDrDate').textContent = 'Created ' + createdDate;
+                document.getElementById('rtvDrStatus').innerHTML = getCleanStatusPill(r.rtvStatus);
+                document.getElementById('rtvDrClient').textContent = r.clientCode || '—';
+                document.getElementById('rtvDrIssue').innerHTML = r.issueFrom ? '<span class="rtv-pill">' + escapeHtml(r.issueFrom) + '</span>' : '—';
+                document.getElementById('rtvDrProcessor').textContent = r.originalProcessor ? r.originalProcessor.name : 'Unassigned';
+                document.getElementById('rtvDrSolvedBy').textContent = r.rtvSolvedBy ? r.rtvSolvedBy.name : 'Unassigned';
+                document.getElementById('rtvDrDetails').textContent = r.details || 'No details provided.';
+                document.getElementById('rtvDrNotes').textContent = r.notes || 'No notes yet.';
+                if (footer) {
+                    footer.style.display = 'flex';
+                    document.getElementById('rtvDrEditBtn').onclick = () => enterDrawerEditMode(r.id);
+                    const delBtn = document.getElementById('rtvDrDelBtn');
+                    wireHoldDelete(delBtn, r.id, '<i class="fas fa-trash-alt me-1"></i>Hold to Delete');
+                }
+                exitDrawerEditMode();
+                loadDrawerHistory(r.id);
+            }
+
+            function enterDrawerEditMode(id) {
+                const r = allRecords.find(x => x.id === id);
+                if (!r) return;
+                setDrawerTab('details');
+                document.getElementById('drWoNumber').value = r.woNumber || '';
+                document.getElementById('drClientCode').value = r.clientCode || '';
+                document.getElementById('drOriginalProcessorId').value = r.originalProcessor ? r.originalProcessor.id : '';
+                document.getElementById('drRtvSolvedById').value = r.rtvSolvedBy ? r.rtvSolvedBy.id : '';
+                document.getElementById('drIssueFrom').value = r.issueFrom || 'CLIENT';
+                document.getElementById('drRtvStatus').value = r.rtvStatus || 'ON_PROCESS';
+                document.getElementById('drDetails').value = r.details || '';
+                document.getElementById('drNotes').value = r.notes || '';
+
+                document.getElementById('rtvDrViewMode').style.display = 'none';
+                document.getElementById('rtvDrEditMode').style.display = 'flex';
+                document.getElementById('rtvDrFooter').style.display = 'none';
+                document.getElementById('rtvDrEditFooter').style.display = 'flex';
+            }
+
+            function exitDrawerEditMode() {
+                const editMode = document.getElementById('rtvDrEditMode');
+                const viewMode = document.getElementById('rtvDrViewMode');
+                const editFooter = document.getElementById('rtvDrEditFooter');
+                const footer = document.getElementById('rtvDrFooter');
+                if (editMode) editMode.style.display = 'none';
+                if (viewMode) viewMode.style.display = 'block';
+                if (editFooter) editFooter.style.display = 'none';
+                if (footer && activeRtvId) footer.style.display = 'flex';
+            }
+
+            function saveDrawerEdit() {
+                if (!activeRtvId) return;
+                const payload = {
+                    woNumber: document.getElementById('drWoNumber').value.trim(),
+                    clientCode: document.getElementById('drClientCode').value.trim(),
+                    originalProcessorId: document.getElementById('drOriginalProcessorId').value,
+                    rtvSolvedById: document.getElementById('drRtvSolvedById').value,
+                    issueFrom: document.getElementById('drIssueFrom').value,
+                    rtvStatus: document.getElementById('drRtvStatus').value,
+                    details: document.getElementById('drDetails').value.trim(),
+                    notes: document.getElementById('drNotes').value.trim()
+                };
+
+                if (!payload.woNumber || !payload.clientCode || !payload.originalProcessorId || !payload.issueFrom || !payload.details) {
+                    alert("Please fill in all mandatory fields: WO Number, Client Code, Original Processor, Issue From, and Details.");
                     return;
                 }
 
-                tbody.innerHTML = records.map(r => {
-                    const statusBadge = getStatusBadge(r.rtvStatus);
-                    const procName = r.originalProcessor ? r.originalProcessor.name : '<span class="text-muted fst-italic">Unassigned</span>';
-                    const solvedName = r.rtvSolvedBy ? r.rtvSolvedBy.name : '<span class="text-muted fst-italic">Unassigned</span>';
-                    const createdDate = r.createdAt ? new Date(r.createdAt).toLocaleString() : 'N/A';
+                const saveBtn = document.getElementById('rtvDrSaveBtn');
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
+
+                const targetId = activeRtvId;
+                fetch(`/api/rtv-sheet/${targetId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error("Failed to save RTV record");
+                    return res.json();
+                })
+                .then(() => {
+                    delete drawerHistoryCache[targetId];
+                    exitDrawerEditMode();
+                    loadRtvRecords();
+                })
+                .catch(err => alert("Error: " + err.message))
+                .finally(() => {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fas fa-save me-1"></i>Save Changes';
+                });
+            }
+
+            function renderTable(records) {
+                const feed = document.getElementById('rtvTableBody');
+                if (records.length === 0) {
+                    feed.innerHTML = `
+                        <div class="bg-white border rounded-3 text-center py-5 small" style="color: #6B7280;">
+                            <i class="fas fa-inbox fa-2x d-block mb-2 opacity-50"></i>
+                            <div class="fw-bold" style="color: #374151;">No RTV records found</div>
+                            <div class="mt-1">Try adjusting your filters or add a new RTV record.</div>
+                        </div>
+                    `;
+                    selectRtvCard(null);
+                    return;
+                }
+
+                const stillExists = activeRtvId && records.some(r => r.id === activeRtvId);
+                if (!stillExists) activeRtvId = records[0].id;
+
+                feed.innerHTML = records.map(r => {
+                    const statusBadge = getCleanStatusPill(r.rtvStatus);
+                    const procName = r.originalProcessor ? escapeHtml(r.originalProcessor.name) : 'Unassigned';
+                    const solvedName = r.rtvSolvedBy ? escapeHtml(r.rtvSolvedBy.name) : 'Unassigned';
+                    const shortDate = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A';
+                    const isSel = r.id === activeRtvId;
 
                     return `
-                        <tr>
-                            <td class="ps-3 fw-bold text-primary">${escapeHtml(r.woNumber)}</td>
-                            <td><span class="badge bg-light text-dark border">${escapeHtml(r.clientCode)}</span></td>
-                            <td>${procName}</td>
-                            <td>${solvedName}</td>
-                            <td><span class="badge badge-issue-from">${r.issueFrom}</span></td>
-                            <td>${statusBadge}</td>
-                            <td><small class="text-muted"><i class="far fa-calendar-alt me-1"></i>${createdDate}</small></td>
-                            <td style="min-width: 180px; max-width: 320px;">
-                                <div style="white-space: normal; word-break: break-word;">
-                                    ${escapeHtml(r.details || 'No details')}
+                        <div class="rtv-card-item ${isSel ? 'is-selected' : ''}" data-rtv-id="${r.id}" onclick="selectRtvCard(${r.id})">
+                            <div class="rtv-card-row">
+                                <div class="rtv-card-title">
+                                    <span>WO: ${escapeHtml(r.woNumber || '—')}</span>
+                                    <span class="rtv-pill">${escapeHtml(r.issueFrom || '—')}</span>
                                 </div>
-                            </td>
-                            <td style="min-width: 150px; max-width: 250px;">
-                                <div class="text-secondary" style="white-space: normal; word-break: break-word;">
-                                    ${r.notes ? escapeHtml(r.notes) : '<span class="text-muted fst-italic">None</span>'}
+                                ${statusBadge}
+                            </div>
+                            <div class="rtv-card-row">
+                                <div class="rtv-card-meta">
+                                    Client <strong>${escapeHtml(r.clientCode || '—')}</strong> &middot; ${procName} &rarr; <strong>${solvedName}</strong>
                                 </div>
-                            </td>
-                            <td class="text-end pe-3">
-                                <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-outline-info" onclick="viewLifecycleHistory(${r.id})" title="View Lifecycle History">
-                                        <i class="fas fa-history"></i>
-                                    </button>
-                                    <button class="btn btn-outline-primary" onclick="openEditRtvModal(${r.id})" title="Edit RTV">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-outline-danger" onclick="deleteRtvRecord(${r.id})" title="Delete RTV">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                                <span class="small flex-shrink-0" style="color: #6B7280; font-size: 0.72rem;">${shortDate}</span>
+                            </div>
+                            <div class="rtv-card-mobile-actions d-lg-none">
+                                <button type="button" class="btn btn-sm rtv-btn-outline flex-fill" onclick="event.stopPropagation(); viewLifecycleHistory(${r.id})">
+                                    <i class="fas fa-history me-1"></i>History
+                                </button>
+                                <button type="button" class="btn btn-sm rtv-btn-primary flex-fill" onclick="event.stopPropagation(); openEditRtvModal(${r.id})">
+                                    <i class="fas fa-edit me-1"></i>Edit
+                                </button>
+                                <button type="button" class="btn btn-sm rtv-btn-danger-outline rtv-hold-btn px-2" data-mob-del="${r.id}" onclick="event.stopPropagation();" title="Hold 3s to delete">
+                                    <span class="rtv-hold-lbl"><i class="fas fa-trash-alt"></i></span>
+                                    <span class="rtv-hold-track"><span class="rtv-hold-bar"></span></span>
+                                </button>
+                            </div>
+                        </div>
                     `;
                 }).join('');
+
+                feed.querySelectorAll('[data-mob-del]').forEach(btn => {
+                    wireHoldDelete(btn, Number(btn.getAttribute('data-mob-del')), '<i class="fas fa-trash-alt"></i>');
+                });
+
+                selectRtvCard(activeRtvId);
             }
 
             function getStatusBadge(status) {
@@ -561,6 +828,7 @@
                 document.getElementById('solvedByFilter').value = '';
                 document.getElementById('startDateFilter').value = '';
                 document.getElementById('endDateFilter').value = '';
+                syncKpiChipFromSelect();
                 filterRtvRecords();
             }
 
@@ -676,7 +944,7 @@
                 document.getElementById('details').value = '';
                 document.getElementById('notes').value = '';
 
-                document.getElementById('rtvModalTitle').innerHTML = '<i class="fas fa-plus-circle me-2 text-primary"></i>Add RTV Record';
+                document.getElementById('rtvModalTitle').textContent = 'Add RTV Record';
                 rtvModal.show();
             }
 
@@ -694,7 +962,7 @@
                 document.getElementById('details').value = record.details || '';
                 document.getElementById('notes').value = record.notes || '';
 
-                document.getElementById('rtvModalTitle').innerHTML = '<i class="fas fa-edit me-2 text-primary"></i>Edit RTV Record';
+                document.getElementById('rtvModalTitle').textContent = 'Edit RTV Record';
                 rtvModal.show();
             }
 
@@ -729,102 +997,360 @@
                     return res.json();
                 })
                 .then(() => {
+                    if (id) delete drawerHistoryCache[id];
                     rtvModal.hide();
                     loadRtvRecords();
                 })
                 .catch(err => alert("Error: " + err.message));
             }
 
-            function deleteRtvRecord(id) {
-                if (!confirm("Are you sure you want to delete this RTV record? This action will be logged in the audit trail.")) return;
+            const HOLD_DURATION_MS = 3000;
+            const holdStateMap = new WeakMap();
+
+            function resetHoldButton(btn) {
+                if (!btn) return;
+                const st = holdStateMap.get(btn);
+                if (st) {
+                    if (st.rafId) cancelAnimationFrame(st.rafId);
+                    st.rafId = null;
+                    btn.classList.remove('is-holding', 'is-fill-past-mid');
+                    const bar = btn.querySelector('.rtv-hold-bar');
+                    const lbl = btn.querySelector('.rtv-hold-lbl');
+                    if (bar) bar.style.width = '0%';
+                    if (lbl) lbl.innerHTML = st.baseHtml;
+                }
+            }
+
+            function wireHoldDelete(btn, id, baseHtml) {
+                if (!btn) return;
+                resetHoldButton(btn);
+                btn.disabled = false;
+
+                const lbl = btn.querySelector('.rtv-hold-lbl');
+                const bar = btn.querySelector('.rtv-hold-bar');
+                if (lbl) lbl.innerHTML = baseHtml;
+                if (bar) bar.style.width = '0%';
+
+                const state = { rafId: null, startTs: 0, baseHtml, busy: false, id };
+                holdStateMap.set(btn, state);
+
+                if (!btn.dataset.holdBound) {
+                    btn.dataset.holdBound = '1';
+
+                    const cancel = () => {
+                        const s = holdStateMap.get(btn);
+                        if (!s || s.busy) return;
+                        resetHoldButton(btn);
+                    };
+
+                    btn.addEventListener('pointerdown', (e) => {
+                        const s = holdStateMap.get(btn);
+                        if (!s || s.busy) return;
+                        e.stopPropagation();
+                        e.preventDefault();
+                        s.startTs = performance.now();
+                        btn.classList.add('is-holding');
+
+                        const tick = (ts) => {
+                            const cur = holdStateMap.get(btn);
+                            if (!cur || cur.busy) return;
+                            const elapsed = ts - cur.startTs;
+                            const pct = Math.min(1, elapsed / HOLD_DURATION_MS);
+                            const rem = Math.max(0, (HOLD_DURATION_MS - elapsed) / 1000).toFixed(1);
+                            const b = btn.querySelector('.rtv-hold-bar');
+                            const l = btn.querySelector('.rtv-hold-lbl');
+                            if (b) b.style.width = (pct * 100) + '%';
+                            btn.classList.toggle('is-fill-past-mid', pct > 0.45);
+                            if (l) l.innerHTML = `<i class="fas fa-trash-alt me-1"></i>Hold ${rem}s`;
+
+                            if (pct >= 1) {
+                                cur.rafId = null;
+                                cur.busy = true;
+                                btn.classList.remove('is-holding');
+                                executeDeleteRtv(cur.id, btn);
+                                return;
+                            }
+                            cur.rafId = requestAnimationFrame(tick);
+                        };
+                        s.rafId = requestAnimationFrame(tick);
+                    });
+
+                    btn.addEventListener('pointerup', cancel);
+                    btn.addEventListener('pointerleave', cancel);
+                    btn.addEventListener('pointercancel', cancel);
+                    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+                }
+            }
+
+            function executeDeleteRtv(id, btnEl) {
+                const lbl = btnEl ? btnEl.querySelector('.rtv-hold-lbl') : null;
+                if (btnEl) btnEl.disabled = true;
+                if (lbl) lbl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Deleting...';
+
+                const rec = allRecords.find(x => x.id === id);
+                const woLabel = rec ? rec.woNumber : id;
 
                 fetch(`/api/rtv-sheet/${id}`, { method: 'DELETE' })
                     .then(res => {
                         if (!res.ok) throw new Error("Failed to delete record");
+                        delete drawerHistoryCache[id];
                         loadRtvRecords();
+                        showRtvToast(`WO "${woLabel}" moved to Deleted History.`, 'success');
                     })
-                    .catch(err => alert("Error: " + err.message));
+                    .catch(err => {
+                        const s = holdStateMap.get(btnEl);
+                        if (s) s.busy = false;
+                        if (btnEl) btnEl.disabled = false;
+                        resetHoldButton(btnEl);
+                        showRtvToast("Error: " + err.message, 'danger');
+                    });
+            }
+
+            function showRtvToast(message, type) {
+                const existing = document.getElementById('rtvToast');
+                if (existing) existing.remove();
+
+                const toast = document.createElement('div');
+                toast.id = 'rtvToast';
+                toast.className = 'rtv-deleted-toast' + (type === 'danger' ? ' is-danger' : '');
+                toast.innerHTML = `<i class="fas ${type === 'danger' ? 'fa-exclamation-circle' : 'fa-check-circle'} me-2"></i>${escapeHtml(message)}`;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 260);
+                }, 3600);
+            }
+
+            let currentHistoryLogs = [];
+            let currentHistoryFilter = 'ALL';
+            let drawerHistoryCache = {};
+            let drawerHistoryLogs = [];
+            let drawerHistoryFilter = 'ALL';
+
+            function setDrawerTab(tab) {
+                const isHist = tab === 'history';
+                if (isHist) exitDrawerEditMode();
+                document.querySelectorAll('#rtvDrTabs .rtv-drawer-tab').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tab);
+                });
+                document.getElementById('rtvDrTabDetails').style.display = isHist ? 'none' : 'block';
+                document.getElementById('rtvDrTabHistory').style.display = isHist ? 'block' : 'none';
+                if (isHist && activeRtvId) {
+                    renderDrawerHistory();
+                }
+            }
+
+            function setDrawerHistoryFilter(filter) {
+                drawerHistoryFilter = filter;
+                document.querySelectorAll('#rtvDrHistFilterBar .rtv-hist-chip').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-filter') === filter);
+                });
+                renderDrawerHistory();
+            }
+
+            function loadDrawerHistory(id) {
+                const badge = document.getElementById('rtvDrHistCount');
+                const filterBar = document.getElementById('rtvDrHistFilterBar');
+                const timeline = document.getElementById('rtvDrHistTimeline');
+                if (!id) {
+                    badge.textContent = '0';
+                    filterBar.style.display = 'none';
+                    drawerHistoryLogs = [];
+                    timeline.innerHTML = `<div class="text-muted text-center py-4 small">Select a record to view history.</div>`;
+                    return;
+                }
+
+                if (drawerHistoryCache[id]) {
+                    drawerHistoryLogs = drawerHistoryCache[id];
+                    syncDrawerHistoryMeta();
+                    renderDrawerHistory();
+                    return;
+                }
+
+                badge.textContent = '…';
+                filterBar.style.display = 'none';
+                timeline.innerHTML = `<div class="text-center py-4 small text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading history...</div>`;
+
+                fetch(`/api/rtv-sheet/${id}/history`)
+                    .then(res => res.json())
+                    .then(logs => {
+                        const list = Array.isArray(logs) ? logs : [];
+                        drawerHistoryCache[id] = list;
+                        if (activeRtvId !== id) return;
+                        drawerHistoryLogs = list;
+                        syncDrawerHistoryMeta();
+                        renderDrawerHistory();
+                    })
+                    .catch(err => {
+                        if (activeRtvId !== id) return;
+                        badge.textContent = '!';
+                        timeline.innerHTML = `<div class="text-danger text-center py-4 small">Failed to load history: ${escapeHtml(err.message)}</div>`;
+                    });
+            }
+
+            function syncDrawerHistoryMeta() {
+                const badge = document.getElementById('rtvDrHistCount');
+                const filterBar = document.getElementById('rtvDrHistFilterBar');
+                const total = drawerHistoryLogs.length;
+                badge.textContent = total;
+                if (total === 0) {
+                    filterBar.style.display = 'none';
+                    return;
+                }
+                const updates = drawerHistoryLogs.filter(l => isUpdateAction(l.actionType)).length;
+                document.getElementById('drHistCountAll').textContent = total;
+                document.getElementById('drHistCountUpdates').textContent = updates;
+                document.getElementById('drHistCountLifecycle').textContent = total - updates;
+                filterBar.style.display = 'flex';
+            }
+
+            function renderDrawerHistory() {
+                const timeline = document.getElementById('rtvDrHistTimeline');
+                if (drawerHistoryLogs.length === 0) {
+                    timeline.innerHTML = `<div class="text-muted text-center py-4 small">No audit logs recorded for this record.</div>`;
+                    return;
+                }
+                timeline.innerHTML = buildHistoryTimelineHtml(drawerHistoryLogs, drawerHistoryFilter);
+            }
+
+            function isUpdateAction(action) {
+                return action === 'UPDATED' || action === 'STATUS_CHANGED';
+            }
+
+            function getHistoryActionMeta(action) {
+                switch (action) {
+                    case 'CREATED':
+                        return { pill: 'rtv-act-created', dot: 'rtv-dot-created', label: 'CREATED' };
+                    case 'STATUS_CHANGED':
+                        return { pill: 'rtv-act-status', dot: 'rtv-dot-status', label: 'STATUS CHANGED' };
+                    case 'DELETED':
+                        return { pill: 'rtv-act-deleted', dot: 'rtv-dot-deleted', label: 'DELETED' };
+                    case 'RESTORED':
+                        return { pill: 'rtv-act-restored', dot: 'rtv-dot-restored', label: 'RESTORED' };
+                    case 'UPDATED':
+                    default:
+                        return { pill: 'rtv-act-updated', dot: 'rtv-dot-updated', label: action || 'UPDATED' };
+                }
+            }
+
+            function buildHistoryTimelineHtml(logs, filter) {
+                const filtered = logs.filter(log => {
+                    if (filter === 'UPDATES') return isUpdateAction(log.actionType);
+                    if (filter === 'LIFECYCLE') return !isUpdateAction(log.actionType);
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    return `<div class="text-muted text-center py-4 small">No events match this filter.</div>`;
+                }
+
+                const groups = [];
+                const groupMap = new Map();
+                filtered.forEach(log => {
+                    const dt = log.timestamp ? new Date(log.timestamp) : null;
+                    const dateKey = dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Unknown Date';
+                    if (!groupMap.has(dateKey)) {
+                        const group = { dateKey, items: [] };
+                        groupMap.set(dateKey, group);
+                        groups.push(group);
+                    }
+                    groupMap.get(dateKey).items.push(log);
+                });
+
+                return groups.map(group => `
+                    <div class="rtv-hist-date-group">
+                        <span>${escapeHtml(group.dateKey)}</span>
+                        <span class="rtv-hist-date-line"></span>
+                    </div>
+                    <div class="rtv-tl">
+                        ${group.items.map(log => {
+                            const meta = getHistoryActionMeta(log.actionType);
+                            const dt = log.timestamp ? new Date(log.timestamp) : null;
+                            const timeStr = dt ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
+                            const actor = escapeHtml(log.actorFullName || log.actorUsername || 'System');
+                            const hasDiff = log.fieldName && log.fieldName !== 'RECORD';
+
+                            return `
+                                <div class="rtv-tl-item">
+                                    <span class="rtv-tl-dot ${meta.dot}"></span>
+                                    <div class="rtv-tl-head">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="rtv-hist-pill ${meta.pill}">${escapeHtml(meta.label)}</span>
+                                            <span class="rtv-tl-actor">${actor}</span>
+                                        </div>
+                                        <span class="rtv-tl-time">${escapeHtml(timeStr)}</span>
+                                    </div>
+                                    ${hasDiff ? `
+                                        <div class="rtv-diff-row">
+                                            <span class="rtv-diff-field">${escapeHtml(log.fieldName)}:</span>
+                                            <span class="rtv-diff-old">${escapeHtml(log.oldValue || 'Empty')}</span>
+                                            <span class="text-muted">&rarr;</span>
+                                            <span class="rtv-diff-new">${escapeHtml(log.newValue || 'Empty')}</span>
+                                        </div>
+                                    ` : `
+                                        <p class="rtv-tl-desc">${escapeHtml(log.changeDescription || '')}</p>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `).join('');
+            }
+
+            function filterHistoryLogs(filter) {
+                currentHistoryFilter = filter;
+                document.querySelectorAll('#historyFilterBar .rtv-hist-chip').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-filter') === filter);
+                });
+                renderHistoryTimeline();
+            }
+
+            function renderHistoryTimeline() {
+                document.getElementById('historyTimelineContainer').innerHTML = buildHistoryTimelineHtml(currentHistoryLogs, currentHistoryFilter);
             }
 
             function viewLifecycleHistory(id) {
                 const record = allRecords.find(r => r.id === id);
                 const container = document.getElementById('historyTimelineContainer');
-                container.innerHTML = `<div class="text-center py-4"><i class="fas fa-spinner fa-spin me-2"></i>Loading history...</div>`;
-                
-                document.getElementById('historyModalTitle').innerHTML = `
-                    <i class="fas fa-history me-2 text-info"></i>Lifecycle History: <span class="text-primary">${record ? escapeHtml(record.woNumber) : ''}</span>
-                `;
+                const filterBar = document.getElementById('historyFilterBar');
+                const subtitle = document.getElementById('historyModalSubtitle');
+
+                currentHistoryLogs = [];
+                currentHistoryFilter = 'ALL';
+                filterBar.style.display = 'none';
+                subtitle.textContent = 'Loading events...';
+                container.innerHTML = `<div class="text-center py-4 small text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading history...</div>`;
+
+                document.getElementById('historyModalTitle').textContent = `Lifecycle History · WO ${record ? record.woNumber : ''}`;
                 historyModal.show();
 
                 fetch(`/api/rtv-sheet/${id}/history`)
                     .then(res => res.json())
                     .then(logs => {
-                        if (logs.length === 0) {
-                            container.innerHTML = `<div class="text-muted text-center py-4">No audit logs recorded for this record.</div>`;
+                        currentHistoryLogs = Array.isArray(logs) ? logs : [];
+                        if (currentHistoryLogs.length === 0) {
+                            subtitle.textContent = '0 events recorded';
+                            container.innerHTML = `<div class="text-muted text-center py-4 small">No audit logs recorded for this record.</div>`;
                             return;
                         }
 
-                        container.innerHTML = `
-                            <div class="timeline">
-                                ${logs.map(log => {
-                                    const badgeClass = getActionBadgeClass(log.actionType);
-                                    const iconClass = getActionIcon(log.actionType);
-                                    const formattedTime = new Date(log.timestamp).toLocaleString();
+                        const updatesCount = currentHistoryLogs.filter(l => isUpdateAction(l.actionType)).length;
+                        const lifecycleCount = currentHistoryLogs.length - updatesCount;
+                        const latestActor = currentHistoryLogs[0].actorFullName || currentHistoryLogs[0].actorUsername || 'System';
 
-                                    return `
-                                        <div class="timeline-item">
-                                            <div class="timeline-icon ${badgeClass}">
-                                                <i class="fas ${iconClass}"></i>
-                                            </div>
-                                            <div class="timeline-card">
-                                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <span class="badge ${badgeClass}">${log.actionType}</span>
-                                                    <small class="text-muted"><i class="far fa-clock me-1"></i>${formattedTime}</small>
-                                                </div>
-                                                <div class="fw-bold text-dark small mb-1">
-                                                    <i class="fas fa-user-circle text-secondary me-1"></i>${escapeHtml(log.actorFullName || log.actorUsername)}
-                                                </div>
-                                                <p class="mb-1 text-secondary small">${escapeHtml(log.changeDescription || '')}</p>
-                                                ${log.fieldName && log.fieldName !== 'RECORD' ? `
-                                                    <div class="mt-2 pt-2 border-top small bg-white p-2 rounded">
-                                                        <span class="fw-bold text-dark">${escapeHtml(log.fieldName)}:</span>
-                                                        <span class="text-danger text-decoration-line-through me-2">${escapeHtml(log.oldValue || 'Empty')}</span>
-                                                        <i class="fas fa-arrow-right text-muted me-2" style="font-size: 0.75rem;"></i>
-                                                        <span class="text-success fw-bold">${escapeHtml(log.newValue || 'Empty')}</span>
-                                                    </div>
-                                                ` : ''}
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
-                        `;
+                        subtitle.textContent = `${currentHistoryLogs.length} events recorded · Last updated by ${latestActor}`;
+                        document.getElementById('histCountAll').textContent = currentHistoryLogs.length;
+                        document.getElementById('histCountUpdates').textContent = updatesCount;
+                        document.getElementById('histCountLifecycle').textContent = lifecycleCount;
+                        filterBar.style.display = 'flex';
+                        filterHistoryLogs('ALL');
                     })
                     .catch(err => {
-                        container.innerHTML = `<div class="text-danger text-center py-4">Failed to load history: ${err.message}</div>`;
+                        subtitle.textContent = 'Failed to load';
+                        container.innerHTML = `<div class="text-danger text-center py-4 small">Failed to load history: ${escapeHtml(err.message)}</div>`;
                     });
-            }
-
-            function getActionBadgeClass(action) {
-                switch (action) {
-                    case 'CREATED': return 'bg-success text-white';
-                    case 'STATUS_CHANGED': return 'bg-warning text-dark';
-                    case 'DELETED': return 'bg-danger text-white';
-                    case 'RESTORED': return 'bg-teal text-white';
-                    case 'UPDATED':
-                    default: return 'bg-primary text-white';
-                }
-            }
-
-            function getActionIcon(action) {
-                switch (action) {
-                    case 'CREATED': return 'fa-plus';
-                    case 'STATUS_CHANGED': return 'fa-exchange-alt';
-                    case 'DELETED': return 'fa-trash';
-                    case 'RESTORED': return 'fa-trash-restore';
-                    case 'UPDATED':
-                    default: return 'fa-edit';
-                }
             }
 
             function escapeHtml(str) {
