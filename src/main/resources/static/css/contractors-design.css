@@ -1,0 +1,386 @@
+/* ==========================================================================
+   Manage Contractors — DESIGN.md (Latex Business Book Standard)
+   Strictly scoped under `.mc-root` for /master-data/contractors ONLY.
+   ========================================================================== */
+
+.mc-root {
+    --mc-primary: #0F6B52;
+    --mc-primary-hover: #0B5541;
+    --mc-primary-soft: #ECFDF5;
+    --mc-primary-border: #A7F3D0;
+
+    --mc-canvas: #F6F7F9;
+    --mc-surface: #FFFFFF;
+    --mc-surface-alt: #F9FAFB;
+    --mc-border: #E5E7EB;
+    --mc-border-strong: #D1D5DB;
+
+    --mc-text: #111827;
+    --mc-text-secondary: #4B5563;
+    --mc-text-muted: #6B7280;
+
+    --mc-success: #15803D;
+    --mc-success-bg: #F0FDF4;
+    --mc-success-border: #BBF7D0;
+
+    --mc-danger: #C81E1E;
+    --mc-danger-bg: #FEF2F2;
+    --mc-danger-border: #FECACA;
+
+    --mc-info: #0369A1;
+    --mc-info-bg: #F0F9FF;
+    --mc-info-border: #BAE6FD;
+
+    --mc-font: 'Noto Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    font-family: var(--mc-font);
+    color: var(--mc-text);
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding-bottom: 96px;
+}
+
+.mc-root *,
+.mc-root *::before,
+.mc-root *::after {
+    box-sizing: border-box;
+}
+
+.mc-root .mc-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* Flat Card Reset */
+.mc-root .card {
+    background: var(--mc-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--mc-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+    overflow: hidden;
+}
+
+.mc-root .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.mc-root .card-header {
+    background: var(--mc-surface) !important;
+    border-bottom: 1px solid var(--mc-border) !important;
+    padding: 0.85rem 1.15rem !important;
+}
+
+.mc-root .card-body {
+    padding: 1.05rem 1.15rem !important;
+}
+
+.mc-root .mc-header-card {
+    border-left: 4px solid var(--mc-primary) !important;
+}
+
+/* Buttons */
+.mc-root .btn {
+    font-family: var(--mc-font) !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+.mc-root .btn:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.mc-root .mc-btn-outline {
+    background: var(--mc-surface) !important;
+    border: 1px solid var(--mc-border) !important;
+    color: var(--mc-text) !important;
+    padding: 0.46rem 0.9rem;
+    font-size: 0.84rem;
+}
+
+.mc-root .mc-btn-outline:hover {
+    background: var(--mc-canvas) !important;
+    border-color: var(--mc-border-strong) !important;
+}
+
+.mc-root .mc-btn-primary {
+    background: var(--mc-primary) !important;
+    border: 1px solid var(--mc-primary) !important;
+    color: #FFFFFF !important;
+    padding: 0.46rem 0.95rem;
+    font-size: 0.84rem;
+}
+
+.mc-root .mc-btn-primary:hover {
+    background: var(--mc-primary-hover) !important;
+    border-color: var(--mc-primary-hover) !important;
+}
+
+.mc-root .mc-icon-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mc-surface);
+    border: 1px solid var(--mc-border);
+    color: var(--mc-text-secondary);
+    font-size: 0.78rem;
+}
+
+.mc-root .mc-icon-btn:hover {
+    background: var(--mc-canvas);
+    color: var(--mc-text);
+    border-color: var(--mc-border-strong);
+}
+
+.mc-root .mc-icon-btn--primary:hover {
+    background: var(--mc-primary-soft);
+    color: var(--mc-primary);
+    border-color: var(--mc-primary-border);
+}
+
+.mc-root .mc-icon-btn--danger {
+    color: var(--mc-danger);
+}
+
+.mc-root .mc-icon-btn--danger:hover {
+    background: var(--mc-danger-bg);
+    color: var(--mc-danger);
+    border-color: var(--mc-danger-border);
+}
+
+.mc-root .mc-icon-btn--success {
+    color: var(--mc-success);
+}
+
+.mc-root .mc-icon-btn--success:hover {
+    background: var(--mc-success-bg);
+    color: var(--mc-success);
+    border-color: var(--mc-success-border);
+}
+
+/* Search Bar */
+.mc-root .mc-search-group {
+    max-width: 320px;
+    width: 100%;
+}
+
+.mc-root .mc-search-group .input-group-text {
+    background: var(--mc-surface-alt) !important;
+    border: 1px solid var(--mc-border) !important;
+    border-right: 0 !important;
+    border-radius: 10px 0 0 10px !important;
+    color: var(--mc-text-muted);
+}
+
+.mc-root .mc-search-group .form-control {
+    font-family: var(--mc-font) !important;
+    background: var(--mc-surface-alt) !important;
+    border: 1px solid var(--mc-border) !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    color: var(--mc-text) !important;
+    font-size: 0.84rem !important;
+    box-shadow: none !important;
+}
+
+.mc-root .mc-search-group .form-control:focus {
+    background: var(--mc-surface) !important;
+    border-color: var(--mc-border) !important;
+}
+
+.mc-root .mc-search-group .mc-search-btn {
+    background: var(--mc-surface) !important;
+    border: 1px solid var(--mc-border) !important;
+    border-radius: 0 10px 10px 0 !important;
+    color: var(--mc-text) !important;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0 0.75rem;
+}
+
+.mc-root .mc-search-group .mc-search-btn:hover {
+    background: var(--mc-canvas) !important;
+}
+
+/* Semantic Pills */
+.mc-root .mc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 0.2rem 0.56rem;
+    border-radius: 9999px;
+    border: 1px solid var(--mc-border);
+    background: var(--mc-canvas);
+    color: var(--mc-text-secondary);
+    white-space: nowrap;
+}
+
+.mc-root .mc-pill--success {
+    background: var(--mc-success-bg);
+    border-color: var(--mc-success-border);
+    color: var(--mc-success);
+}
+
+.mc-root .mc-pill--info {
+    background: var(--mc-info-bg);
+    border-color: var(--mc-info-border);
+    color: var(--mc-info);
+}
+
+.mc-root .mc-pill--primary {
+    background: var(--mc-primary-soft);
+    border-color: var(--mc-primary-border);
+    color: var(--mc-primary);
+}
+
+/* Alerts */
+.mc-root .mc-alert {
+    border-radius: 10px;
+    padding: 0.7rem 0.95rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.mc-root .mc-alert--success {
+    background: var(--mc-success-bg);
+    border: 1px solid var(--mc-success-border);
+    color: var(--mc-success);
+}
+
+.mc-root .mc-alert--danger {
+    background: var(--mc-danger-bg);
+    border: 1px solid var(--mc-danger-border);
+    color: var(--mc-danger);
+}
+
+/* Clean Hairline Table (Navy Header matching Attendance & Leave) */
+.mc-root .table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+    font-size: 0.82rem !important;
+}
+
+.mc-root .table thead th {
+    background: #1B3A57 !important;
+    color: #FFFFFF !important;
+    font-size: 0.69rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    border: 0 !important;
+    padding: 0.68rem 0.8rem !important;
+    white-space: nowrap;
+}
+
+.mc-root .table thead th a {
+    color: #FFFFFF !important;
+    text-decoration: none;
+}
+
+.mc-root .table thead th a:hover {
+    opacity: 0.85;
+}
+
+.mc-root .table tbody tr {
+    background: var(--mc-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    animation: none !important;
+    transform: none !important;
+    border-bottom: 1px solid var(--mc-border) !important;
+}
+
+.mc-root .table tbody tr:hover {
+    background: var(--mc-surface-alt) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.mc-root .table tbody td {
+    padding: 0.72rem 0.8rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--mc-text);
+    vertical-align: top;
+}
+
+.mc-root .mc-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 220px;
+    color: var(--mc-text-secondary);
+    line-height: 1.4;
+}
+
+.mc-root .mc-account-text {
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--mc-text-muted);
+    font-size: 0.74rem;
+    margin-top: 0.22rem;
+}
+
+/* Mobile Stacked Contractor Cards (< 768px) */
+.mc-root .mc-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    background: var(--mc-canvas);
+}
+
+.mc-root .mc-card-item {
+    background: var(--mc-surface);
+    border: 1px solid var(--mc-border);
+    border-radius: 10px;
+    padding: 0.85rem 0.95rem;
+}
+
+.mc-root .mc-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.78rem;
+    color: var(--mc-text-secondary);
+    margin-top: 0.45rem;
+}
+
+.mc-root .mc-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--mc-border);
+}
+
+/* Pagination integration */
+.mc-root .card-footer {
+    background: var(--mc-surface) !important;
+    border-top: 1px solid var(--mc-border) !important;
+    padding: 0.75rem 1.15rem !important;
+}
