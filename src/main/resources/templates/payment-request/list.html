@@ -1051,21 +1051,105 @@
                         setBy('drRefBy', fm.refNumber);
                         setBy('drRemarksBy', fm.remarks);
 
-                        // Activity Timeline
+                        // Date-Grouped Diff Activity Timeline (Case 1)
                         const acts = Array.isArray(d.activities) ? d.activities : [];
-                        document.getElementById('drActCount').textContent = acts.length;
+                        const changeActs = acts.filter(a => (a.actionType || '').toUpperCase() !== 'VIEWED');
+                        const viewedCount = acts.length - changeActs.length;
+                        document.getElementById('drActCount').textContent = changeActs.length;
                         const tl = document.getElementById('drTimeline');
-                        if (acts.length === 0) {
-                            tl.innerHTML = '<div class="text-center py-4 small" style="color:#6B7280;">No activity recorded yet.</div>';
-                        } else {
-                            tl.innerHTML = acts.map(a =>
-                                '<div class="pr-tl-item">' +
-                                '<div class="pr-tl-head"><strong style="color:#111827;">' + esc(a.username) + ' · ' + esc(a.actionType) + '</strong>' +
-                                '<span class="small" style="color:#6B7280; font-size:0.68rem;">' + esc(a.timestamp) + '</span></div>' +
-                                (a.details ? '<div class="pr-tl-details">' + esc(a.details) + '</div>' : '') +
-                                '</div>'
-                            ).join('');
+
+                        function cleanVal(v) {
+                            const s = String(v || '').trim().replace(/^['"]|['"]$/g, '');
+                            if (!s || s.toLowerCase() === 'null') return 'Empty';
+                            return s;
                         }
+
+                        function formatUpdateDiffs(details) {
+                            let body = String(details || '').replace(/^(Bulk updated|Updated):\s*/i, '');
+                            const parts = body.split(/,\s*(?=[A-Za-z #]+:)/);
+                            const chips = [];
+                            parts.forEach(part => {
+                                const arrowIdx = part.indexOf('->');
+                                const colonIdx = part.indexOf(':');
+                                if (colonIdx > 0 && arrowIdx > colonIdx) {
+                                    const key = part.slice(0, colonIdx).trim();
+                                    const oldV = cleanVal(part.slice(colonIdx + 1, arrowIdx));
+                                    const newV = cleanVal(part.slice(arrowIdx + 2));
+                                    // Hide meaningless Empty -> Empty noise (e.g., Remarks: 'null' -> '')
+                                    if (oldV === 'Empty' && newV === 'Empty') return;
+                                    chips.push('<div class="pr-tl-diff-row"><span class="pr-tl-diff-k">' + esc(key) + '</span>' +
+                                        '<span class="pr-tl-old">' + esc(oldV) + '</span><span style="color:#9CA3AF;">&rarr;</span>' +
+                                        '<span class="pr-tl-new">' + esc(newV) + '</span></div>');
+                                } else if (part.trim()) {
+                                    chips.push('<div class="pr-tl-diff-row">' + esc(part.trim()) + '</div>');
+                                }
+                            });
+                            return chips.length ? '<div class="pr-tl-diffs">' + chips.join('') + '</div>' : '';
+                        }
+
+                        function renderTimeline(showAll) {
+                            if (acts.length === 0) {
+                                tl.innerHTML = '<div class="text-center py-4 small" style="color:#6B7280;">No activity recorded yet.</div>';
+                                return;
+                            }
+                            const list = showAll ? acts : changeActs;
+                            let html = '<div class="pr-act-toolbar">' +
+                                '<button type="button" class="pr-act-chip ' + (!showAll ? 'is-active' : '') + '" data-mode="changes">Changes (' + changeActs.length + ')</button>' +
+                                '<button type="button" class="pr-act-chip ' + (showAll ? 'is-active' : '') + '" data-mode="all">All (' + acts.length + ')</button>' +
+                                '</div>';
+
+                            if (list.length === 0) {
+                                html += '<div class="text-center py-3 small" style="color:#6B7280;">No changes yet.</div>';
+                            } else {
+                                let lastDate = '';
+                                list.forEach(a => {
+                                    const ts = a.timestamp || '';
+                                    const commaIdx = ts.indexOf(',');
+                                    const datePart = commaIdx > 0 ? ts.slice(0, commaIdx).trim() : ts;
+                                    const timePart = commaIdx > 0 ? ts.slice(commaIdx + 1).trim() : '';
+                                    if (datePart && datePart !== lastDate) {
+                                        lastDate = datePart;
+                                        html += '<div class="pr-date-sep">' + esc(datePart) + '</div>';
+                                    }
+
+                                    const type = (a.actionType || '').toUpperCase();
+                                    const det = a.details || '';
+                                    const isApproved = type === 'UPDATED' && /Status:\s*\w+\s*->\s*APPROVED/i.test(det);
+                                    const isBulk = /^Bulk updated:/i.test(det);
+
+                                    let cls = '';
+                                    let verb = type.toLowerCase();
+                                    if (type === 'CREATED') { cls = ''; verb = 'submitted request'; }
+                                    else if (isApproved) { cls = 'tl-ok'; verb = isBulk ? 'approved (Bulk)' : 'approved'; }
+                                    else if (type === 'UPDATED') { cls = 'tl-upd'; verb = isBulk ? 'bulk updated' : 'updated'; }
+                                    else if (type === 'NOTE_ADDED') { cls = 'tl-note'; verb = 'added a note'; }
+                                    else if (type === 'VIEWED') { cls = 'tl-view'; verb = 'viewed'; }
+
+                                    html += '<div class="pr-tl-item ' + cls + '">' +
+                                        '<div class="pr-tl-head"><span><strong style="color:#111827;">' + esc(a.username) + '</strong> ' + esc(verb) + '</span>' +
+                                        '<span class="small" style="color:#6B7280; font-size:0.68rem; white-space:nowrap;">' + esc(timePart || datePart) + '</span></div>';
+
+                                    if (type === 'UPDATED') {
+                                        html += formatUpdateDiffs(det);
+                                    } else if (type !== 'VIEWED' && det) {
+                                        html += '<div class="pr-tl-details">' + esc(det) + '</div>';
+                                    }
+                                    html += '</div>';
+                                });
+                            }
+
+                            if (!showAll && viewedCount > 0) {
+                                html += '<div class="pr-viewed-toggle" id="prShowViewedBtn">+ ' + viewedCount + ' viewed event' + (viewedCount === 1 ? '' : 's') + ' hidden (click to show)</div>';
+                            }
+
+                            tl.innerHTML = html;
+                            tl.querySelectorAll('.pr-act-chip').forEach(btn => {
+                                btn.addEventListener('click', () => renderTimeline(btn.getAttribute('data-mode') === 'all'));
+                            });
+                            const showBtn = document.getElementById('prShowViewedBtn');
+                            if (showBtn) showBtn.addEventListener('click', () => renderTimeline(true));
+                        }
+                        renderTimeline(false);
                     }
 
                     function populateDrawer(card) {

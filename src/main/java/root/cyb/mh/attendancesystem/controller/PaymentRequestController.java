@@ -583,7 +583,7 @@ public class PaymentRequestController {
             // Track latest updater per field from UPDATED activity log strings
             if ("UPDATED".equalsIgnoreCase(atype) && !det.isEmpty()) {
                 java.util.Map<String, String> meta = java.util.Map.of("username", uname, "timestamp", ts);
-                if (!fieldMeta.containsKey("status") && det.matches(".*(?<![A-Za-z ])Status:.*")) {
+                if (!fieldMeta.containsKey("status") && java.util.regex.Pattern.compile("(^|[,:]\\s*)Status:").matcher(det).find()) {
                     fieldMeta.put("status", meta);
                 }
                 if (!fieldMeta.containsKey("paymentStatus") && det.contains("Payment Status:")) {
