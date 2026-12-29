@@ -8,182 +8,205 @@
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'rtv-sheet-deleted')}">
         <section>
-            <style>
-                .badge-status-solved {
-                    background-color: #dcfce7;
-                    color: #15803d;
-                    border: 1px solid #bbf7d0;
-                }
-                .badge-status-followup {
-                    background-color: #fef3c7;
-                    color: #b45309;
-                    border: 1px solid #fde68a;
-                }
-                .badge-status-waiting {
-                    background-color: #e0f2fe;
-                    color: #0369a1;
-                    border: 1px solid #bae6fd;
-                }
-                .badge-status-process {
-                    background-color: #e0e7ff;
-                    color: #4338ca;
-                    border: 1px solid #c7d2fe;
-                }
-                .badge-issue-from {
-                    background-color: #f1f5f9;
-                    color: #475569;
-                    border: 1px solid #e2e8f0;
-                    font-size: 0.75rem;
-                }
-                .deleted-row-hover:hover {
-                    background-color: #fff5f5 !important;
-                }
-                .restore-btn-glow:hover {
-                    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
-                    transform: translateY(-1px);
-                    transition: all 0.15s ease;
-                }
-                .empty-state-icon {
-                    width: 80px;
-                    height: 80px;
-                    background: linear-gradient(135deg, #fee2e2, #fecaca);
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    margin: 0 auto 1.5rem;
-                }
-                .stat-pill {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 0.4rem;
-                    background: rgba(255,255,255,0.15);
-                    border: 1px solid rgba(255,255,255,0.25);
-                    border-radius: 50px;
-                    padding: 0.35rem 0.9rem;
-                    font-size: 0.85rem;
-                    font-weight: 600;
-                    color: white;
-                }
-            </style>
+            <link rel="stylesheet" th:href="@{/css/rtv-sheet-design.css}">
 
-            <!-- Page Header -->
-            <div class="border-0 shadow-sm rounded-3 mb-4 p-4 text-white"
-                 style="background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <i class="fas fa-trash-restore fa-lg text-red-300"></i>
-                            <h3 class="fw-bold mb-0 text-white">Deleted RTV Records</h3>
+            <div class="rtv-root px-2 px-md-3 pt-2">
+                <!-- Unified Flat Header -->
+                <div class="card rtv-header-card--deleted p-3 px-md-4 mb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <h1 class="h5 fw-bold mb-0" style="color: #111827;">
+                                    <i class="fas fa-trash-restore me-2" style="color: #C81E1E;"></i>Deleted RTV Records
+                                </h1>
+                                <span class="rtv-pill" style="background: #FEF2F2; border-color: #FECACA; color: #C81E1E;">
+                                    <span id="totalDeletedCount">0</span> Deleted
+                                </span>
+                            </div>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">
+                                Soft-deleted RTV records. Inspect full history and restore any record back to the active sheet.
+                            </p>
                         </div>
-                        <p class="text-white-50 small mb-0">
-                            View and restore soft-deleted RTV records. All deletions are audit-logged.
-                        </p>
-                    </div>
-                    <div class="d-flex align-items-center gap-3">
-                        <div id="headerDeletedCount" class="stat-pill">
-                            <i class="fas fa-trash"></i>
-                            <span id="totalDeletedCount">—</span> Deleted
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="/rtv-sheet" class="btn btn-sm rtv-btn-outline px-3">
+                                <i class="fas fa-arrow-left me-1"></i>Back to RTV Sheet
+                            </a>
                         </div>
-                        <a href="/rtv-sheet" class="btn btn-outline-light fw-bold rounded-3 px-3 shadow-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Back to RTV Sheet
-                        </a>
                     </div>
                 </div>
-            </div>
 
-            <!-- Search & Filter Bar -->
-            <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
-                <div class="row g-2 align-items-center">
-                    <div class="col-md-4">
-                        <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="fas fa-search text-muted"></i>
-                            </span>
-                            <input type="text" id="searchInput" class="form-control border-start-0"
-                                   placeholder="Search WO, Client, Details..." oninput="filterRecords()">
+                <!-- Main Workspace Card -->
+                <div class="card overflow-hidden">
+                    <!-- Search + Collapsible Filter Bar -->
+                    <div class="p-3 border-bottom" style="border-color: #E5E7EB !important;">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white border-end-0" style="border-color: #E5E7EB;">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="searchInput" class="form-control border-start-0"
+                                           placeholder="Search WO, client, processor, details..." oninput="filterRecords()">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="statusFilter" class="form-select form-select-sm" onchange="syncKpiFromSelect(); filterRecords();">
+                                    <option value="">All Statuses</option>
+                                    <option value="SOLVED">Solved</option>
+                                    <option value="FOLLOW_UP">Follow Up</option>
+                                    <option value="WAITING_FOR_UPDATE">Waiting for Update</option>
+                                    <option value="ON_PROCESS">On Process</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex justify-content-md-end gap-2">
+                                <button type="button" class="btn btn-sm rtv-btn-outline flex-fill flex-md-grow-0 px-3"
+                                        data-bs-toggle="collapse" data-bs-target="#deletedExtraFilters" aria-expanded="false">
+                                    <i class="fas fa-sliders-h me-1"></i>Filters
+                                </button>
+                                <button type="button" class="btn btn-sm rtv-btn-outline px-3" onclick="resetFilters()" title="Reset filters">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="collapse mt-2 pt-2 border-top" id="deletedExtraFilters" style="border-color: #E5E7EB !important;">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <select id="issueFromFilter" class="form-select form-select-sm" onchange="filterRecords()">
+                                        <option value="">All Issue Sources</option>
+                                        <option value="CLIENT">CLIENT</option>
+                                        <option value="RVM">RVM</option>
+                                        <option value="CT">CT</option>
+                                        <option value="PROCESSOR">PROCESSOR</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <select id="processorFilter" class="form-select form-select-sm" onchange="filterRecords()">
+                                        <option value="">All Original Processors</option>
+                                        <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-2">
-                        <select id="statusFilter" class="form-select" onchange="filterRecords()">
-                            <option value="">— All Statuses —</option>
-                            <option value="SOLVED">SOLVED</option>
-                            <option value="FOLLOW_UP">FOLLOW_UP</option>
-                            <option value="WAITING_FOR_UPDATE">WAITING_FOR_UPDATE</option>
-                            <option value="ON_PROCESS">ON_PROCESS</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select id="issueFromFilter" class="form-select" onchange="filterRecords()">
-                            <option value="">— All Issue Sources —</option>
-                            <option value="CLIENT">CLIENT</option>
-                            <option value="RVM">RVM</option>
-                            <option value="CT">CT</option>
-                            <option value="PROCESSOR">PROCESSOR</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select id="processorFilter" class="form-select" onchange="filterRecords()">
-                            <option value="">— All Processors —</option>
-                            <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}"></option>
-                        </select>
-                    </div>
-                    <div class="col-md-2 text-end">
-                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
-                            <i class="fas fa-redo me-1"></i> Reset
+
+                    <!-- Clickable Status Chips -->
+                    <div class="rtv-kpi-bar" id="deletedKpiBar">
+                        <button type="button" class="rtv-kpi-chip is-active" data-status="" onclick="selectKpiStatus('')">
+                            All <span class="rtv-kpi-count" id="statAll">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="SOLVED" onclick="selectKpiStatus('SOLVED')">
+                            Solved <span class="rtv-kpi-count" id="statSolved">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="FOLLOW_UP" onclick="selectKpiStatus('FOLLOW_UP')">
+                            Follow Up <span class="rtv-kpi-count" id="statFollowUp">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="WAITING_FOR_UPDATE" onclick="selectKpiStatus('WAITING_FOR_UPDATE')">
+                            Waiting <span class="rtv-kpi-count" id="statWaiting">0</span>
+                        </button>
+                        <button type="button" class="rtv-kpi-chip" data-status="ON_PROCESS" onclick="selectKpiStatus('ON_PROCESS')">
+                            On Process <span class="rtv-kpi-count" id="statOnProcess">0</span>
                         </button>
                     </div>
+
+                    <!-- Split-Pane Workspace: Left Cards | Right Pinned Preview Drawer -->
+                    <div class="rtv-split">
+                        <div class="rtv-feed" id="deletedFeed">
+                            <div class="text-center py-5 small" style="color: #6B7280;">
+                                <i class="fas fa-spinner fa-spin me-2"></i>Loading deleted records...
+                            </div>
+                        </div>
+
+                        <aside class="rtv-drawer d-none d-lg-flex" id="deletedPreviewDrawer">
+                            <div class="rtv-drawer-head">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate" style="font-size: 0.98rem; color: #111827;" id="delDrWo">Select a record</div>
+                                    <div class="small" style="color: #6B7280;" id="delDrDate">—</div>
+                                </div>
+                                <div id="delDrStatus">—</div>
+                            </div>
+                            <div class="rtv-drawer-tabs" id="delDrTabs">
+                                <button type="button" class="rtv-drawer-tab is-active" data-tab="details" onclick="setDrawerTab('details')">
+                                    <i class="fas fa-info-circle" style="font-size: 0.72rem;"></i>Details
+                                </button>
+                                <button type="button" class="rtv-drawer-tab" data-tab="history" onclick="setDrawerTab('history')">
+                                    <i class="fas fa-history" style="font-size: 0.72rem;"></i>History
+                                    <span class="rtv-drawer-tab-badge" id="delDrHistCount">0</span>
+                                </button>
+                            </div>
+                            <div class="rtv-drawer-body">
+                                <div id="delDrTabDetails">
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><span class="rtv-kv-v" id="delDrClient">—</span></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><span class="rtv-kv-v" id="delDrIssue">—</span></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><span class="rtv-kv-v" id="delDrProcessor">—</span></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><span class="rtv-kv-v" id="delDrSolvedBy">—</span></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Deleted At</span><span class="rtv-kv-v" id="delDrDeletedAt">—</span></div>
+                                    <div class="rtv-note-box">
+                                        <span class="rtv-note-label">Details</span>
+                                        <span id="delDrDetails">—</span>
+                                    </div>
+                                    <div class="rtv-note-box">
+                                        <span class="rtv-note-label">Notes</span>
+                                        <span id="delDrNotes">—</span>
+                                    </div>
+                                </div>
+                                <div id="delDrTabHistory" style="display: none;">
+                                    <div class="rtv-drawer-hist-bar" id="delDrHistFilterBar" style="display: none;">
+                                        <div class="rtv-hist-chips">
+                                            <button type="button" class="rtv-hist-chip is-active" data-filter="ALL" onclick="setDrawerHistoryFilter('ALL')">All (<span id="delHistAll">0</span>)</button>
+                                            <button type="button" class="rtv-hist-chip" data-filter="UPDATES" onclick="setDrawerHistoryFilter('UPDATES')">Updates (<span id="delHistUpdates">0</span>)</button>
+                                            <button type="button" class="rtv-hist-chip" data-filter="LIFECYCLE" onclick="setDrawerHistoryFilter('LIFECYCLE')">Lifecycle (<span id="delHistLifecycle">0</span>)</button>
+                                        </div>
+                                        <span style="font-size: 0.68rem; color: #6B7280;">Newest</span>
+                                    </div>
+                                    <div class="rtv-drawer-hist-body" id="delDrHistTimeline">
+                                        <div class="text-muted text-center py-4 small">Select a record to view history.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rtv-drawer-foot" id="delDrFooter" style="display: none;">
+                                <button type="button" class="btn btn-sm rtv-btn-primary rtv-hold-btn flex-fill" id="delDrRestoreBtn" title="Hold 3 seconds to restore">
+                                    <span class="rtv-hold-lbl"><i class="fas fa-trash-restore me-1"></i>Hold to Restore</span>
+                                    <span class="rtv-hold-track"><span class="rtv-hold-bar"></span></span>
+                                </button>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
             </div>
 
-            <!-- Main Table Card -->
-            <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white">
-                <div class="card-header border-0 py-3 px-4"
-                     style="background: linear-gradient(90deg, #fef2f2, #fff);">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-danger rounded-pill" id="resultCountBadge">0</span>
-                            <span class="fw-semibold text-dark small">deleted records found</span>
+            <!-- Mobile History Fallback Modal -->
+            <div class="modal fade rtv-history-modal" id="deletedHistoryModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rtv-hist-icon"><i class="fas fa-history"></i></span>
+                                <div>
+                                    <h5 class="modal-title fw-bold mb-0" style="font-size: 0.96rem;" id="delModalTitle">Lifecycle History</h5>
+                                    <div class="rtv-hist-subtitle" id="delModalSubtitle">Loading events...</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <small class="text-muted">
-                            <i class="fas fa-info-circle me-1 text-danger"></i>
-                            Restoring a record moves it back to the active RTV table.
-                        </small>
+                        <div class="modal-body p-4">
+                            <div id="delModalTimeline"></div>
+                        </div>
                     </div>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="deletedTable">
-                        <thead class="table-light" style="border-bottom: 2px solid #fee2e2;">
-                            <tr>
-                                <th class="ps-4 py-3 text-uppercase small fw-bold text-muted">WO Number</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Client Code</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Original Processor</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">RTV Solved By</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Issue From</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Status</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Deleted At</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Details</th>
-                                <th class="py-3 text-uppercase small fw-bold text-muted">Notes</th>
-                                <th class="text-end pe-4 py-3 text-uppercase small fw-bold text-muted">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="deletedTableBody">
-                            <tr>
-                                <td colspan="10" class="text-center py-5 text-muted">
-                                    <i class="fas fa-spinner fa-spin fa-2x d-block mb-2"></i>
-                                    Loading deleted records...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
         </section>
 
         <script>
             let allDeletedRecords = [];
+            let activeDeletedId = null;
+            let drawerHistoryCache = {};
+            let drawerHistoryLogs = [];
+            let drawerHistoryFilter = 'ALL';
+            let deletedHistoryModal = null;
 
             document.addEventListener('DOMContentLoaded', () => {
+                deletedHistoryModal = new bootstrap.Modal(document.getElementById('deletedHistoryModal'));
                 loadDeletedRecords();
             });
 
@@ -194,17 +217,39 @@
                         return res.json();
                     })
                     .then(data => {
-                        allDeletedRecords = data;
-                        document.getElementById('totalDeletedCount').textContent = data.length;
+                        allDeletedRecords = Array.isArray(data) ? data : [];
+                        updateDeletedStats();
                         filterRecords();
                     })
                     .catch(err => {
-                        document.getElementById('deletedTableBody').innerHTML = `
-                            <tr><td colspan="10" class="text-center py-5 text-danger">
+                        document.getElementById('deletedFeed').innerHTML = `
+                            <div class="bg-white border rounded-3 text-center py-5 small text-danger">
                                 <i class="fas fa-exclamation-triangle fa-2x d-block mb-2"></i>
                                 Failed to load deleted records: ${escapeHtml(err.message)}
-                            </td></tr>`;
+                            </div>`;
                     });
+            }
+
+            function updateDeletedStats() {
+                document.getElementById('totalDeletedCount').textContent = allDeletedRecords.length;
+                document.getElementById('statAll').textContent = allDeletedRecords.length;
+                document.getElementById('statSolved').textContent = allDeletedRecords.filter(r => r.rtvStatus === 'SOLVED').length;
+                document.getElementById('statFollowUp').textContent = allDeletedRecords.filter(r => r.rtvStatus === 'FOLLOW_UP').length;
+                document.getElementById('statWaiting').textContent = allDeletedRecords.filter(r => r.rtvStatus === 'WAITING_FOR_UPDATE').length;
+                document.getElementById('statOnProcess').textContent = allDeletedRecords.filter(r => r.rtvStatus === 'ON_PROCESS').length;
+            }
+
+            function selectKpiStatus(statusVal) {
+                document.getElementById('statusFilter').value = statusVal;
+                syncKpiFromSelect();
+                filterRecords();
+            }
+
+            function syncKpiFromSelect() {
+                const val = document.getElementById('statusFilter').value || '';
+                document.querySelectorAll('#deletedKpiBar .rtv-kpi-chip').forEach(btn => {
+                    btn.classList.toggle('is-active', (btn.getAttribute('data-status') || '') === val);
+                });
             }
 
             function filterRecords() {
@@ -229,8 +274,7 @@
                     return matchesQuery && matchesStatus && matchesIssue && matchesProcessor;
                 });
 
-                document.getElementById('resultCountBadge').textContent = filtered.length;
-                renderTable(filtered);
+                renderFeed(filtered);
             }
 
             function resetFilters() {
@@ -238,91 +282,398 @@
                 document.getElementById('statusFilter').value = '';
                 document.getElementById('issueFromFilter').value = '';
                 document.getElementById('processorFilter').value = '';
+                syncKpiFromSelect();
                 filterRecords();
             }
 
-            function renderTable(records) {
-                const tbody = document.getElementById('deletedTableBody');
+            function getCleanStatusPill(status) {
+                switch (status) {
+                    case 'SOLVED':
+                        return '<span class="rtv-pill rtv-pill--solved"><i class="fas fa-check-circle"></i>Solved</span>';
+                    case 'FOLLOW_UP':
+                        return '<span class="rtv-pill rtv-pill--followup"><i class="fas fa-clock"></i>Follow Up</span>';
+                    case 'WAITING_FOR_UPDATE':
+                        return '<span class="rtv-pill rtv-pill--waiting"><i class="fas fa-hourglass-half"></i>Waiting</span>';
+                    default:
+                        return '<span class="rtv-pill rtv-pill--process"><i class="fas fa-cog"></i>On Process</span>';
+                }
+            }
 
+            function renderFeed(records) {
+                const feed = document.getElementById('deletedFeed');
                 if (!records || records.length === 0) {
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="10" class="text-center py-5">
-                                <div class="empty-state-icon">
-                                    <i class="fas fa-trash fa-2x text-danger opacity-50"></i>
-                                </div>
-                                <p class="fw-bold text-dark mb-1">No deleted records found</p>
-                                <small class="text-muted">All RTV records are currently active, or your filters returned no results.</small>
-                                <div class="mt-3">
-                                    <a href="/rtv-sheet" class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-arrow-left me-1"></i>Go to Active Records
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>`;
+                    feed.innerHTML = `
+                        <div class="bg-white border rounded-3 text-center py-5 px-3 small" style="color: #6B7280;">
+                            <i class="fas fa-check-circle fa-2x d-block mb-2" style="color: #0F6B52; opacity: 0.65;"></i>
+                            <div class="fw-bold" style="color: #111827;">No deleted records found</div>
+                            <div class="mt-1">All RTV records are currently active, or your filters returned no matches.</div>
+                            <a href="/rtv-sheet" class="btn btn-sm rtv-btn-outline mt-3 px-3">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Active Records
+                            </a>
+                        </div>`;
+                    selectDeletedCard(null);
                     return;
                 }
 
-                tbody.innerHTML = records.map(r => {
-                    const procName = r.originalProcessor
-                        ? escapeHtml(r.originalProcessor.name)
-                        : '<span class="text-muted fst-italic">Unassigned</span>';
-                    const solvedName = r.rtvSolvedBy
-                        ? escapeHtml(r.rtvSolvedBy.name)
-                        : '<span class="text-muted fst-italic">Unassigned</span>';
-                    const deletedAt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : 'N/A';
-                    const statusBadge = getStatusBadge(r.rtvStatus);
+                const stillExists = activeDeletedId && records.some(r => r.id === activeDeletedId);
+                if (!stillExists) activeDeletedId = records[0].id;
+
+                feed.innerHTML = records.map(r => {
+                    const procName = r.originalProcessor ? escapeHtml(r.originalProcessor.name) : 'Unassigned';
+                    const solvedName = r.rtvSolvedBy ? escapeHtml(r.rtvSolvedBy.name) : 'Unassigned';
+                    const shortDel = r.updatedAt ? new Date(r.updatedAt).toLocaleDateString() : 'N/A';
+                    const isSel = r.id === activeDeletedId;
 
                     return `
-                        <tr class="deleted-row-hover">
-                            <td class="ps-4">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 fw-bold">
-                                        <i class="fas fa-trash fa-xs me-1 opacity-50"></i>${escapeHtml(r.woNumber)}
-                                    </span>
+                        <div class="rtv-card-item ${isSel ? 'is-selected' : ''}" data-del-id="${r.id}" onclick="selectDeletedCard(${r.id})">
+                            <div class="rtv-card-row">
+                                <div class="rtv-card-title">
+                                    <span>WO: ${escapeHtml(r.woNumber || '—')}</span>
+                                    ${r.issueFrom ? `<span class="rtv-pill">${escapeHtml(r.issueFrom)}</span>` : ''}
                                 </div>
-                            </td>
-                            <td>
-                                <span class="badge bg-light text-dark border">${escapeHtml(r.clientCode)}</span>
-                            </td>
-                            <td class="fw-medium">${procName}</td>
-                            <td>${solvedName}</td>
-                            <td>
-                                <span class="badge badge-issue-from">${escapeHtml(r.issueFrom || '')}</span>
-                            </td>
-                            <td>${statusBadge}</td>
-                            <td>
-                                <small class="text-muted">
-                                    <i class="far fa-calendar-times me-1 text-danger opacity-50"></i>${deletedAt}
-                                </small>
-                            </td>
-                            <td style="min-width: 200px; max-width: 300px;">
-                                <div class="small text-secondary" style="white-space: normal; word-break: break-word;">
-                                    ${escapeHtml(r.details || '—')}
+                                ${getCleanStatusPill(r.rtvStatus)}
+                            </div>
+                            <div class="rtv-card-row">
+                                <div class="rtv-card-meta">
+                                    Client <strong>${escapeHtml(r.clientCode || '—')}</strong> &middot; ${procName} &rarr; <strong>${solvedName}</strong>
                                 </div>
-                            </td>
-                            <td style="min-width: 150px; max-width: 220px;">
-                                <div class="small text-muted" style="white-space: normal; word-break: break-word;">
-                                    ${r.notes ? escapeHtml(r.notes) : '<span class="fst-italic">None</span>'}
-                                </div>
-                            </td>
-                            <td class="text-end pe-4">
-                                <button class="btn btn-sm btn-success restore-btn-glow px-3 fw-semibold"
-                                        onclick="restoreRecord(${r.id}, '${escapeHtml(r.woNumber)}')"
-                                        title="Restore this RTV record">
-                                    <i class="fas fa-trash-restore me-1"></i>Restore
+                                <span class="small flex-shrink-0" style="color: #C81E1E; font-size: 0.71rem;">
+                                    <i class="far fa-trash-alt me-1"></i>${shortDel}
+                                </span>
+                            </div>
+                            <div class="rtv-card-mobile-actions d-lg-none">
+                                <button type="button" class="btn btn-sm rtv-btn-outline flex-fill" onclick="event.stopPropagation(); openMobileHistory(${r.id})">
+                                    <i class="fas fa-history me-1"></i>History
                                 </button>
-                            </td>
-                        </tr>`;
+                                <button type="button" class="btn btn-sm rtv-btn-primary rtv-hold-btn flex-fill" data-mob-res="${r.id}" data-mob-wo="${escapeHtml(r.woNumber || '')}" onclick="event.stopPropagation();">
+                                    <span class="rtv-hold-lbl"><i class="fas fa-trash-restore me-1"></i>Hold to Restore</span>
+                                    <span class="rtv-hold-track"><span class="rtv-hold-bar"></span></span>
+                                </button>
+                            </div>
+                        </div>`;
                 }).join('');
+
+                feed.querySelectorAll('[data-mob-res]').forEach(btn => {
+                    wireHoldRestore(btn, Number(btn.getAttribute('data-mob-res')), btn.getAttribute('data-mob-wo') || '');
+                });
+
+                selectDeletedCard(activeDeletedId);
             }
 
-            function restoreRecord(id, woNumber) {
-                if (!confirm(`Restore RTV record "${woNumber}"?\n\nIt will reappear in the active RTV sheet and the action will be logged in the audit trail.`)) return;
+            function selectDeletedCard(id) {
+                activeDeletedId = id;
+                const r = allDeletedRecords.find(x => x.id === id);
+                document.querySelectorAll('#deletedFeed .rtv-card-item').forEach(el => {
+                    el.classList.toggle('is-selected', Number(el.getAttribute('data-del-id')) === id);
+                });
+                const footer = document.getElementById('delDrFooter');
+                if (!r) {
+                    document.getElementById('delDrWo').textContent = 'Select a record';
+                    document.getElementById('delDrDate').textContent = '—';
+                    document.getElementById('delDrStatus').innerHTML = '—';
+                    document.getElementById('delDrClient').textContent = '—';
+                    document.getElementById('delDrIssue').innerHTML = '—';
+                    document.getElementById('delDrProcessor').textContent = '—';
+                    document.getElementById('delDrSolvedBy').textContent = '—';
+                    document.getElementById('delDrDeletedAt').textContent = '—';
+                    document.getElementById('delDrDetails').textContent = '—';
+                    document.getElementById('delDrNotes').textContent = '—';
+                    if (footer) footer.style.display = 'none';
+                    loadDrawerHistory(null);
+                    return;
+                }
 
-                const btn = event.currentTarget;
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Restoring...';
+                const delDate = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : 'N/A';
+                document.getElementById('delDrWo').textContent = 'WO: ' + (r.woNumber || '—');
+                document.getElementById('delDrDate').textContent = 'Deleted ' + delDate;
+                document.getElementById('delDrStatus').innerHTML = getCleanStatusPill(r.rtvStatus);
+                document.getElementById('delDrClient').textContent = r.clientCode || '—';
+                document.getElementById('delDrIssue').innerHTML = r.issueFrom ? '<span class="rtv-pill">' + escapeHtml(r.issueFrom) + '</span>' : '—';
+                document.getElementById('delDrProcessor').textContent = r.originalProcessor ? r.originalProcessor.name : 'Unassigned';
+                document.getElementById('delDrSolvedBy').textContent = r.rtvSolvedBy ? r.rtvSolvedBy.name : 'Unassigned';
+                document.getElementById('delDrDeletedAt').textContent = delDate;
+                document.getElementById('delDrDetails').textContent = r.details || 'No details provided.';
+                document.getElementById('delDrNotes').textContent = r.notes || 'No notes yet.';
+                if (footer) {
+                    footer.style.display = 'flex';
+                    const restoreBtn = document.getElementById('delDrRestoreBtn');
+                    wireHoldRestore(restoreBtn, r.id, r.woNumber || '');
+                }
+                loadDrawerHistory(r.id);
+            }
+
+            function setDrawerTab(tab) {
+                const isHist = tab === 'history';
+                document.querySelectorAll('#delDrTabs .rtv-drawer-tab').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tab);
+                });
+                document.getElementById('delDrTabDetails').style.display = isHist ? 'none' : 'block';
+                document.getElementById('delDrTabHistory').style.display = isHist ? 'block' : 'none';
+                if (isHist && activeDeletedId) {
+                    renderDrawerHistory();
+                }
+            }
+
+            function setDrawerHistoryFilter(filter) {
+                drawerHistoryFilter = filter;
+                document.querySelectorAll('#delDrHistFilterBar .rtv-hist-chip').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-filter') === filter);
+                });
+                renderDrawerHistory();
+            }
+
+            function loadDrawerHistory(id) {
+                const badge = document.getElementById('delDrHistCount');
+                const filterBar = document.getElementById('delDrHistFilterBar');
+                const timeline = document.getElementById('delDrHistTimeline');
+                if (!id) {
+                    badge.textContent = '0';
+                    filterBar.style.display = 'none';
+                    drawerHistoryLogs = [];
+                    timeline.innerHTML = '<div class="text-muted text-center py-4 small">Select a record to view history.</div>';
+                    return;
+                }
+
+                if (drawerHistoryCache[id]) {
+                    drawerHistoryLogs = drawerHistoryCache[id];
+                    syncDrawerHistoryMeta();
+                    renderDrawerHistory();
+                    return;
+                }
+
+                badge.textContent = '…';
+                filterBar.style.display = 'none';
+                timeline.innerHTML = '<div class="text-center py-4 small text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading history...</div>';
+
+                fetch(`/api/rtv-sheet/${id}/history`)
+                    .then(res => res.json())
+                    .then(logs => {
+                        const list = Array.isArray(logs) ? logs : [];
+                        drawerHistoryCache[id] = list;
+                        if (activeDeletedId !== id) return;
+                        drawerHistoryLogs = list;
+                        syncDrawerHistoryMeta();
+                        renderDrawerHistory();
+                    })
+                    .catch(err => {
+                        if (activeDeletedId !== id) return;
+                        badge.textContent = '!';
+                        timeline.innerHTML = `<div class="text-danger text-center py-4 small">Failed to load history: ${escapeHtml(err.message)}</div>`;
+                    });
+            }
+
+            function syncDrawerHistoryMeta() {
+                const badge = document.getElementById('delDrHistCount');
+                const filterBar = document.getElementById('delDrHistFilterBar');
+                const total = drawerHistoryLogs.length;
+                badge.textContent = total;
+                if (total === 0) {
+                    filterBar.style.display = 'none';
+                    return;
+                }
+                const updates = drawerHistoryLogs.filter(l => isUpdateAction(l.actionType)).length;
+                document.getElementById('delHistAll').textContent = total;
+                document.getElementById('delHistUpdates').textContent = updates;
+                document.getElementById('delHistLifecycle').textContent = total - updates;
+                filterBar.style.display = 'flex';
+            }
+
+            function renderDrawerHistory() {
+                const timeline = document.getElementById('delDrHistTimeline');
+                if (drawerHistoryLogs.length === 0) {
+                    timeline.innerHTML = '<div class="text-muted text-center py-4 small">No audit logs recorded for this record.</div>';
+                    return;
+                }
+                timeline.innerHTML = buildHistoryTimelineHtml(drawerHistoryLogs, drawerHistoryFilter);
+            }
+
+            function openMobileHistory(id) {
+                const record = allDeletedRecords.find(r => r.id === id);
+                document.getElementById('delModalTitle').textContent = `Lifecycle History · WO ${record ? record.woNumber : ''}`;
+                document.getElementById('delModalSubtitle').textContent = 'Loading events...';
+                document.getElementById('delModalTimeline').innerHTML = '<div class="text-center py-4 small text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading history...</div>';
+                deletedHistoryModal.show();
+
+                fetch(`/api/rtv-sheet/${id}/history`)
+                    .then(res => res.json())
+                    .then(logs => {
+                        const list = Array.isArray(logs) ? logs : [];
+                        document.getElementById('delModalSubtitle').textContent = `${list.length} events recorded`;
+                        document.getElementById('delModalTimeline').innerHTML = list.length
+                            ? buildHistoryTimelineHtml(list, 'ALL')
+                            : '<div class="text-muted text-center py-4 small">No audit logs recorded.</div>';
+                    })
+                    .catch(err => {
+                        document.getElementById('delModalSubtitle').textContent = 'Failed to load';
+                        document.getElementById('delModalTimeline').innerHTML = `<div class="text-danger text-center py-4 small">${escapeHtml(err.message)}</div>`;
+                    });
+            }
+
+            function isUpdateAction(action) {
+                return action === 'UPDATED' || action === 'STATUS_CHANGED';
+            }
+
+            function getHistoryActionMeta(action) {
+                switch (action) {
+                    case 'CREATED':
+                        return { pill: 'rtv-act-created', dot: 'rtv-dot-created', label: 'CREATED' };
+                    case 'STATUS_CHANGED':
+                        return { pill: 'rtv-act-status', dot: 'rtv-dot-status', label: 'STATUS CHANGED' };
+                    case 'DELETED':
+                        return { pill: 'rtv-act-deleted', dot: 'rtv-dot-deleted', label: 'DELETED' };
+                    case 'RESTORED':
+                        return { pill: 'rtv-act-restored', dot: 'rtv-dot-restored', label: 'RESTORED' };
+                    case 'UPDATED':
+                    default:
+                        return { pill: 'rtv-act-updated', dot: 'rtv-dot-updated', label: action || 'UPDATED' };
+                }
+            }
+
+            function buildHistoryTimelineHtml(logs, filter) {
+                const filtered = logs.filter(log => {
+                    if (filter === 'UPDATES') return isUpdateAction(log.actionType);
+                    if (filter === 'LIFECYCLE') return !isUpdateAction(log.actionType);
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    return '<div class="text-muted text-center py-4 small">No events match this filter.</div>';
+                }
+
+                const groups = [];
+                const groupMap = new Map();
+                filtered.forEach(log => {
+                    const dt = log.timestamp ? new Date(log.timestamp) : null;
+                    const dateKey = dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Unknown Date';
+                    if (!groupMap.has(dateKey)) {
+                        const group = { dateKey, items: [] };
+                        groupMap.set(dateKey, group);
+                        groups.push(group);
+                    }
+                    groupMap.get(dateKey).items.push(log);
+                });
+
+                return groups.map(group => `
+                    <div class="rtv-hist-date-group">
+                        <span>${escapeHtml(group.dateKey)}</span>
+                        <span class="rtv-hist-date-line"></span>
+                    </div>
+                    <div class="rtv-tl">
+                        ${group.items.map(log => {
+                            const meta = getHistoryActionMeta(log.actionType);
+                            const dt = log.timestamp ? new Date(log.timestamp) : null;
+                            const timeStr = dt ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
+                            const actor = escapeHtml(log.actorFullName || log.actorUsername || 'System');
+                            const hasDiff = log.fieldName && log.fieldName !== 'RECORD';
+
+                            return `
+                                <div class="rtv-tl-item">
+                                    <span class="rtv-tl-dot ${meta.dot}"></span>
+                                    <div class="rtv-tl-head">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="rtv-hist-pill ${meta.pill}">${escapeHtml(meta.label)}</span>
+                                            <span class="rtv-tl-actor">${actor}</span>
+                                        </div>
+                                        <span class="rtv-tl-time">${escapeHtml(timeStr)}</span>
+                                    </div>
+                                    ${hasDiff ? `
+                                        <div class="rtv-diff-row">
+                                            <span class="rtv-diff-field">${escapeHtml(log.fieldName)}:</span>
+                                            <span class="rtv-diff-old">${escapeHtml(log.oldValue || 'Empty')}</span>
+                                            <span class="text-muted">&rarr;</span>
+                                            <span class="rtv-diff-new">${escapeHtml(log.newValue || 'Empty')}</span>
+                                        </div>
+                                    ` : `
+                                        <p class="rtv-tl-desc">${escapeHtml(log.changeDescription || '')}</p>
+                                    `}
+                                </div>`;
+                        }).join('')}
+                    </div>`).join('');
+            }
+
+            const HOLD_DURATION_MS = 3000;
+            const holdStateMap = new WeakMap();
+
+            function resetHoldButton(btn) {
+                if (!btn) return;
+                const st = holdStateMap.get(btn);
+                if (st) {
+                    if (st.rafId) cancelAnimationFrame(st.rafId);
+                    st.rafId = null;
+                    btn.classList.remove('is-holding', 'is-fill-past-mid');
+                    const bar = btn.querySelector('.rtv-hold-bar');
+                    const lbl = btn.querySelector('.rtv-hold-lbl');
+                    if (bar) bar.style.width = '0%';
+                    if (lbl) lbl.innerHTML = st.baseHtml;
+                }
+            }
+
+            function wireHoldRestore(btn, id, woNumber) {
+                if (!btn) return;
+                const baseHtml = '<i class="fas fa-trash-restore me-1"></i>Hold to Restore';
+                resetHoldButton(btn);
+                btn.disabled = false;
+
+                const lbl = btn.querySelector('.rtv-hold-lbl');
+                const bar = btn.querySelector('.rtv-hold-bar');
+                if (lbl) lbl.innerHTML = baseHtml;
+                if (bar) bar.style.width = '0%';
+
+                const state = { rafId: null, startTs: 0, baseHtml, busy: false, id, woNumber };
+                holdStateMap.set(btn, state);
+
+                if (!btn.dataset.holdBound) {
+                    btn.dataset.holdBound = '1';
+
+                    const cancel = () => {
+                        const s = holdStateMap.get(btn);
+                        if (!s || s.busy) return;
+                        resetHoldButton(btn);
+                    };
+
+                    btn.addEventListener('pointerdown', (e) => {
+                        const s = holdStateMap.get(btn);
+                        if (!s || s.busy) return;
+                        e.stopPropagation();
+                        e.preventDefault();
+                        s.startTs = performance.now();
+                        btn.classList.add('is-holding');
+
+                        const tick = (ts) => {
+                            const cur = holdStateMap.get(btn);
+                            if (!cur || cur.busy) return;
+                            const elapsed = ts - cur.startTs;
+                            const pct = Math.min(1, elapsed / HOLD_DURATION_MS);
+                            const rem = Math.max(0, (HOLD_DURATION_MS - elapsed) / 1000).toFixed(1);
+                            const b = btn.querySelector('.rtv-hold-bar');
+                            const l = btn.querySelector('.rtv-hold-lbl');
+                            if (b) b.style.width = (pct * 100) + '%';
+                            btn.classList.toggle('is-fill-past-mid', pct > 0.45);
+                            if (l) l.innerHTML = `<i class="fas fa-trash-restore me-1"></i>Hold ${rem}s`;
+
+                            if (pct >= 1) {
+                                cur.rafId = null;
+                                cur.busy = true;
+                                btn.classList.remove('is-holding');
+                                executeRestore(cur.id, cur.woNumber, btn);
+                                return;
+                            }
+                            cur.rafId = requestAnimationFrame(tick);
+                        };
+                        s.rafId = requestAnimationFrame(tick);
+                    });
+
+                    btn.addEventListener('pointerup', cancel);
+                    btn.addEventListener('pointerleave', cancel);
+                    btn.addEventListener('pointercancel', cancel);
+                    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+                }
+            }
+
+            function executeRestore(id, woNumber, btnEl) {
+                const lbl = btnEl ? btnEl.querySelector('.rtv-hold-lbl') : null;
+                if (btnEl) btnEl.disabled = true;
+                if (lbl) lbl.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Restoring...';
 
                 fetch(`/api/rtv-sheet/${id}/restore`, { method: 'POST' })
                     .then(res => {
@@ -330,21 +681,17 @@
                         return res.json();
                     })
                     .then(() => {
-                        // Remove the restored row with a fade-out animation
-                        const row = btn.closest('tr');
-                        row.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-                        row.style.opacity = '0';
-                        row.style.transform = 'translateX(20px)';
-                        setTimeout(() => {
-                            allDeletedRecords = allDeletedRecords.filter(r => r.id !== id);
-                            document.getElementById('totalDeletedCount').textContent = allDeletedRecords.length;
-                            filterRecords();
-                            showToast(`✅ WO record "${woNumber}" has been restored successfully!`, 'success');
-                        }, 400);
+                        delete drawerHistoryCache[id];
+                        allDeletedRecords = allDeletedRecords.filter(r => r.id !== id);
+                        updateDeletedStats();
+                        filterRecords();
+                        showToast(`WO "${woNumber}" restored to active RTV sheet.`, 'success');
                     })
                     .catch(err => {
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="fas fa-trash-restore me-1"></i>Restore';
+                        const s = holdStateMap.get(btnEl);
+                        if (s) s.busy = false;
+                        if (btnEl) btnEl.disabled = false;
+                        resetHoldButton(btnEl);
                         showToast('Error: ' + err.message, 'danger');
                     });
             }
@@ -355,49 +702,21 @@
 
                 const toast = document.createElement('div');
                 toast.id = 'restoreToast';
-                toast.style.cssText = `
-                    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
-                    min-width: 320px; max-width: 480px;
-                    background: ${type === 'success' ? '#f0fdf4' : '#fef2f2'};
-                    border: 1px solid ${type === 'success' ? '#bbf7d0' : '#fecaca'};
-                    color: ${type === 'success' ? '#15803d' : '#dc2626'};
-                    border-radius: 12px; padding: 1rem 1.25rem;
-                    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-                    font-weight: 600; font-size: 0.9rem;
-                    animation: slideInToast 0.3s ease;
-                `;
-                toast.innerHTML = message;
-
-                const style = document.createElement('style');
-                style.textContent = `@keyframes slideInToast { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }`;
-                document.head.appendChild(style);
-
+                toast.className = 'rtv-deleted-toast' + (type === 'danger' ? ' is-danger' : '');
+                toast.innerHTML = `<i class="fas ${type === 'danger' ? 'fa-exclamation-circle' : 'fa-check-circle'} me-2"></i>${escapeHtml(message)}`;
                 document.body.appendChild(toast);
-                setTimeout(() => {
-                    toast.style.transition = 'opacity 0.3s ease';
-                    toast.style.opacity = '0';
-                    setTimeout(() => toast.remove(), 300);
-                }, 4000);
-            }
 
-            function getStatusBadge(status) {
-                switch (status) {
-                    case 'SOLVED':
-                        return '<span class="badge badge-status-solved px-2 py-1"><i class="fas fa-check-circle me-1"></i>SOLVED</span>';
-                    case 'FOLLOW_UP':
-                        return '<span class="badge badge-status-followup px-2 py-1"><i class="fas fa-clock me-1"></i>FOLLOW UP</span>';
-                    case 'WAITING_FOR_UPDATE':
-                        return '<span class="badge badge-status-waiting px-2 py-1"><i class="fas fa-spinner me-1"></i>WAITING FOR UPDATE</span>';
-                    case 'ON_PROCESS':
-                    default:
-                        return '<span class="badge badge-status-process px-2 py-1"><i class="fas fa-cog fa-spin me-1"></i>ON PROCESS</span>';
-                }
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 260);
+                }, 3800);
             }
 
             function escapeHtml(str) {
                 if (!str) return '';
-                return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                          .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+                return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                                  .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
             }
         </script>
     </div>
