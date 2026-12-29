@@ -618,6 +618,42 @@
     word-break: break-word;
 }
 
+.rtv-root .rtv-kv-val-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 0;
+}
+
+.rtv-root .rtv-kv-attr {
+    font-size: 0.67rem;
+    font-weight: 400;
+    color: var(--rtv-text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+.rtv-root .rtv-kv-attr strong {
+    font-weight: 600;
+    color: var(--rtv-text-secondary);
+}
+
+.rtv-root .rtv-note-attr {
+    margin-top: 0.45rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--rtv-border);
+    font-size: 0.66rem;
+    color: var(--rtv-text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.rtv-root .rtv-note-attr strong {
+    font-weight: 600;
+    color: var(--rtv-text-secondary);
+}
+
 .rtv-root .rtv-note-box {
     margin: 0.7rem 1.05rem;
     padding: 0.65rem 0.8rem;

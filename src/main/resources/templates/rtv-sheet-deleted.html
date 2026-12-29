@@ -136,18 +136,20 @@
                             </div>
                             <div class="rtv-drawer-body">
                                 <div id="delDrTabDetails">
-                                    <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><span class="rtv-kv-v" id="delDrClient">—</span></div>
-                                    <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><span class="rtv-kv-v" id="delDrIssue">—</span></div>
-                                    <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><span class="rtv-kv-v" id="delDrProcessor">—</span></div>
-                                    <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><span class="rtv-kv-v" id="delDrSolvedBy">—</span></div>
-                                    <div class="rtv-kv"><span class="rtv-kv-k">Deleted At</span><span class="rtv-kv-v" id="delDrDeletedAt">—</span></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="delDrClient">—</span><span class="rtv-kv-attr" id="delAttrClient" style="display:none;"></span></div></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="delDrIssue">—</span><span class="rtv-kv-attr" id="delAttrIssue" style="display:none;"></span></div></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="delDrProcessor">—</span><span class="rtv-kv-attr" id="delAttrProcessor" style="display:none;"></span></div></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="delDrSolvedBy">—</span><span class="rtv-kv-attr" id="delAttrSolvedBy" style="display:none;"></span></div></div>
+                                    <div class="rtv-kv"><span class="rtv-kv-k">Deleted At</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="delDrDeletedAt">—</span><span class="rtv-kv-attr" id="delAttrDeleted" style="display:none;"></span></div></div>
                                     <div class="rtv-note-box">
                                         <span class="rtv-note-label">Details</span>
                                         <span id="delDrDetails">—</span>
+                                        <div class="rtv-note-attr" id="delAttrDetails" style="display:none;"></div>
                                     </div>
                                     <div class="rtv-note-box">
                                         <span class="rtv-note-label">Notes</span>
                                         <span id="delDrNotes">—</span>
+                                        <div class="rtv-note-attr" id="delAttrNotes" style="display:none;"></div>
                                     </div>
                                 </div>
                                 <div id="delDrTabHistory" style="display: none;">
@@ -430,6 +432,7 @@
                     badge.textContent = '0';
                     filterBar.style.display = 'none';
                     drawerHistoryLogs = [];
+                    applyDrawerAttribution([]);
                     timeline.innerHTML = '<div class="text-muted text-center py-4 small">Select a record to view history.</div>';
                     return;
                 }
@@ -462,11 +465,51 @@
                     });
             }
 
+            function formatAttrTime(ts) {
+                if (!ts) return '';
+                const d = new Date(ts);
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+                       d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function findLatestFieldLog(logs, fieldMatches) {
+                return logs.find(l => {
+                    const fn = (l.fieldName || '').toLowerCase();
+                    return fieldMatches.some(m => fn.includes(m));
+                });
+            }
+
+            function setAttrEl(id, log, prefix) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!log) {
+                    el.style.display = 'none';
+                    el.innerHTML = '';
+                    return;
+                }
+                const actor = escapeHtml(log.actorFullName || log.actorUsername || 'System');
+                const ts = escapeHtml(formatAttrTime(log.timestamp));
+                el.innerHTML = `${prefix ? prefix + ' ' : ''}by <strong>${actor}</strong>${ts ? ' &middot; ' + ts : ''}`;
+                el.style.display = 'block';
+            }
+
+            function applyDrawerAttribution(logs) {
+                const list = Array.isArray(logs) ? logs : [];
+                setAttrEl('delAttrClient', findLatestFieldLog(list, ['client code', 'clientcode']), '');
+                setAttrEl('delAttrIssue', findLatestFieldLog(list, ['issue from', 'issuefrom']), '');
+                setAttrEl('delAttrProcessor', findLatestFieldLog(list, ['original processor', 'originalprocessor']), '');
+                setAttrEl('delAttrSolvedBy', findLatestFieldLog(list, ['solved by', 'rtvsolvedby']), '');
+                setAttrEl('delAttrDeleted', list.find(l => l.actionType === 'DELETED'), 'Deleted');
+                setAttrEl('delAttrDetails', findLatestFieldLog(list, ['details']), 'Updated');
+                setAttrEl('delAttrNotes', findLatestFieldLog(list, ['notes']), 'Updated');
+            }
+
             function syncDrawerHistoryMeta() {
                 const badge = document.getElementById('delDrHistCount');
                 const filterBar = document.getElementById('delDrHistFilterBar');
                 const total = drawerHistoryLogs.length;
                 badge.textContent = total;
+                applyDrawerAttribution(drawerHistoryLogs);
                 if (total === 0) {
                     filterBar.style.display = 'none';
                     return;
