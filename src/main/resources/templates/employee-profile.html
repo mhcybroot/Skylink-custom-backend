@@ -51,11 +51,39 @@
                     <!-- Left Column: Identity Card (matches right column height) -->
                     <div class="col-lg-4">
                         <div class="card h-100">
-                            <div class="card-body text-center d-flex flex-column">
-                                <!-- Avatar Upload Form (reuses /employee/profile/upload) -->
+                            <!-- Compact Cover Banner -->
+                            <div class="ep-cover-banner">
+                                <img th:if="${employee.coverPhotoPath != null and !#strings.isEmpty(employee.coverPhotoPath)}"
+                                    th:src="${employee.coverPhotoPath}" alt="Cover Photo" class="ep-cover-img"
+                                    th:style="'object-position: 50% ' + (${employee.coverPhotoPosY != null ? employee.coverPhotoPosY : 50}) + '%;'">
+                                <form id="profileCoverForm" action="/employee/cover/upload" method="post"
+                                    enctype="multipart/form-data" style="display: none;">
+                                    <input type="hidden" name="redirectTo" value="/employee/profile">
+                                    <input type="file" name="file" id="profileCoverInput" accept="image/*"
+                                        onchange="document.getElementById('profileCoverForm').submit();">
+                                </form>
+                                <div class="ep-cover-actions">
+                                    <button type="button" class="ep-cover-btn"
+                                        onclick="document.getElementById('profileCoverInput').click();"
+                                        title="Change Cover Photo">
+                                        <i class="fas fa-image"></i><span>Cover</span>
+                                    </button>
+                                    <form th:if="${employee.coverPhotoPath != null and !#strings.isEmpty(employee.coverPhotoPath)}"
+                                        action="/employee/cover/remove" method="post" class="d-inline">
+                                        <input type="hidden" name="redirectTo" value="/employee/profile">
+                                        <button type="submit" class="ep-cover-btn ep-cover-btn--icon"
+                                            title="Remove Cover Photo" aria-label="Remove cover photo">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="card-body text-center d-flex flex-column pt-0">
+                                <!-- Avatar Upload Form (overlaps cover, reuses /employee/profile/upload) -->
                                 <form action="/employee/profile/upload" method="post" enctype="multipart/form-data" id="avatarUploadForm">
                                     <input type="hidden" name="redirectTo" value="/employee/profile">
-                                    <div class="ep-avatar-wrap">
+                                    <div class="ep-avatar-wrap ep-avatar-wrap--overlap">
                                         <img th:if="${employee.avatarPath != null and !#strings.isEmpty(employee.avatarPath)}"
                                             th:src="${employee.avatarPath}" alt="Profile Photo" class="ep-avatar-img" id="avatarPreviewImg">
                                         <div th:unless="${employee.avatarPath != null and !#strings.isEmpty(employee.avatarPath)}"

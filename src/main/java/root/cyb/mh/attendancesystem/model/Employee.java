@@ -70,6 +70,10 @@ public class Employee {
 
     private String avatarPath;
 
+    private String coverPhotoPath;
+
+    private Integer coverPhotoPosY; // 0 (top) to 100 (bottom), defaults to 50 (center)
+
     @jakarta.persistence.Column(columnDefinition = "boolean default false")
     private boolean extensionForceLogout = false;
 

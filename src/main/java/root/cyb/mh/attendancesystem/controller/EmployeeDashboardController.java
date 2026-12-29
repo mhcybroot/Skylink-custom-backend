@@ -439,6 +439,87 @@ public class EmployeeDashboardController {
         return "redirect:" + safeRedirect;
     }
 
+    @PostMapping("/employee/cover/upload")
+    public String uploadCoverPhoto(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "redirectTo", defaultValue = "/employee/dashboard") String redirectTo,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            Principal principal) {
+        String safeRedirect = "/employee/profile".equals(redirectTo) ? "/employee/profile" : "/employee/dashboard";
+        if (file == null || file.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Please select an image file for your cover photo.");
+            return "redirect:" + safeRedirect;
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+            redirectAttributes.addFlashAttribute("error", "Only image files are allowed for cover photos.");
+            return "redirect:" + safeRedirect;
+        }
+        if (file.getSize() > 5L * 1024L * 1024L) {
+            redirectAttributes.addFlashAttribute("error", "Cover photo must be 5 MB or smaller.");
+            return "redirect:" + safeRedirect;
+        }
+        try {
+            String uploadDir = "uploads/";
+            java.io.File directory = new java.io.File(uploadDir);
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_") : "cover.jpg";
+            String fileName = "cover_" + UUID.randomUUID().toString() + "_" + originalName;
+            Path path = Paths.get(uploadDir + fileName);
+            Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
+
+            String employeeId = principal.getName();
+            Employee employee = employeeRepository.findById(employeeId).orElse(null);
+            if (employee != null) {
+                employee.setCoverPhotoPath("/uploads/" + fileName);
+                employee.setCoverPhotoPosY(50);
+                employeeRepository.save(employee);
+                redirectAttributes.addFlashAttribute("success", "Cover photo updated successfully.");
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("error", "Could not upload cover photo. Please try again.");
+        }
+        return "redirect:" + safeRedirect;
+    }
+
+    @PostMapping("/employee/cover/remove")
+    public String removeCoverPhoto(
+            @RequestParam(value = "redirectTo", defaultValue = "/employee/dashboard") String redirectTo,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            Principal principal) {
+        String safeRedirect = "/employee/profile".equals(redirectTo) ? "/employee/profile" : "/employee/dashboard";
+        String employeeId = principal.getName();
+        Employee employee = employeeRepository.findById(employeeId).orElse(null);
+        if (employee != null) {
+            employee.setCoverPhotoPath(null);
+            employee.setCoverPhotoPosY(null);
+            employeeRepository.save(employee);
+            redirectAttributes.addFlashAttribute("success", "Cover photo removed.");
+        }
+        return "redirect:" + safeRedirect;
+    }
+
+    @PostMapping("/employee/cover/position")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public org.springframework.http.ResponseEntity<java.util.Map<String, Object>> updateCoverPosition(
+            @RequestParam("posY") int posY,
+            Principal principal) {
+        if (principal == null) {
+            return org.springframework.http.ResponseEntity.status(401).build();
+        }
+        Employee employee = employeeRepository.findById(principal.getName()).orElse(null);
+        if (employee == null) {
+            return org.springframework.http.ResponseEntity.status(404).build();
+        }
+        int clamped = Math.max(0, Math.min(100, posY));
+        employee.setCoverPhotoPosY(clamped);
+        employeeRepository.save(employee);
+        return org.springframework.http.ResponseEntity.ok(java.util.Map.of("posY", clamped));
+    }
+
     @GetMapping("/employee/profile")
     public String employeeProfile(Model model, Principal principal) {
         String employeeId = principal.getName();

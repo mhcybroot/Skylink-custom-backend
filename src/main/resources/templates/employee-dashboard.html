@@ -27,9 +27,53 @@
                 </div>
 
                 <div class="card ed-header-card mb-3">
-                    <div class="card-body">
+                    <!-- Cover Photo Banner (118px desktop / 88px mobile, calm emerald default) -->
+                    <div class="ed-cover-banner" id="edCoverBanner">
+                        <img th:if="${employee.coverPhotoPath != null and !#strings.isEmpty(employee.coverPhotoPath)}"
+                            th:src="${employee.coverPhotoPath}" alt="Cover Photo" class="ed-cover-img" id="edCoverImg"
+                            th:attr="data-pos-y=${employee.coverPhotoPosY != null ? employee.coverPhotoPosY : 50}"
+                            th:style="'object-position: 50% ' + (${employee.coverPhotoPosY != null ? employee.coverPhotoPosY : 50}) + '%;'">
+                        <div id="edCoverHint" class="ed-cover-hint d-none">
+                            <i class="fas fa-arrows-alt-v me-1"></i>Drag up or down to reposition
+                        </div>
+                        <form id="coverForm" action="/employee/cover/upload" method="post"
+                            enctype="multipart/form-data" style="display: none;">
+                            <input type="hidden" name="redirectTo" value="/employee/dashboard">
+                            <input type="file" name="file" id="coverInput" accept="image/*"
+                                onchange="document.getElementById('coverForm').submit();">
+                        </form>
+                        <div class="ed-cover-actions" id="edCoverActionsDefault">
+                            <button type="button" class="ed-cover-btn"
+                                th:if="${employee.coverPhotoPath != null and !#strings.isEmpty(employee.coverPhotoPath)}"
+                                id="edRepositionBtn"
+                                title="Drag to reposition cover photo">
+                                <i class="fas fa-arrows-alt-v"></i><span>Reposition</span>
+                            </button>
+                            <button type="button" class="ed-cover-btn"
+                                onclick="document.getElementById('coverInput').click();"
+                                title="Change Cover Photo">
+                                <i class="fas fa-image"></i><span>Change Cover</span>
+                            </button>
+                            <form th:if="${employee.coverPhotoPath != null and !#strings.isEmpty(employee.coverPhotoPath)}"
+                                action="/employee/cover/remove" method="post" class="d-inline">
+                                <input type="hidden" name="redirectTo" value="/employee/dashboard">
+                                <button type="submit" class="ed-cover-btn ed-cover-btn--icon"
+                                    title="Remove Cover Photo" aria-label="Remove cover photo">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </form>
+                        </div>
+                        <div class="ed-cover-actions d-none" id="edCoverActionsEdit">
+                            <button type="button" class="ed-cover-btn" id="edCoverCancelBtn">Cancel</button>
+                            <button type="button" class="ed-cover-btn ed-cover-btn--primary" id="edCoverSaveBtn">
+                                <i class="fas fa-check"></i><span>Save Position</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body ed-header-body">
                         <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                            <!-- Left: Interactive Avatar + Identity -->
+                            <!-- Left: Interactive Avatar (overlaps cover) + Identity -->
                             <div class="d-flex align-items-center gap-3 min-w-0">
                                 <form id="avatarForm" action="/employee/profile/upload" method="post"
                                     enctype="multipart/form-data" style="display: none;">
@@ -37,7 +81,7 @@
                                         onchange="document.getElementById('avatarForm').submit();">
                                 </form>
 
-                                <div class="ed-avatar-wrap"
+                                <div class="ed-avatar-wrap ed-avatar-wrap--overlap"
                                     onclick="document.getElementById('avatarInput').click();"
                                     title="Click to change photo">
                                     <div th:if="${employee.avatarPath != null}" class="ed-avatar-img">
@@ -62,7 +106,7 @@
                                         <span class="me-2">
                                             <i class="fas fa-building me-1"></i><span th:text="${employee.department != null ? employee.department.name : 'Unassigned'}">Dept</span>
                                         </span>
-                                        <span class="me-2" th:if="${employee.role != null}">
+                                        <span class="me-2" th:if="${employee.role != null and !#strings.isEmpty(employee.role)}">
                                             <i class="fas fa-user-tag me-1"></i><span th:text="${employee.role}">Role</span>
                                         </span>
                                         <a href="/employee/profile"
@@ -1246,6 +1290,103 @@
     </div>
 
     <script>
+        // Facebook-style Drag-to-Reposition Cover Photo
+        document.addEventListener('DOMContentLoaded', function () {
+            const banner = document.getElementById('edCoverBanner');
+            const img = document.getElementById('edCoverImg');
+            const hint = document.getElementById('edCoverHint');
+            const defaultActions = document.getElementById('edCoverActionsDefault');
+            const editActions = document.getElementById('edCoverActionsEdit');
+            const repoBtn = document.getElementById('edRepositionBtn');
+            const cancelBtn = document.getElementById('edCoverCancelBtn');
+            const saveBtn = document.getElementById('edCoverSaveBtn');
+
+            if (!banner || !img || !repoBtn) return;
+
+            let savedPosY = Math.max(0, Math.min(100, parseInt(img.getAttribute('data-pos-y') || '50', 10)));
+            let currentPosY = savedPosY;
+            let repositioning = false;
+            let dragging = false;
+            let startY = 0;
+            let startPosY = 50;
+
+            function applyPos(val) {
+                currentPosY = Math.max(0, Math.min(100, Math.round(val)));
+                img.style.objectPosition = '50% ' + currentPosY + '%';
+            }
+
+            function setMode(on) {
+                repositioning = on;
+                banner.classList.toggle('is-repositioning', on);
+                if (hint) hint.classList.toggle('d-none', !on);
+                if (defaultActions) defaultActions.classList.toggle('d-none', on);
+                if (editActions) editActions.classList.toggle('d-none', !on);
+            }
+
+            repoBtn.addEventListener('click', function () {
+                setMode(true);
+            });
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', function () {
+                    applyPos(savedPosY);
+                    setMode(false);
+                });
+            }
+
+            banner.addEventListener('pointerdown', function (e) {
+                if (!repositioning || e.target.closest('button')) return;
+                dragging = true;
+                startY = e.clientY;
+                startPosY = currentPosY;
+                banner.setPointerCapture(e.pointerId);
+            });
+
+            banner.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                const deltaY = e.clientY - startY;
+                const sensitivity = Math.max(120, banner.clientHeight * 0.8);
+                applyPos(startPosY - (deltaY / sensitivity) * 100);
+            });
+
+            function endDrag() {
+                dragging = false;
+            }
+            banner.addEventListener('pointerup', endDrag);
+            banner.addEventListener('pointercancel', endDrag);
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', function () {
+                    const csrfToken = document.querySelector("meta[name='_csrf']") ? document.querySelector("meta[name='_csrf']").content : '';
+                    const csrfHeader = document.querySelector("meta[name='_csrf_header']") ? document.querySelector("meta[name='_csrf_header']").content : '';
+                    saveBtn.disabled = true;
+                    fetch('/employee/cover/position', {
+                        method: 'POST',
+                        headers: Object.assign(
+                            { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            csrfHeader && csrfToken ? { [csrfHeader]: csrfToken } : {}
+                        ),
+                        body: new URLSearchParams({ posY: String(currentPosY) })
+                    })
+                        .then(res => {
+                            if (!res.ok) throw new Error('Save failed');
+                            return res.json();
+                        })
+                        .then(data => {
+                            savedPosY = data.posY;
+                            applyPos(savedPosY);
+                            setMode(false);
+                        })
+                        .catch(() => {
+                            alert('Could not save cover position. Please try again.');
+                        })
+                        .finally(() => {
+                            saveBtn.disabled = false;
+                        });
+                });
+            }
+        });
+
         function showEndShiftStep2() {
             document.getElementById('endShiftStep1').classList.add('d-none');
             document.getElementById('endShiftStep2').classList.remove('d-none');

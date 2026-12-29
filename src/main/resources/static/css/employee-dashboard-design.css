@@ -337,6 +337,104 @@ body:has(.emp-dash-root) #page-content-wrapper > .container-fluid {
    -------------------------------------------------------------------------- */
 .emp-dash-root .ed-header-card {
     border-left: 4px solid var(--ed-primary) !important;
+    overflow: hidden;
+}
+
+.emp-dash-root .ed-cover-banner {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    background: linear-gradient(120deg, #ECFDF5 0%, #F0FDF4 52%, #F6F7F9 100%);
+    border-bottom: 1px solid var(--ed-border);
+    overflow: hidden;
+}
+
+.emp-dash-root .ed-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.emp-dash-root .ed-cover-actions {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+}
+
+.emp-dash-root .ed-cover-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #111827;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(229, 231, 235, 0.95);
+    border-radius: 9999px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.emp-dash-root .ed-cover-btn:hover {
+    background: #FFFFFF;
+    border-color: var(--ed-border-strong);
+}
+
+.emp-dash-root .ed-cover-btn--icon {
+    padding: 0.3rem 0.5rem;
+    color: #C81E1E;
+}
+
+.emp-dash-root .ed-cover-btn--primary {
+    background: var(--ed-primary);
+    border-color: var(--ed-primary);
+    color: #FFFFFF;
+}
+
+.emp-dash-root .ed-cover-btn--primary:hover {
+    background: var(--ed-primary-hover);
+    border-color: var(--ed-primary-hover);
+    color: #FFFFFF;
+}
+
+.emp-dash-root .ed-cover-banner.is-repositioning {
+    cursor: ns-resize;
+    user-select: none;
+    touch-action: none;
+}
+
+.emp-dash-root .ed-cover-banner.is-repositioning .ed-cover-img {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.emp-dash-root .ed-cover-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    background: rgba(17, 24, 39, 0.72);
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 600;
+    pointer-events: none;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.emp-dash-root .ed-header-body {
+    padding-top: 0.85rem !important;
 }
 
 .emp-dash-root .ed-avatar-wrap {
@@ -345,6 +443,57 @@ body:has(.emp-dash-root) #page-content-wrapper > .container-fluid {
     height: 64px;
     flex-shrink: 0;
     cursor: pointer;
+}
+
+.emp-dash-root .ed-avatar-wrap--overlap {
+    width: 118px;
+    height: 118px;
+    margin-top: -59px;
+    z-index: 3;
+}
+
+.emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-img,
+.emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-fallback {
+    width: 118px;
+    height: 118px;
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.14);
+}
+
+@media (max-width: 991.98px) {
+    .emp-dash-root .ed-cover-banner {
+        height: 220px;
+    }
+
+    .emp-dash-root .ed-avatar-wrap--overlap {
+        width: 96px;
+        height: 96px;
+        margin-top: -48px;
+    }
+
+    .emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-img,
+    .emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-fallback {
+        width: 96px;
+        height: 96px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .emp-dash-root .ed-cover-banner {
+        height: 160px;
+    }
+
+    .emp-dash-root .ed-avatar-wrap--overlap {
+        width: 84px;
+        height: 84px;
+        margin-top: -42px;
+    }
+
+    .emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-img,
+    .emp-dash-root .ed-avatar-wrap--overlap .ed-avatar-fallback {
+        width: 84px;
+        height: 84px;
+    }
 }
 
 .emp-dash-root .ed-avatar-img,
