@@ -1,183 +1,145 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <title>Importer Dashboard</title>
+    <title>Importer Processing Sheet</title>
 </head>
 <body>
     <div th:replace="~{layout :: layout(~{::section}, ~{::script}, 'importer-sheet')}">
         <section>
-            <!-- DataTables CSS -->
             <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-            <style>
-                .editable-cell { cursor: pointer; }
-                .dataTables_wrapper { padding: 1rem 1.25rem; }
-                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item .page-link {
-                    border-radius: 50px; margin: 0 3px; border: none; font-weight: 500; color: #5a5c69; background-color: #f8f9fc; transition: all 0.2s;
-                }
-                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item:not(.active) .page-link:hover {
-                    background-color: #eaecf4; color: #0d6efd;
-                }
-                .dataTables_wrapper .dataTables_paginate .paginate_button.page-item.active .page-link {
-                    background: #0d6efd; color: white; box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
-                }
-                .dataTables_wrapper .dataTables_filter input {
-                    border-radius: 50px; border: 1px solid #dee2e6; padding: 5px 14px; background-color: #f8f9fc; outline: none; transition: all 0.2s; font-size: 0.85rem;
-                }
-                .dataTables_wrapper .dataTables_filter input:focus {
-                    background-color: #fff; border-color: #86b7fe; box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
-                }
-                .dataTables_wrapper .dataTables_length select {
-                    border-radius: 8px; border: 1px solid #dee2e6; padding: 4px 10px; font-size: 0.85rem; background-color: #f8f9fc;
-                }
-                .dataTables_wrapper .dataTables_info {
-                    font-size: 0.85rem; color: #6c757d; padding-top: 0.5rem;
-                }
-                .dataTables_wrapper .dataTables_paginate {
-                    padding-top: 0.5rem;
-                }
-            </style>
-            <!-- Page Header -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-                <div>
-                    <h1 class="h3 mb-0 text-gray-800 fw-bold">
-                        <i class="fas fa-file-import text-primary me-2"></i>Processing Sheet: Importer
-                    </h1>
-                    <p class="text-muted small mb-0">Record and review your imported work orders for the day.</p>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/processing-sheet/importer/admin-dashboard" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-user-shield me-1"></i> Admin Overview
-                    </a>
-                    <a href="/processing-sheet/importer/dashboard" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-chart-line me-1"></i> All Entries Dashboard
-                    </a>
-                    <a href="/processing-sheet/importer/delete-history" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm fw-bold">
-                        <i class="fas fa-trash-alt me-1"></i> Delete History
-                    </a>
-                    <form method="get" action="/processing-sheet/importer" class="d-flex align-items-center bg-white p-1 rounded-pill shadow-sm border px-3 gap-2">
-                        <label class="mb-0 small fw-bold text-gray-700 text-nowrap"><i class="far fa-calendar-alt me-1 text-primary"></i>Entry Date:</label>
-                        <input type="date" name="date" class="form-control form-control-sm border-0 bg-transparent fw-bold text-dark" th:value="${currentDate}" onchange="this.form.submit()">
-                        <th:block th:if="${isAdmin}">
-                            <span class="text-muted">|</span>
-                            <label class="mb-0 small fw-bold text-gray-700 text-nowrap"><i class="fas fa-user me-1 text-primary"></i>Importer:</label>
-                            <select name="importerId" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="max-width: 160px;" onchange="this.form.submit()">
-                                <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}" th:selected="${emp.id == importerId}"></option>
-                            </select>
-                        </th:block>
-                    </form>
-                    <button class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#bulkAddModal">
-                        <i class="fas fa-plus-circle me-1"></i> Bulk Add Work Orders
-                    </button>
-                </div>
-            </div>
+            <link rel="stylesheet" th:href="@{/css/importer-sheet-design.css}">
 
-            <!-- Summary KPI Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body d-flex align-items-center p-3">
-                            <div class="rounded-circle bg-primary-subtle text-primary p-3 me-3">
-                                <i class="fas fa-clipboard-list fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">My Work Orders</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="${totalWo}">0</div>
-                                <div class="small text-muted" th:text="'For ' + ${currentDate}"></div>
-                            </div>
+            <div class="imp-root px-2 px-md-3 pt-2">
+                <!-- Unified Flat Header Card -->
+                <div class="card imp-header-card p-3 px-md-4 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <h1 class="h5 fw-bold mb-0" style="color: #111827;">
+                                <i class="fas fa-file-import me-2" style="color: #0F6B52;"></i>Processing Sheet: Importer
+                            </h1>
+                            <p class="small mb-0 mt-1" style="color: #6B7280;">
+                                Daily imported work orders &middot; Click any cell in the table to edit inline.
+                            </p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <a sec:authorize="hasAnyRole('ADMIN', 'HR')" href="/processing-sheet/importer/admin-dashboard" class="btn btn-sm imp-btn-outline px-3">
+                                <i class="fas fa-user-shield me-1"></i>Admin Overview
+                            </a>
+                            <a href="/processing-sheet/importer/dashboard" class="btn btn-sm imp-btn-outline px-3">
+                                <i class="fas fa-chart-line me-1"></i>All Entries
+                            </a>
+                            <a href="/processing-sheet/importer/delete-history" class="btn btn-sm imp-btn-danger-outline px-3">
+                                <i class="fas fa-trash-alt me-1"></i>Delete History
+                            </a>
+                            <button type="button" class="btn btn-sm imp-btn-primary px-3" data-bs-toggle="modal" data-bs-target="#bulkAddModal">
+                                <i class="fas fa-plus me-1"></i>Bulk Add Work Orders
+                            </button>
                         </div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body d-flex align-items-center p-3">
-                            <div class="rounded-circle bg-success-subtle text-success p-3 me-3">
-                                <i class="fas fa-dollar-sign fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Total Value</div>
-                                <div class="fs-4 fw-bold text-dark" th:text="'$' + ${#numbers.formatDecimal(totalValue != null ? totalValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
-                                <div class="small text-muted">Combined Work Value</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
-                        <div class="card-body d-flex align-items-center p-3">
-                            <div class="rounded-circle bg-info-subtle text-info p-3 me-3">
-                                <i class="fas fa-user-check fa-2x"></i>
-                            </div>
-                            <div>
-                                <div class="text-uppercase small fw-bold text-muted">Logged Importer</div>
-                                <div class="fs-5 fw-bold text-dark text-truncate" style="max-width: 220px;" th:text="${importerName}">User</div>
-                                <div class="small text-muted" th:text="'ID: ' + ${importerId}"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Table Card -->
-            <div class="card border-0 shadow-sm rounded-3 mb-4">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
-                    <h6 class="m-0 fw-bold text-gray-800">
-                        <i class="fas fa-list me-2 text-primary"></i>My Entries for <span class="badge bg-light text-dark border ms-1" th:text="${currentDate}"></span>
-                    </h6>
-                    <span class="badge bg-secondary-subtle text-dark border fw-normal" th:text="${#lists.size(workOrders)} + ' records'"></span>
+                    <!-- Date & Importer Filter Bar -->
+                    <div class="imp-filter-bar">
+                        <form method="get" action="/processing-sheet/importer" class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="small fw-semibold mb-0 text-nowrap" style="color: #4B5563;">
+                                    <i class="far fa-calendar-alt me-1" style="color: #0F6B52;"></i>Entry Date:
+                                </label>
+                                <input type="date" name="date" class="form-control form-control-sm" style="width: 155px; font-variant-numeric: tabular-nums;"
+                                       th:value="${currentDate}" onchange="this.form.submit()">
+                            </div>
+                            <th:block th:if="${isAdmin}">
+                                <div class="d-flex align-items-center gap-2 ms-md-2">
+                                    <label class="small fw-semibold mb-0 text-nowrap" style="color: #4B5563;">
+                                        <i class="fas fa-user me-1" style="color: #0F6B52;"></i>Importer:
+                                    </label>
+                                    <select name="importerId" class="form-select form-select-sm" style="min-width: 170px;" onchange="this.form.submit()">
+                                        <option th:each="emp : ${employees}" th:value="${emp.id}" th:text="${emp.name}" th:selected="${emp.id == importerId}"></option>
+                                    </select>
+                                </div>
+                            </th:block>
+                        </form>
+                        <span class="small" style="color: #6B7280; font-size: 0.75rem;">
+                            <i class="fas fa-pen me-1" style="color: #0F6B52;"></i>Inline edit enabled &middot; Press Enter or click outside to save
+                        </span>
+                    </div>
                 </div>
-                <div class="card-body p-0">
+
+                <!-- Main Ledger Card -->
+                <div class="card overflow-hidden">
+                    <!-- Compact KPI Strip -->
+                    <div class="imp-kpi-strip">
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">My Work Orders</div>
+                            <div class="imp-kpi-val" id="kpiTotalWo" th:text="${totalWo}">0</div>
+                            <div class="imp-kpi-sub" th:text="'For ' + ${currentDate}"></div>
+                        </div>
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Total Value</div>
+                            <div class="imp-kpi-val" style="color: #0F6B52;" th:text="'$' + ${#numbers.formatDecimal(totalValue != null ? totalValue : 0, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                            <div class="imp-kpi-sub">Combined work value</div>
+                        </div>
+                        <div class="imp-kpi-item">
+                            <div class="imp-kpi-label">Logged Importer</div>
+                            <div class="imp-kpi-val text-truncate" style="font-size: 1.05rem;" th:text="${importerName}">User</div>
+                            <div class="imp-kpi-sub" th:text="'ID: ' + ${importerId}"></div>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="importerTable" width="100%">
-                            <thead class="bg-light">
-                                <tr class="text-uppercase small text-muted font-monospace" style="font-size: 0.75rem;">
-                                    <th class="ps-4 py-3">#</th>
-                                    <th class="py-3">WO #</th>
-                                    <th class="py-3">Client Code</th>
-                                    <th class="py-3">Work Type</th>
-                                    <th class="py-3">Value ($)</th>
-                                    <th class="py-3">Importer</th>
-                                    <th class="py-3">Date</th>
-                                    <th class="text-end pe-4 py-3">Action</th>
+                        <table class="table align-middle mb-0" id="importerTable" width="100%">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">#</th>
+                                    <th>WO #</th>
+                                    <th>Client Code</th>
+                                    <th>Work Type</th>
+                                    <th class="text-end">Value ($)</th>
+                                    <th>Importer</th>
+                                    <th>Date</th>
+                                    <th class="text-end pe-4">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="wo, iter : ${workOrders}" th:id="'wo-row-' + ${wo.id}" class="border-bottom">
-                                    <td class="ps-4 text-muted small" th:text="${iter.count}">1</td>
-                                    <td class="fw-bold font-monospace text-primary editable-cell"
+                                <tr th:each="wo, iter : ${workOrders}" th:id="'wo-row-' + ${wo.id}" th:data-row-id="${wo.id}">
+                                    <td class="ps-4" style="color: #6B7280;" th:text="${iter.count}">1</td>
+                                    <td class="editable-cell imp-wo-cell"
                                         th:data-id="${wo.id}" data-field="woNumber" th:text="${wo.woNumber}">WO-101</td>
                                     <td class="editable-cell fw-medium"
                                         th:data-id="${wo.id}" data-field="clientCode" th:text="${wo.clientCode != null ? wo.clientCode : '-'}">-</td>
-                                    <td class="editable-cell text-secondary"
+                                    <td class="editable-cell" style="color: #4B5563;"
                                         th:data-id="${wo.id}" data-field="workType" th:text="${wo.workType != null ? wo.workType : '-'}">-</td>
-                                    <td class="editable-cell fw-bold font-monospace text-dark"
+                                    <td class="editable-cell text-end fw-bold"
                                         th:data-id="${wo.id}" data-field="value" th:text="${wo.value != null ? '$' + #numbers.formatDecimal(wo.value, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
                                     <td>
-                                        <span class="badge rounded-pill bg-light text-dark border fw-normal">
-                                            <i class="fas fa-user-circle me-1 text-secondary"></i><span th:text="${wo.importerName}">User</span>
+                                        <span class="imp-user-pill">
+                                            <i class="fas fa-user-circle" style="color: #6B7280;"></i>
+                                            <span th:text="${wo.importerName}">User</span>
                                         </span>
                                     </td>
-                                    <td class="small text-muted font-monospace" th:text="${wo.entryDate}">2026-11-18</td>
+                                    <td class="small" style="color: #6B7280;" th:text="${wo.entryDate}">2026-12-29</td>
                                     <td class="text-end pe-4 text-nowrap">
-                                        <button class="btn btn-sm btn-outline-primary lifeline-btn rounded-pill px-2 py-0 me-1"
-                                                th:data-wo="${wo.woNumber}" title="View Lifecycle" onclick="openLifelineModal(this.getAttribute('data-wo'))">
-                                            <i class="fas fa-history fa-xs"></i>
+                                        <button type="button" class="btn btn-sm imp-btn-outline px-2 py-1 me-1"
+                                                th:data-wo="${wo.woNumber}" title="Toggle Inline Lifecycle History"
+                                                onclick="toggleInlineHistory(this)">
+                                            <i class="fas fa-history me-1" style="font-size: 0.72rem;"></i>History
                                         </button>
-                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
-                                                th:onclick="'deleteRow(' + ${wo.id} + ')'" title="Delete Entry">
-                                            <i class="fas fa-trash-alt fa-xs"></i>
+                                        <button type="button" class="btn btn-sm imp-btn-danger-outline imp-hold-btn px-2 py-1"
+                                                th:data-hold-del="${wo.id}" th:data-hold-wo="${wo.woNumber}"
+                                                title="Hold 3 seconds to delete">
+                                            <span class="imp-hold-lbl"><i class="fas fa-trash-alt me-1" style="font-size: 0.72rem;"></i>Hold Delete</span>
+                                            <span class="imp-hold-track"><span class="imp-hold-bar"></span></span>
                                         </button>
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(workOrders)}">
                                     <td colspan="8" class="text-center py-5">
                                         <div class="d-flex flex-column align-items-center">
-                                            <div class="bg-light rounded-circle p-3 mb-3 text-muted">
-                                                <i class="fas fa-folder-open fa-2x opacity-50"></i>
-                                            </div>
-                                            <h6 class="text-muted fw-bold">No work orders recorded for this date.</h6>
-                                            <p class="text-muted small mb-3">Click below to bulk add work orders to your daily sheet.</p>
-                                            <button class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#bulkAddModal">
-                                                <i class="fas fa-plus me-1"></i> Add Work Orders
+                                            <i class="fas fa-folder-open fa-2x mb-2" style="color: #9CA3AF;"></i>
+                                            <div class="fw-bold" style="color: #374151;">No work orders recorded for this date.</div>
+                                            <div class="small mb-3" style="color: #6B7280;">Use Fast Paste or Manual Grid to add work orders quickly.</div>
+                                            <button type="button" class="btn btn-sm imp-btn-primary px-3" data-bs-toggle="modal" data-bs-target="#bulkAddModal">
+                                                <i class="fas fa-plus me-1"></i>Add Work Orders
                                             </button>
                                         </div>
                                     </td>
@@ -188,77 +150,77 @@
                 </div>
             </div>
 
-            <!-- Bulk Add Modal -->
-            <div class="modal fade" id="bulkAddModal" tabindex="-1" aria-hidden="true">
+            <!-- Bulk Add Modal (Flat Emerald) -->
+            <div class="modal fade imp-modal" id="bulkAddModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-xl">
-                    <div class="modal-content border-0 shadow-lg rounded-4">
-                        <div class="modal-header bg-dark text-white py-3 px-4 rounded-top-4">
-                            <h5 class="modal-title fw-bold">
-                                <i class="fas fa-file-import me-2 text-primary"></i>Bulk Add Work Orders
-                            </h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="imp-modal-icon"><i class="fas fa-file-import"></i></span>
+                                <div>
+                                    <h5 class="modal-title fw-bold mb-0" style="font-size: 0.98rem;">Bulk Add Work Orders</h5>
+                                    <div style="font-size: 0.72rem; color: #6B7280;">Paste from Excel/Sheets or enter manually</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body p-4">
-                            <!-- Target Date & Quick Info -->
-                            <div class="row align-items-center mb-3 g-2 bg-light p-3 rounded-3 border">
+                            <div class="row align-items-center mb-3 g-2 p-3 rounded-3 border" style="background: #F9FAFB; border-color: #E5E7EB !important;">
                                 <div class="col-md-5">
-                                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Default Target Entry Date</label>
-                                    <input type="date" id="modalEntryDate" class="form-control form-control-sm rounded-2" th:value="${currentDate}">
+                                    <label class="form-label small fw-bold text-uppercase mb-1" style="color: #4B5563; font-size: 0.7rem;">Default Target Entry Date</label>
+                                    <input type="date" id="modalEntryDate" class="form-control form-control-sm" th:value="${currentDate}">
                                 </div>
                                 <div class="col-md-7">
-                                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Importer Information</label>
+                                    <label class="form-label small fw-bold text-uppercase mb-1" style="color: #4B5563; font-size: 0.7rem;">Importer</label>
                                     <div th:if="${isAdmin}">
-                                        <select id="modalImporterId" class="form-select form-select-sm rounded-2 fw-bold">
+                                        <select id="modalImporterId" class="form-select form-select-sm fw-semibold">
                                             <option th:each="emp : ${employees}"
                                                     th:value="${emp.id}"
                                                     th:text="${emp.name + ' (' + emp.id + ')'}"
                                                     th:selected="${emp.id == importerId}"></option>
                                         </select>
                                     </div>
-                                    <div th:unless="${isAdmin}" class="small text-dark fw-bold">
-                                        <i class="fas fa-user-check text-success me-1"></i> <span th:text="${importerName}">User</span> 
-                                        <span class="text-muted fw-normal">(Auto-assigned)</span>
+                                    <div th:unless="${isAdmin}" class="small fw-semibold" style="color: #111827;">
+                                        <i class="fas fa-user-check me-1" style="color: #0F6B52;"></i><span th:text="${importerName}">User</span>
+                                        <span class="fw-normal" style="color: #6B7280;">(Auto-assigned)</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Tabs for input method -->
                             <ul class="nav nav-pills mb-3 gap-2" id="inputMethodTab" role="tablist">
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link active rounded-pill px-4 fw-bold small" id="paste-tab" data-bs-toggle="pill" data-bs-target="#pasteView" type="button" role="tab">
-                                        <i class="fas fa-paste me-1"></i> Fast Paste (Excel / Sheets)
+                                    <button class="nav-link active" id="paste-tab" data-bs-toggle="pill" data-bs-target="#pasteView" type="button" role="tab">
+                                        <i class="fas fa-paste me-1"></i>Fast Paste (Excel / Sheets)
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link rounded-pill px-4 fw-bold small" id="manual-tab" data-bs-toggle="pill" data-bs-target="#manualView" type="button" role="tab">
-                                        <i class="fas fa-table me-1"></i> Manual Grid Entry
+                                    <button class="nav-link" id="manual-tab" data-bs-toggle="pill" data-bs-target="#manualView" type="button" role="tab">
+                                        <i class="fas fa-table me-1"></i>Manual Grid Entry
                                     </button>
                                 </li>
                             </ul>
 
                             <div class="tab-content" id="inputMethodTabContent">
-                                <!-- Fast Paste View -->
                                 <div class="tab-pane fade show active" id="pasteView" role="tabpanel">
-                                    <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-3">
-                                        <i class="fas fa-info-circle me-1"></i> Copy columns from your Spreadsheet (<strong>WO #, Client Code, Work Type, Value, Target Date</strong>) and paste below. Tab-separated and comma-separated rows are automatically detected! If Target Date column is omitted, the Default Target Entry Date above will be used.
+                                    <div class="p-2 px-3 small rounded-3 mb-3 border" style="background: #ECFDF5; border-color: #A7F3D0 !important; color: #065F46;">
+                                        <i class="fas fa-info-circle me-1"></i>Copy columns (<strong>WO #, Client Code, Work Type, Value, Target Date</strong>) and paste below. Tab &amp; comma rows are auto-detected.
                                     </div>
                                     <div class="mb-3">
-                                        <textarea id="pasteTextarea" class="form-control font-monospace small rounded-3" rows="6" placeholder="Example:
+                                        <textarea id="pasteTextarea" class="form-control font-monospace small" rows="6" placeholder="Example:
 WO-1001&#9;CLIENT-A&#9;Initial Inspection&#9;150.00&#9;2026-12-28
-WO-1002&#9;CLIENT-B&#9;Grass Cut&#9;85.50&#9;12/28/2026
-WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
+WO-1002&#9;CLIENT-B&#9;Grass Cut&#9;85.50&#9;12/28/2026"></textarea>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="parsePastedText()">
-                                            <i class="fas fa-sync-alt me-1"></i> Parse & Preview
+                                        <button type="button" class="btn btn-sm imp-btn-outline px-3" onclick="parsePastedText()">
+                                            <i class="fas fa-sync-alt me-1"></i>Parse &amp; Preview
                                         </button>
-                                        <span class="small text-muted" id="parsedRowCountText">0 row(s) ready</span>
+                                        <span class="small" style="color: #6B7280;" id="parsedRowCountText">0 row(s) ready</span>
                                     </div>
 
-                                    <!-- Parsed Live Preview Table -->
+                                    <div id="pasteDupWarning" class="d-none p-2 px-3 small rounded-3 mb-2 border" style="background: #FFFBEB; border-color: #FDE68A !important; color: #92400E;"></div>
                                     <div id="pastePreviewContainer" class="border rounded-3 overflow-hidden d-none mb-3" style="max-height: 250px; overflow-y: auto;">
-                                        <table class="table table-sm table-striped align-middle mb-0" style="font-size: 0.85rem;">
-                                            <thead class="table-dark">
+                                        <table class="table table-sm align-middle mb-0" style="font-size: 0.83rem;">
+                                            <thead style="background: #1B3A57; color: #FFFFFF;">
                                                 <tr>
                                                     <th>WO #</th>
                                                     <th>Client Code</th>
@@ -273,11 +235,10 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                                     </div>
                                 </div>
 
-                                <!-- Manual Grid View -->
                                 <div class="tab-pane fade" id="manualView" role="tabpanel">
                                     <div class="table-responsive border rounded-3 mb-3" style="max-height: 300px; overflow-y: auto;">
                                         <table class="table table-sm align-middle mb-0" id="manualTable">
-                                            <thead class="bg-light text-uppercase small text-muted font-monospace">
+                                            <thead style="background: #F9FAFB; font-size: 0.72rem; text-transform: uppercase; color: #6B7280;">
                                                 <tr>
                                                     <th style="width: 22%;">WO # *</th>
                                                     <th style="width: 20%;">Client Code</th>
@@ -287,54 +248,20 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                                                     <th style="width: 5%;" class="text-end"></th>
                                                 </tr>
                                             </thead>
-                                            <tbody id="manualTbody">
-                                                <!-- Dynamic rows inserted here -->
-                                            </tbody>
+                                            <tbody id="manualTbody"></tbody>
                                         </table>
                                     </div>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="addManualRow()">
-                                        <i class="fas fa-plus me-1"></i> Add Row
+                                    <button type="button" class="btn btn-sm imp-btn-outline px-3" onclick="addManualRow()">
+                                        <i class="fas fa-plus me-1"></i>Add Row
                                     </button>
                                 </div>
                             </div>
                         </div>
-                        <div class="modal-footer bg-light py-3 px-4 rounded-bottom-4 border-top">
-                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                            <button type="button" id="submitBulkBtn" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" onclick="submitBulkWorkOrders()">
-                                <i class="fas fa-check-circle me-1"></i> Submit Work Orders
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm imp-btn-outline px-3" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="submitBulkBtn" class="btn btn-sm imp-btn-primary px-4" onclick="submitBulkWorkOrders()">
+                                <i class="fas fa-check me-1"></i>Submit Work Orders
                             </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Lifeline / Lifecycle Modal -->
-            <div class="modal fade" id="lifelineModal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-lg">
-                    <div class="modal-content border-0 shadow-lg rounded-4">
-                        <div class="modal-header bg-dark text-white py-3 px-4 rounded-top-4">
-                            <h5 class="modal-title fw-bold">
-                                <i class="fas fa-history text-primary me-2"></i>Lifecycle: WO #<span id="modalWoNumber" class="text-primary font-monospace"></span>
-                            </h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body p-4">
-                            <div id="lifelineSpinner" class="text-center py-4">
-                                <span class="spinner-border text-primary"></span>
-                                <p class="text-muted small mt-2 mb-0">Loading lifecycle events...</p>
-                            </div>
-                            <div id="lifelineEmpty" class="text-center py-4 d-none text-muted">
-                                <i class="fas fa-info-circle fa-2x mb-2 opacity-50"></i>
-                                <p class="mb-0">No lifecycle history found for this work order.</p>
-                            </div>
-                            <div id="lifelineTimeline" class="d-none">
-                                <ul class="list-group list-group-flush" id="timelineList">
-                                    <!-- Dynamic history items -->
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="modal-footer bg-light py-2 px-4 rounded-bottom-4 border-top">
-                            <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Close</button>
                         </div>
                     </div>
                 </div>
@@ -345,14 +272,183 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                 <option th:each="wt : ${workTypes}" th:value="${wt}" th:text="${wt}"></option>
             </datalist>
 
-            <!-- DataTables JS -->
             <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
             <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
         </section>
 
-        <!-- Script for Inline Editing and Bulk Add Logic -->
         <script th:inline="javascript">
             let parsedItems = [];
+            const lifelineCache = {};
+            const HOLD_MS = 3000;
+            const impHoldMap = new WeakMap();
+
+            function getExistingWoSet() {
+                const set = new Set();
+                document.querySelectorAll('#importerTable tbody td[data-field="woNumber"]').forEach(td => {
+                    const txt = getCleanWoText(td);
+                    if (txt) set.add(txt.toUpperCase());
+                });
+                return set;
+            }
+
+            function getCleanWoText(td) {
+                if (!td) return '';
+                const clone = td.cloneNode(true);
+                clone.querySelectorAll('.imp-dup-pill').forEach(el => el.remove());
+                return clone.textContent.trim();
+            }
+
+            function markTableDuplicates() {
+                const counts = {};
+                const cells = Array.from(document.querySelectorAll('#importerTable tbody td[data-field="woNumber"]'));
+                cells.forEach(td => {
+                    td.querySelectorAll('.imp-dup-pill[data-dup-src="table"]').forEach(el => el.remove());
+                    const wo = getCleanWoText(td).toUpperCase();
+                    if (wo) counts[wo] = (counts[wo] || 0) + 1;
+                });
+                cells.forEach(td => {
+                    const wo = getCleanWoText(td).toUpperCase();
+                    if (counts[wo] > 1) {
+                        const badge = document.createElement('span');
+                        badge.className = 'imp-dup-pill';
+                        badge.setAttribute('data-dup-src', 'table');
+                        badge.innerHTML = `<i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${counts[wo]}`;
+                        td.appendChild(badge);
+                    }
+                });
+            }
+
+            function markRowDupFromHistory(woNumber, data) {
+                const createdCount = Array.isArray(data) ? data.filter(i => i.actionType === 'CREATED').length : 0;
+                if (createdCount < 2) return;
+                document.querySelectorAll('#importerTable tbody td[data-field="woNumber"]').forEach(td => {
+                    if (getCleanWoText(td).toUpperCase() === String(woNumber).toUpperCase()) {
+                        if (td.querySelector('.imp-dup-pill')) return;
+                        const badge = document.createElement('span');
+                        badge.className = 'imp-dup-pill';
+                        badge.setAttribute('data-dup-src', 'history');
+                        badge.title = `Created ${createdCount} times in lifecycle history`;
+                        badge.innerHTML = `<i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${createdCount}`;
+                        td.appendChild(badge);
+                    }
+                });
+            }
+
+            function showImpToast(msg, type) {
+                const existing = document.getElementById('impToast');
+                if (existing) existing.remove();
+                const toast = document.createElement('div');
+                toast.id = 'impToast';
+                toast.className = 'imp-toast' + (type === 'danger' ? ' is-danger' : '');
+                toast.innerHTML = `<i class="fas ${type === 'danger' ? 'fa-exclamation-circle' : 'fa-check-circle'} me-2"></i>${escapeHtml(msg)}`;
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 260);
+                }, 3600);
+            }
+
+            function resetHoldBtn(btn) {
+                const st = impHoldMap.get(btn);
+                if (!st) return;
+                if (st.rafId) cancelAnimationFrame(st.rafId);
+                st.rafId = null;
+                btn.classList.remove('is-holding', 'is-fill-past-mid');
+                const b = btn.querySelector('.imp-hold-bar');
+                const l = btn.querySelector('.imp-hold-lbl');
+                if (b) b.style.width = '0%';
+                if (l) l.innerHTML = st.baseHtml;
+            }
+
+            function bindHoldDeleteButtons() {
+                document.querySelectorAll('[data-hold-del]').forEach(btn => {
+                    if (btn.dataset.holdBound) return;
+                    btn.dataset.holdBound = '1';
+                    const id = Number(btn.getAttribute('data-hold-del'));
+                    const wo = btn.getAttribute('data-hold-wo') || id;
+                    const baseHtml = '<i class="fas fa-trash-alt me-1" style="font-size: 0.72rem;"></i>Hold Delete';
+                    impHoldMap.set(btn, { rafId: null, startTs: 0, baseHtml, busy: false, id, wo });
+
+                    const cancel = () => {
+                        const s = impHoldMap.get(btn);
+                        if (!s || s.busy) return;
+                        resetHoldBtn(btn);
+                    };
+
+                    btn.addEventListener('pointerdown', (e) => {
+                        const s = impHoldMap.get(btn);
+                        if (!s || s.busy) return;
+                        e.preventDefault();
+                        s.startTs = performance.now();
+                        btn.classList.add('is-holding');
+                        const tick = (ts) => {
+                            const cur = impHoldMap.get(btn);
+                            if (!cur || cur.busy) return;
+                            const elapsed = ts - cur.startTs;
+                            const pct = Math.min(1, elapsed / HOLD_MS);
+                            const rem = Math.max(0, (HOLD_MS - elapsed) / 1000).toFixed(1);
+                            const b = btn.querySelector('.imp-hold-bar');
+                            const l = btn.querySelector('.imp-hold-lbl');
+                            if (b) b.style.width = (pct * 100) + '%';
+                            btn.classList.toggle('is-fill-past-mid', pct > 0.45);
+                            if (l) l.innerHTML = `<i class="fas fa-trash-alt me-1" style="font-size: 0.72rem;"></i>Hold ${rem}s`;
+                            if (pct >= 1) {
+                                cur.rafId = null;
+                                cur.busy = true;
+                                btn.classList.remove('is-holding');
+                                executeDeleteWo(cur.id, cur.wo, btn);
+                                return;
+                            }
+                            cur.rafId = requestAnimationFrame(tick);
+                        };
+                        s.rafId = requestAnimationFrame(tick);
+                    });
+
+                    btn.addEventListener('pointerup', cancel);
+                    btn.addEventListener('pointerleave', cancel);
+                    btn.addEventListener('pointercancel', cancel);
+                    btn.addEventListener('contextmenu', e => e.preventDefault());
+                });
+            }
+
+            async function executeDeleteWo(id, wo, btn) {
+                btn.disabled = true;
+                const l = btn.querySelector('.imp-hold-lbl');
+                if (l) l.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Deleting...';
+
+                try {
+                    const response = await fetch('/processing-sheet/importer/api/delete-wo', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id })
+                    });
+                    const res = await response.json();
+                    if (res.success) {
+                        const row = document.getElementById('wo-row-' + id);
+                        if (window.jQuery && $.fn.DataTable && $.fn.DataTable.isDataTable('#importerTable') && row) {
+                            $('#importerTable').DataTable().row(row).remove().draw(false);
+                        } else if (row) {
+                            row.remove();
+                        }
+                        const kpi = document.getElementById('kpiTotalWo');
+                        if (kpi) kpi.textContent = Math.max(0, (parseInt(kpi.textContent, 10) || 1) - 1);
+                        showImpToast(`WO "${wo}" moved to Delete History.`, 'success');
+                    } else {
+                        const s = impHoldMap.get(btn);
+                        if (s) s.busy = false;
+                        btn.disabled = false;
+                        resetHoldBtn(btn);
+                        showImpToast(res.message || 'Failed to delete entry.', 'danger');
+                    }
+                } catch (e) {
+                    const s = impHoldMap.get(btn);
+                    if (s) s.busy = false;
+                    btn.disabled = false;
+                    resetHoldBtn(btn);
+                    showImpToast('Error deleting entry.', 'danger');
+                }
+            }
 
             function initImporterDataTable() {
                 if (window.jQuery && $.fn.DataTable && !$.fn.DataTable.isDataTable('#importerTable')) {
@@ -361,16 +457,15 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                             pageLength: 10,
                             lengthMenu: [10, 25, 50, 100],
                             order: [],
-                            columnDefs: [
-                                { targets: [0, 7], orderable: false }
-                            ],
+                            columnDefs: [{ targets: [0, 7], orderable: false }],
+                            drawCallback: function() { bindHoldDeleteButtons(); },
                             language: {
                                 search: "_INPUT_",
                                 searchPlaceholder: "Search work orders...",
-                                lengthMenu: "Show _MENU_ entries",
-                                info: "Showing _START_ to _END_ of _TOTAL_ entries",
-                                infoEmpty: "Showing 0 to 0 of 0 entries",
-                                infoFiltered: "(filtered from _MAX_ total entries)",
+                                lengthMenu: "Show _MENU_",
+                                info: "Showing _START_–_END_ of _TOTAL_",
+                                infoEmpty: "0 entries",
+                                infoFiltered: "(filtered from _MAX_)",
                                 paginate: {
                                     first: '<i class="fas fa-angle-double-left"></i>',
                                     last: '<i class="fas fa-angle-double-right"></i>',
@@ -381,19 +476,16 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                         });
                     }
                 }
+                bindHoldDeleteButtons();
             }
 
-            // Add initial 3 manual rows on load
             document.addEventListener('DOMContentLoaded', function() {
-                for (let i = 0; i < 3; i++) {
-                    addManualRow();
-                }
+                for (let i = 0; i < 3; i++) addManualRow();
                 setupInlineEditing();
+                markTableDuplicates();
                 if (typeof $.fn.DataTable === 'undefined') {
                     $.getScript("https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js", function() {
-                        $.getScript("https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js", function() {
-                            initImporterDataTable();
-                        });
+                        $.getScript("https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js", initImporterDataTable);
                     });
                 } else {
                     initImporterDataTable();
@@ -403,18 +495,13 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
             function normalizeDateForInput(rawDate, fallbackDate) {
                 if (!rawDate || !rawDate.trim()) return fallbackDate;
                 const s = rawDate.trim();
-                // YYYY-MM-DD or YYYY/MM/DD
                 let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
-                if (m) {
-                    return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-                }
-                // MM/DD/YYYY or DD/MM/YYYY or MM-DD-YY (with / or -)
+                if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
                 m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2}|\d{4})$/);
                 if (m) {
                     const p1 = parseInt(m[1], 10);
                     const p2 = parseInt(m[2], 10);
                     const yyyy = m[3].length === 2 ? '20' + m[3] : m[3];
-                    // If p1 > 12, it must be DD/MM/YYYY; otherwise assume MM/DD/YYYY (US/Sheets default)
                     const month = (p1 > 12 ? p2 : p1).toString().padStart(2, '0');
                     const day = (p1 > 12 ? p1 : p2).toString().padStart(2, '0');
                     return `${yyyy}-${month}-${day}`;
@@ -422,7 +509,6 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                 return fallbackDate;
             }
 
-            // Parse pasted spreadsheet data
             function parsePastedText() {
                 const text = document.getElementById('pasteTextarea').value.trim();
                 const previewContainer = document.getElementById('pastePreviewContainer');
@@ -437,24 +523,17 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                     return;
                 }
 
-                const lines = text.split(/\r?\n/);
-                lines.forEach((line, idx) => {
+                text.split(/\r?\n/).forEach(line => {
                     if (!line.trim()) return;
-                    
-                    // Split by tab (Excel/Sheets) or comma
                     let parts = line.includes('\t') ? line.split('\t') : line.split(',');
                     parts = parts.map(p => p.trim().replace(/^["']|["']$/g, ''));
-
                     const woNumber = parts[0] || '';
                     if (!woNumber || /^(wo\s*#|wo\s*number)$/i.test(woNumber)) return;
-
                     const clientCode = parts[1] || '';
                     const workType = parts[2] || '';
-                    let rawVal = parts[3] || '';
-                    rawVal = rawVal.replace('$', '').replace(/,/g, '').trim();
+                    let rawVal = (parts[3] || '').replace('$', '').replace(/,/g, '').trim();
                     const value = rawVal && !isNaN(rawVal) ? parseFloat(rawVal) : null;
                     const entryDate = normalizeDateForInput(parts[4] || '', defaultDate);
-
                     parsedItems.push({ woNumber, clientCode, workType, value, entryDate });
                 });
 
@@ -463,38 +542,65 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
 
             function renderParsedPreview() {
                 const previewContainer = document.getElementById('pastePreviewContainer');
+                const dupWarn = document.getElementById('pasteDupWarning');
                 const tbody = document.getElementById('pastePreviewTbody');
                 tbody.innerHTML = '';
 
                 if (parsedItems.length === 0) {
                     previewContainer.classList.add('d-none');
+                    if (dupWarn) dupWarn.classList.add('d-none');
                     document.getElementById('parsedRowCountText').textContent = '0 row(s) ready';
                     return;
                 }
 
+                const existingSet = getExistingWoSet();
+                const pasteCounts = {};
+                parsedItems.forEach(it => {
+                    const k = (it.woNumber || '').toUpperCase();
+                    if (k) pasteCounts[k] = (pasteCounts[k] || 0) + 1;
+                });
+
+                let dupTotal = 0;
                 parsedItems.forEach((item, index) => {
+                    const key = (item.woNumber || '').toUpperCase();
+                    const isDupPaste = pasteCounts[key] > 1;
+                    const isDupSheet = existingSet.has(key);
+                    if (isDupPaste || isDupSheet) dupTotal++;
+                    const dupTag = isDupSheet
+                        ? '<span class="imp-dup-pill">Already on sheet</span>'
+                        : (isDupPaste ? '<span class="imp-dup-pill">Duplicate row</span>' : '');
+
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                        <td class="fw-bold font-monospace text-primary">${escapeHtml(item.woNumber)}</td>
+                        <td class="fw-bold" style="color: #0F6B52;">${escapeHtml(item.woNumber)}${dupTag}</td>
                         <td>${escapeHtml(item.clientCode || '-')}</td>
                         <td>
-                            <input type="text" list="workTypesList" class="form-control form-control-sm py-0 font-monospace" 
-                                   value="${escapeHtml(item.workType || '')}" onchange="updateParsedItemWorkType(${index}, this.value)" 
+                            <input type="text" list="workTypesList" class="form-control form-control-sm py-0"
+                                   value="${escapeHtml(item.workType || '')}" onchange="updateParsedItemWorkType(${index}, this.value)"
                                    placeholder="Select or type..." autocomplete="off">
                         </td>
-                        <td class="font-monospace">${item.value != null ? '$' + item.value.toFixed(2) : '-'}</td>
+                        <td>${item.value != null ? '$' + item.value.toFixed(2) : '-'}</td>
                         <td>
-                            <input type="date" class="form-control form-control-sm py-0 font-monospace"
+                            <input type="date" class="form-control form-control-sm py-0"
                                    value="${escapeHtml(item.entryDate || '')}" onchange="updateParsedItemEntryDate(${index}, this.value)">
                         </td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 rounded-pill" onclick="removeParsedItem(${index})">
+                            <button type="button" class="btn btn-sm imp-btn-outline py-0 px-2" onclick="removeParsedItem(${index})">
                                 <i class="fas fa-times fa-xs"></i>
                             </button>
                         </td>
                     `;
                     tbody.appendChild(tr);
                 });
+
+                if (dupWarn) {
+                    if (dupTotal > 0) {
+                        dupWarn.innerHTML = `<i class="fas fa-exclamation-triangle me-1"></i><strong>${dupTotal} duplicate WO(s)</strong> detected in paste or already on today's sheet.`;
+                        dupWarn.classList.remove('d-none');
+                    } else {
+                        dupWarn.classList.add('d-none');
+                    }
+                }
 
                 previewContainer.classList.remove('d-none');
                 document.getElementById('parsedRowCountText').textContent = `${parsedItems.length} row(s) ready`;
@@ -506,18 +612,13 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
             }
 
             function updateParsedItemWorkType(index, val) {
-                if (parsedItems[index]) {
-                    parsedItems[index].workType = val.trim();
-                }
+                if (parsedItems[index]) parsedItems[index].workType = val.trim();
             }
 
             function updateParsedItemEntryDate(index, val) {
-                if (parsedItems[index]) {
-                    parsedItems[index].entryDate = val;
-                }
+                if (parsedItems[index]) parsedItems[index].entryDate = val;
             }
 
-            // Manual Row Functions
             function addManualRow() {
                 const tbody = document.getElementById('manualTbody');
                 const defaultDate = document.getElementById('modalEntryDate') ? document.getElementById('modalEntryDate').value : '';
@@ -529,29 +630,24 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                     <td><input type="number" step="0.01" class="form-control form-control-sm row-value" placeholder="0.00"></td>
                     <td><input type="date" class="form-control form-control-sm row-date" value="${escapeHtml(defaultDate)}"></td>
                     <td class="text-end">
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-circle" onclick="this.closest('tr').remove()">
-                            <i class="fas fa-minus"></i>
+                        <button type="button" class="btn btn-sm imp-btn-outline py-0 px-2" onclick="this.closest('tr').remove()">
+                            <i class="fas fa-minus fa-xs"></i>
                         </button>
                     </td>
                 `;
                 tbody.appendChild(tr);
             }
 
-            // Submit Bulk Work Orders
             async function submitBulkWorkOrders() {
                 const activeTab = document.querySelector('#inputMethodTab .nav-link.active').id;
                 const defaultEntryDate = document.getElementById('modalEntryDate').value;
                 let items = [];
 
                 if (activeTab === 'paste-tab') {
-                    // If user hasn't pressed parse yet, parse now
-                    if (parsedItems.length === 0 && document.getElementById('pasteTextarea').value.trim()) {
-                        parsePastedText();
-                    }
+                    if (parsedItems.length === 0 && document.getElementById('pasteTextarea').value.trim()) parsePastedText();
                     items = parsedItems;
                 } else {
-                    const rows = document.querySelectorAll('#manualTbody tr');
-                    rows.forEach(row => {
+                    document.querySelectorAll('#manualTbody tr').forEach(row => {
                         const woNumber = row.querySelector('.row-wo').value.trim();
                         if (woNumber) {
                             const clientCode = row.querySelector('.row-client').value.trim();
@@ -566,7 +662,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                 }
 
                 if (items.length === 0) {
-                    alert('Please enter or paste at least one valid Work Order with a WO #.');
+                    showImpToast('Enter or paste at least one valid Work Order with a WO #.', 'danger');
                     return;
                 }
 
@@ -574,38 +670,32 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                 const importerEmployeeId = importerSelect ? importerSelect.value : null;
                 const submitBtn = document.getElementById('submitBulkBtn');
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Submitting...`;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Submitting...';
 
                 try {
                     const response = await fetch('/processing-sheet/importer/api/bulk-add', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ entryDate: defaultEntryDate, importerEmployeeId, items })
                     });
-
                     const res = await response.json();
                     if (res.success) {
                         const redirectDate = (items[0] && items[0].entryDate) ? items[0].entryDate : defaultEntryDate;
                         let redirectUrl = `/processing-sheet/importer?date=${encodeURIComponent(redirectDate)}`;
-                        if (importerEmployeeId) {
-                            redirectUrl += `&importerId=${encodeURIComponent(importerEmployeeId)}`;
-                        }
+                        if (importerEmployeeId) redirectUrl += `&importerId=${encodeURIComponent(importerEmployeeId)}`;
                         window.location.href = redirectUrl;
                     } else {
-                        alert(res.message || 'Failed to submit work orders.');
+                        showImpToast(res.message || 'Failed to submit work orders.', 'danger');
                         submitBtn.disabled = false;
-                        submitBtn.innerHTML = `<i class="fas fa-check-circle me-1"></i> Submit Work Orders`;
+                        submitBtn.innerHTML = '<i class="fas fa-check me-1"></i>Submit Work Orders';
                     }
                 } catch (err) {
-                    alert('An error occurred during submission.');
+                    showImpToast('An error occurred during submission.', 'danger');
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = `<i class="fas fa-check-circle me-1"></i> Submit Work Orders`;
+                    submitBtn.innerHTML = '<i class="fas fa-check me-1"></i>Submit Work Orders';
                 }
             }
 
-            // Inline Editing (delegated so it works across all DataTables pages)
             function setupInlineEditing() {
                 const table = document.getElementById('importerTable');
                 if (!table) return;
@@ -616,7 +706,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
 
                     const id = cell.getAttribute('data-id');
                     const field = cell.getAttribute('data-field');
-                    let currentValue = cell.textContent.trim();
+                    let currentValue = field === 'woNumber' ? getCleanWoText(cell) : cell.textContent.trim();
                     if (currentValue === '-') currentValue = '';
                     if (field === 'value' && currentValue.startsWith('$')) {
                         currentValue = currentValue.replace('$', '').replace(/,/g, '');
@@ -630,7 +720,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                         input.setAttribute('autocomplete', 'off');
                         input.placeholder = 'Select or type...';
                     }
-                    input.className = 'form-control form-control-sm font-monospace';
+                    input.className = 'form-control form-control-sm';
                     input.value = currentValue;
 
                     cell.innerHTML = '';
@@ -643,9 +733,7 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                             renderCellValue(cell, field, currentValue);
                             return;
                         }
-
-                        cell.innerHTML = `<span class="spinner-border spinner-border-sm text-primary"></span>`;
-
+                        cell.innerHTML = '<i class="fas fa-spinner fa-spin" style="color: #0F6B52;"></i>';
                         try {
                             const response = await fetch('/processing-sheet/importer/api/update-wo', {
                                 method: 'POST',
@@ -655,20 +743,27 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                             const res = await response.json();
                             if (res.success) {
                                 renderCellValue(cell, field, newVal);
+                                if (field === 'woNumber') {
+                                    delete lifelineCache[currentValue];
+                                    delete lifelineCache[newVal];
+                                    markTableDuplicates();
+                                } else {
+                                    const woTd = cell.closest('tr')?.querySelector('td[data-field="woNumber"]');
+                                    if (woTd) delete lifelineCache[getCleanWoText(woTd)];
+                                }
+                                showImpToast('Updated successfully.', 'success');
                             } else {
-                                alert(res.message || 'Update failed');
+                                showImpToast(res.message || 'Update failed.', 'danger');
                                 renderCellValue(cell, field, currentValue);
                             }
                         } catch (err) {
-                            alert('Network error');
+                            showImpToast('Network error while saving.', 'danger');
                             renderCellValue(cell, field, currentValue);
                         }
                     };
 
                     input.addEventListener('blur', save);
-                    input.addEventListener('keypress', function(ev) {
-                        if (ev.key === 'Enter') input.blur();
-                    });
+                    input.addEventListener('keypress', ev => { if (ev.key === 'Enter') input.blur(); });
                 });
             }
 
@@ -684,114 +779,169 @@ WO-1003&#9;CLIENT-A&#9;Winterization&#9;120.00&#9;2026-12-29"></textarea>
                 }
             }
 
-            // Delete Row
-            async function deleteRow(id) {
-                if (!confirm('Are you sure you want to delete this work order entry?')) {
+            function buildLifelinePanelHtml(woNumber, data) {
+                const createdCount = Array.isArray(data) ? data.filter(i => i.actionType === 'CREATED').length : 0;
+                const dupPill = createdCount > 1
+                    ? `<span class="imp-dup-pill"><i class="fas fa-exclamation-triangle" style="font-size:0.58rem;"></i>Duplicate &times;${createdCount}</span>`
+                    : '';
+
+                if (!data || data.length === 0) {
+                    return `
+                        <div class="imp-hist-panel">
+                            <div class="imp-hist-panel-head">
+                                <span class="small fw-bold" style="color: #111827;"><i class="fas fa-history me-1" style="color: #0F6B52;"></i>Lifecycle &middot; WO #${escapeHtml(woNumber)}</span>
+                                <button type="button" class="btn-close btn-sm" style="font-size:0.65rem;" onclick="closeRowHistory(this)"></button>
+                            </div>
+                            <div class="small text-muted py-2">No lifecycle history found for this work order.</div>
+                        </div>`;
+                }
+
+                const groups = [];
+                const map = new Map();
+                data.forEach(item => {
+                    const dt = item.changedAt ? new Date(item.changedAt) : null;
+                    const key = dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Unknown Date';
+                    if (!map.has(key)) {
+                        const g = { key, items: [] };
+                        map.set(key, g);
+                        groups.push(g);
+                    }
+                    map.get(key).items.push(item);
+                });
+
+                const timelineHtml = groups.map(g => `
+                    <div class="imp-date-group">
+                        <span>${escapeHtml(g.key)}</span>
+                        <span class="imp-date-line"></span>
+                    </div>
+                    <div class="imp-tl">
+                        ${g.items.map(item => {
+                            const act = item.actionType || 'UPDATED';
+                            let pillCls = 'imp-act-updated', dotCls = 'imp-dot-updated';
+                            if (act === 'CREATED') { pillCls = 'imp-act-created'; dotCls = 'imp-dot-created'; }
+                            else if (act === 'DELETED') { pillCls = 'imp-act-deleted'; dotCls = 'imp-dot-deleted'; }
+
+                            const dt = item.changedAt ? new Date(item.changedAt) : null;
+                            const timeStr = dt ? dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '';
+                            const actor = escapeHtml(item.changedByName || 'System');
+                            const label = escapeHtml(act.replace(/^UPDATED_/, 'UPDATED '));
+
+                            const bodyHtml = act === 'CREATED'
+                                ? `<div class="small mt-1" style="color: #4B5563;">${escapeHtml(item.newValue || 'Created Work Order')}</div>`
+                                : (act === 'DELETED'
+                                    ? `<div class="small mt-1" style="color: #C81E1E;">${escapeHtml(item.oldValue || 'Work order deleted')}</div>`
+                                    : `<div class="d-flex flex-wrap align-items-center gap-1 mt-1 small">
+                                          <span class="imp-diff-old">${escapeHtml(item.oldValue || 'Empty')}</span>
+                                          <span style="color: #6B7280;">&rarr;</span>
+                                          <span class="imp-diff-new">${escapeHtml(item.newValue || 'Empty')}</span>
+                                       </div>`);
+
+                            return `
+                                <div class="imp-tl-item">
+                                    <span class="imp-tl-dot ${dotCls}"></span>
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="imp-tl-pill ${pillCls}">${label}</span>
+                                            <span class="small fw-semibold" style="color: #111827;">${actor}</span>
+                                        </div>
+                                        <span style="font-size: 0.71rem; color: #6B7280; font-variant-numeric: tabular-nums;">${escapeHtml(timeStr)}</span>
+                                    </div>
+                                    ${bodyHtml}
+                                </div>`;
+                        }).join('')}
+                    </div>`).join('');
+
+                return `
+                    <div class="imp-hist-panel">
+                        <div class="imp-hist-panel-head">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="small fw-bold" style="color: #111827;">
+                                    <i class="fas fa-history me-1" style="color: #0F6B52;"></i>Lifecycle &middot; WO #${escapeHtml(woNumber)}
+                                </span>
+                                <span class="small" style="color: #6B7280; font-size: 0.72rem; font-variant-numeric: tabular-nums;">${data.length} event(s)</span>
+                                ${dupPill}
+                            </div>
+                            <button type="button" class="btn-close btn-sm" style="font-size:0.65rem;" onclick="closeRowHistory(this)" aria-label="Close"></button>
+                        </div>
+                        ${timelineHtml}
+                    </div>`;
+            }
+
+            function closeRowHistory(closeBtn) {
+                const childTr = closeBtn.closest('tr.imp-history-child');
+                if (!childTr) return;
+                const parentTr = childTr.previousElementSibling;
+                if (parentTr) {
+                    const toggleBtn = parentTr.querySelector('[data-wo]');
+                    if (toggleBtn) toggleBtn.classList.remove('is-open');
+                    if (window.jQuery && $.fn.DataTable && $.fn.DataTable.isDataTable('#importerTable')) {
+                        $('#importerTable').DataTable().row(parentTr).child.hide();
+                        return;
+                    }
+                }
+                childTr.remove();
+            }
+
+            async function toggleInlineHistory(btn) {
+                const woNumber = btn.getAttribute('data-wo');
+                const tr = btn.closest('tr');
+                if (!tr || !woNumber) return;
+
+                const useDt = window.jQuery && $.fn.DataTable && $.fn.DataTable.isDataTable('#importerTable');
+                const dtRow = useDt ? $('#importerTable').DataTable().row(tr) : null;
+
+                // Close if already open
+                if (btn.classList.contains('is-open')) {
+                    btn.classList.remove('is-open');
+                    if (dtRow) dtRow.child.hide();
+                    else if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('imp-history-child')) tr.nextElementSibling.remove();
                     return;
                 }
 
-                try {
-                    const response = await fetch('/processing-sheet/importer/api/delete-wo', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id })
-                    });
-                    const res = await response.json();
-                    if (res.success) {
-                        const row = document.getElementById('wo-row-' + id);
-                        if (row) row.remove();
+                // Close any other open row first
+                document.querySelectorAll('#importerTable button.is-open').forEach(other => {
+                    other.classList.remove('is-open');
+                    const otr = other.closest('tr');
+                    if (useDt && otr) $('#importerTable').DataTable().row(otr).child.hide();
+                    else if (otr && otr.nextElementSibling && otr.nextElementSibling.classList.contains('imp-history-child')) otr.nextElementSibling.remove();
+                });
+
+                btn.classList.add('is-open');
+                const loadingHtml = `<div class="imp-hist-panel small text-muted py-2"><i class="fas fa-spinner fa-spin me-2" style="color:#0F6B52;"></i>Loading lifecycle for WO #${escapeHtml(woNumber)}...</div>`;
+                const showContent = (html) => {
+                    if (dtRow) {
+                        dtRow.child(html, 'imp-history-child').show();
                     } else {
-                        alert(res.message || 'Failed to delete');
+                        const childTr = document.createElement('tr');
+                        childTr.className = 'imp-history-child';
+                        childTr.innerHTML = `<td colspan="8">${html}</td>`;
+                        tr.after(childTr);
                     }
-                } catch (e) {
-                    alert('Error deleting entry');
+                };
+
+                if (lifelineCache[woNumber]) {
+                    showContent(buildLifelinePanelHtml(woNumber, lifelineCache[woNumber]));
+                    markRowDupFromHistory(woNumber, lifelineCache[woNumber]);
+                    return;
                 }
-            }
 
-            // Lifeline Modal Function
-            async function openLifelineModal(woNumber) {
-                document.getElementById('modalWoNumber').textContent = woNumber;
-                const spinner = document.getElementById('lifelineSpinner');
-                const empty = document.getElementById('lifelineEmpty');
-                const timeline = document.getElementById('lifelineTimeline');
-                const list = document.getElementById('timelineList');
-
-                spinner.classList.remove('d-none');
-                empty.classList.add('d-none');
-                timeline.classList.add('d-none');
-                list.innerHTML = '';
-
-                const modal = new bootstrap.Modal(document.getElementById('lifelineModal'));
-                modal.show();
-
+                showContent(loadingHtml);
                 try {
                     const response = await fetch(`/processing-sheet/importer/api/lifeline?woNumber=${encodeURIComponent(woNumber)}`);
                     const data = await response.json();
-
-                    spinner.classList.add('d-none');
-                    if (!data || data.length === 0) {
-                        empty.classList.remove('d-none');
-                        return;
+                    const list = Array.isArray(data) ? data : [];
+                    lifelineCache[woNumber] = list;
+                    markRowDupFromHistory(woNumber, list);
+                    if (btn.classList.contains('is-open')) {
+                        showContent(buildLifelinePanelHtml(woNumber, list));
                     }
-
-                    timeline.classList.remove('d-none');
-                    data.forEach(item => {
-                        const li = document.createElement('li');
-                        li.className = 'list-group-item px-0 py-3 border-bottom';
-
-                        let badgeClass = 'bg-primary-subtle text-primary border border-primary';
-                        let actionLabel = item.actionType;
-                        let icon = 'fas fa-info-circle';
-
-                        if (item.actionType === 'CREATED') {
-                            badgeClass = 'bg-success-subtle text-success border border-success';
-                            icon = 'fas fa-plus-circle';
-                        } else if (item.actionType === 'DELETED') {
-                            badgeClass = 'bg-danger-subtle text-danger border border-danger';
-                            icon = 'fas fa-trash-alt';
-                        } else if (item.actionType.startsWith('UPDATED_')) {
-                            badgeClass = 'bg-info-subtle text-info border border-info';
-                            icon = 'fas fa-edit';
-                        }
-
-                        let descHtml = '';
-                        if (item.actionType === 'CREATED') {
-                            descHtml = `<div class="text-dark small fw-medium mt-1">${escapeHtml(item.newValue || 'Created Work Order')}</div>`;
-                        } else if (item.actionType === 'DELETED') {
-                            descHtml = `<div class="text-danger small fw-medium mt-1">${escapeHtml(item.oldValue || 'Deleted')}</div>`;
-                        } else {
-                            descHtml = `<div class="text-dark small mt-1">
-                                <span class="text-muted text-decoration-line-through">${escapeHtml(item.oldValue || '(empty)')}</span> 
-                                <i class="fas fa-arrow-right mx-1 text-secondary fa-xs"></i> 
-                                <strong class="text-primary">${escapeHtml(item.newValue || '(empty)')}</strong>
-                            </div>`;
-                        }
-
-                        const formattedDate = item.changedAt ? new Date(item.changedAt).toLocaleString() : '-';
-
-                        li.innerHTML = `
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="badge ${badgeClass} rounded-pill px-3 py-1">
-                                    <i class="${icon} me-1"></i>${escapeHtml(actionLabel)}
-                                </span>
-                                <span class="text-muted small font-monospace"><i class="far fa-clock me-1"></i>${formattedDate}</span>
-                            </div>
-                            ${descHtml}
-                            <div class="small text-muted mt-1">
-                                <i class="fas fa-user-circle me-1 text-secondary"></i>Performed by: <strong>${escapeHtml(item.changedByName || 'System')}</strong>
-                            </div>
-                        `;
-                        list.appendChild(li);
-                    });
                 } catch (e) {
-                    spinner.classList.add('d-none');
-                    empty.classList.remove('d-none');
-                    empty.innerHTML = `<p class="text-danger">Failed to load lifecycle events.</p>`;
+                    showContent(`<div class="imp-hist-panel small text-danger py-2"><i class="fas fa-exclamation-circle me-1"></i>Failed to load lifecycle events.</div>`);
                 }
             }
 
             function escapeHtml(str) {
-                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             }
         </script>
     </div>
