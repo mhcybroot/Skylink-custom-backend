@@ -234,17 +234,20 @@
                             <div class="rtv-drawer-body">
                                 <div id="rtvDrTabDetails">
                                     <div id="rtvDrViewMode">
-                                        <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><span class="rtv-kv-v" id="rtvDrClient">—</span></div>
-                                        <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><span class="rtv-kv-v" id="rtvDrIssue">—</span></div>
-                                        <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><span class="rtv-kv-v" id="rtvDrProcessor">—</span></div>
-                                        <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><span class="rtv-kv-v" id="rtvDrSolvedBy">—</span></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Client Code</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="rtvDrClient">—</span><span class="rtv-kv-attr" id="rtvAttrClient" style="display:none;"></span></div></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Issue From</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="rtvDrIssue">—</span><span class="rtv-kv-attr" id="rtvAttrIssue" style="display:none;"></span></div></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">Original Processor</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="rtvDrProcessor">—</span><span class="rtv-kv-attr" id="rtvAttrProcessor" style="display:none;"></span></div></div>
+                                        <div class="rtv-kv"><span class="rtv-kv-k">RTV Solved By</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" id="rtvDrSolvedBy">—</span><span class="rtv-kv-attr" id="rtvAttrSolvedBy" style="display:none;"></span></div></div>
+                                        <div class="rtv-kv" id="rtvRowLastUpdated" style="display:none;"><span class="rtv-kv-k">Last Updated</span><div class="rtv-kv-val-wrap"><span class="rtv-kv-v" style="font-size:0.75rem;" id="rtvDrLastUpdated">—</span></div></div>
                                         <div class="rtv-note-box">
                                             <span class="rtv-note-label">Details</span>
                                             <span id="rtvDrDetails">—</span>
+                                            <div class="rtv-note-attr" id="rtvAttrDetails" style="display:none;"></div>
                                         </div>
                                         <div class="rtv-note-box">
                                             <span class="rtv-note-label">Notes</span>
                                             <span id="rtvDrNotes">—</span>
+                                            <div class="rtv-note-attr" id="rtvAttrNotes" style="display:none;"></div>
                                         </div>
                                     </div>
                                     <div id="rtvDrEditMode" class="rtv-edit-form" style="display: none;">
@@ -1158,6 +1161,7 @@
                     badge.textContent = '0';
                     filterBar.style.display = 'none';
                     drawerHistoryLogs = [];
+                    applyDrawerAttribution([]);
                     timeline.innerHTML = `<div class="text-muted text-center py-4 small">Select a record to view history.</div>`;
                     return;
                 }
@@ -1190,11 +1194,62 @@
                     });
             }
 
+            function formatAttrTime(ts) {
+                if (!ts) return '';
+                const d = new Date(ts);
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+                       d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function findLatestFieldLog(logs, fieldMatches) {
+                return logs.find(l => {
+                    const fn = (l.fieldName || '').toLowerCase();
+                    return fieldMatches.some(m => fn.includes(m));
+                });
+            }
+
+            function setAttrEl(id, log, prefix) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!log) {
+                    el.style.display = 'none';
+                    el.innerHTML = '';
+                    return;
+                }
+                const actor = escapeHtml(log.actorFullName || log.actorUsername || 'System');
+                const ts = escapeHtml(formatAttrTime(log.timestamp));
+                el.innerHTML = `${prefix ? prefix + ' ' : ''}by <strong>${actor}</strong>${ts ? ' &middot; ' + ts : ''}`;
+                el.style.display = 'block';
+            }
+
+            function applyDrawerAttribution(logs) {
+                const list = Array.isArray(logs) ? logs : [];
+                setAttrEl('rtvAttrClient', findLatestFieldLog(list, ['client code', 'clientcode']), '');
+                setAttrEl('rtvAttrIssue', findLatestFieldLog(list, ['issue from', 'issuefrom']), '');
+                setAttrEl('rtvAttrProcessor', findLatestFieldLog(list, ['original processor', 'originalprocessor']), '');
+                setAttrEl('rtvAttrSolvedBy', findLatestFieldLog(list, ['solved by', 'rtvsolvedby']), '');
+                setAttrEl('rtvAttrDetails', findLatestFieldLog(list, ['details']), 'Updated');
+                setAttrEl('rtvAttrNotes', findLatestFieldLog(list, ['notes']), 'Updated');
+
+                const lastRow = document.getElementById('rtvRowLastUpdated');
+                const lastVal = document.getElementById('rtvDrLastUpdated');
+                if (list.length > 0 && lastRow && lastVal) {
+                    const latest = list[0];
+                    const actor = escapeHtml(latest.actorFullName || latest.actorUsername || 'System');
+                    const ts = escapeHtml(formatAttrTime(latest.timestamp));
+                    lastVal.innerHTML = `<span style="color:#6B7280;font-weight:400;">by</span> ${actor}${ts ? ' &middot; ' + ts : ''}`;
+                    lastRow.style.display = 'flex';
+                } else if (lastRow) {
+                    lastRow.style.display = 'none';
+                }
+            }
+
             function syncDrawerHistoryMeta() {
                 const badge = document.getElementById('rtvDrHistCount');
                 const filterBar = document.getElementById('rtvDrHistFilterBar');
                 const total = drawerHistoryLogs.length;
                 badge.textContent = total;
+                applyDrawerAttribution(drawerHistoryLogs);
                 if (total === 0) {
                     filterBar.style.display = 'none';
                     return;
