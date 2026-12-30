@@ -343,8 +343,54 @@ public class PaymentRequestController {
     }
 
     @GetMapping("/new")
-    public String newRequestForm(Model model) {
-        model.addAttribute("paymentRequest", new PaymentRequest());
+    public String newRequestForm(
+            @RequestParam(value = "copyFrom", required = false) Long copyFrom,
+            @RequestParam(value = "mode", required = false, defaultValue = "partial") String mode,
+            Model model) {
+        PaymentRequest draft = new PaymentRequest();
+        if (copyFrom != null) {
+            paymentRequestRepository.findById(copyFrom).ifPresent(src -> {
+                String normalizedMode = mode == null ? "partial" : mode.trim();
+                draft.setCompany(src.getCompany());
+                draft.setClient(src.getClient());
+                draft.setPriority(src.getPriority());
+
+                boolean keepWo = "partial".equals(normalizedMode) || "full".equals(normalizedMode) || "newVendor".equals(normalizedMode);
+                boolean keepVendor = !"newVendor".equals(normalizedMode);
+                boolean keepReason = !"newVendor".equals(normalizedMode);
+                boolean keepAmount = "full".equals(normalizedMode);
+
+                if (keepWo) {
+                    draft.setWorkOrderNumber(src.getWorkOrderNumber());
+                }
+                if (keepVendor) {
+                    draft.setContractor(src.getContractor());
+                    draft.setPaymentMethod(src.getPaymentMethod());
+                    draft.setPaymentAccountDetails(src.getPaymentAccountDetails());
+                }
+                if (keepReason) {
+                    draft.setReason(src.getReason());
+                }
+                if (keepAmount) {
+                    draft.setAmount(src.getAmount());
+                }
+                if ("partial".equals(normalizedMode) || "full".equals(normalizedMode)) {
+                    draft.setIsPartialPayment(true);
+                    model.addAttribute("showDuplicateQuestions", true);
+                }
+
+                String modeLabel = switch (normalizedMode) {
+                    case "newWo" -> "Same Vendor, New WO";
+                    case "newVendor" -> "Same WO, New Contractor";
+                    case "full" -> "Full Fast Clone";
+                    default -> "Repeat WO (Partial)";
+                };
+                model.addAttribute("copyFromId", src.getId());
+                model.addAttribute("copyFromWo", src.getWorkOrderNumber());
+                model.addAttribute("copyModeLabel", modeLabel);
+            });
+        }
+        model.addAttribute("paymentRequest", draft);
         populateFormModel(model);
         return "payment-request/form";
     }

@@ -798,6 +798,32 @@
                                         class="btn btn-sm btn-outline-primary flex-fill text-center">
                                         <i class="fas fa-external-link-alt me-1"></i>Open PPW
                                     </a>
+                                    <div class="dropup" id="drCopyWrap">
+                                        <button type="button" class="btn btn-sm dropdown-toggle"
+                                            style="background:#ECFDF5;border:1px solid #A7F3D0;color:#0F6B52;font-weight:700;white-space:nowrap;"
+                                            data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="fas fa-copy me-1"></i>Copy
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm p-1" style="min-width: 248px; border:1px solid #E5E7EB; border-radius:10px; font-size:0.78rem;">
+                                            <li><div class="px-2 pt-1 pb-1 text-muted fw-bold text-uppercase" style="font-size:0.62rem; letter-spacing:0.04em;">Copy as New Request</div></li>
+                                            <li><a class="dropdown-item rounded-2 py-2" id="copyModePartial" href="#">
+                                                <div class="fw-bold text-dark">Repeat WO (Partial)</div>
+                                                <div class="text-muted" style="font-size:0.69rem;">Keeps WO # &amp; vendor, clears Amount</div>
+                                            </a></li>
+                                            <li><a class="dropdown-item rounded-2 py-2" id="copyModeNewWo" href="#">
+                                                <div class="fw-bold text-dark">Same Vendor, New WO</div>
+                                                <div class="text-muted" style="font-size:0.69rem;">Keeps vendor &amp; client, clears WO # &amp; Amount</div>
+                                            </a></li>
+                                            <li><a class="dropdown-item rounded-2 py-2" id="copyModeNewVendor" href="#">
+                                                <div class="fw-bold text-dark">Same WO, New Contractor</div>
+                                                <div class="text-muted" style="font-size:0.69rem;">Keeps WO # &amp; client, clears contractor</div>
+                                            </a></li>
+                                            <li><a class="dropdown-item rounded-2 py-2" id="copyModeFull" href="#">
+                                                <div class="fw-bold text-dark">Full Fast Clone</div>
+                                                <div class="text-muted" style="font-size:0.69rem;">Copies all fields including WO # &amp; Amount</div>
+                                            </a></li>
+                                        </ul>
+                                    </div>
                                     <a href="#" id="drViewBtn" class="btn btn-sm btn-primary flex-fill text-center">
                                         Full Page
                                     </a>
@@ -1207,6 +1233,17 @@
                         const wo = card.getAttribute('data-wo') || '';
                         const id = card.getAttribute('data-id') || '';
                         activeReqId = id;
+
+                        // Wire Copy as New dropup links
+                        const baseCopy = '/payment-requests/new?copyFrom=' + encodeURIComponent(id) + '&mode=';
+                        const cp = document.getElementById('copyModePartial');
+                        const cn = document.getElementById('copyModeNewWo');
+                        const cv = document.getElementById('copyModeNewVendor');
+                        const cf = document.getElementById('copyModeFull');
+                        if (cp) cp.href = baseCopy + 'partial';
+                        if (cn) cn.href = baseCopy + 'newWo';
+                        if (cv) cv.href = baseCopy + 'newVendor';
+                        if (cf) cf.href = baseCopy + 'full';
 
                         // Instant basic fields from card data-*
                         document.getElementById('drTitle').textContent = '#' + id + (wo ? ' · ' + wo : '');

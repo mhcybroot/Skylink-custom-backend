@@ -25,6 +25,20 @@
                     </div>
                 </div>
 
+                <!-- Copy-from Banner -->
+                <div th:if="${copyFromId != null}" class="prf-alert mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2"
+                     style="background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46;">
+                    <span>
+                        <i class="fas fa-copy me-2"></i>
+                        Copied from Request <strong th:text="'#' + ${copyFromId}">#0</strong>
+                        <span th:if="${copyFromWo != null and !copyFromWo.isEmpty()}" th:text="' (WO ' + ${copyFromWo} + ')'"></span>
+                        &middot; Mode: <strong th:text="${copyModeLabel}">Repeat WO</strong>
+                    </span>
+                    <a th:href="@{/payment-requests/new}" class="small fw-bold text-decoration-none" style="color: #0F6B52;">
+                        Start Blank
+                    </a>
+                </div>
+
                 <!-- Server Error Alert -->
                 <div th:if="${errorMessage}" class="prf-alert prf-alert--danger alert-dismissible fade show mb-3 d-flex align-items-center justify-content-between" role="alert">
                     <span><i class="fas fa-exclamation-circle me-2"></i><span th:text="${errorMessage}"></span></span>
