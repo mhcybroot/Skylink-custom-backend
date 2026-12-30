@@ -1,5 +1,5 @@
 /* ==========================================================================
-   New Payment Request (4-Step Wizard) — DESIGN.md
+   New Payment Request (Option 1: 2-Col + Live Request Summary) — DESIGN.md
    Strictly scoped under `.prf-root` for /payment-requests/new ONLY.
    ========================================================================== */
 
@@ -19,6 +19,7 @@
     --prf-text-secondary: #4B5563;
     --prf-text-muted: #6B7280;
 
+    --prf-success: #15803D;
     --prf-danger: #C81E1E;
     --prf-danger-bg: #FEF2F2;
     --prf-danger-border: #FECACA;
@@ -32,7 +33,7 @@
     font-family: var(--prf-font);
     color: var(--prf-text);
     width: 100%;
-    max-width: 820px;
+    max-width: 1200px;
     margin: 0 auto;
     padding-bottom: 96px;
 }
@@ -69,83 +70,80 @@
     border-left: 4px solid var(--prf-primary) !important;
 }
 
-/* 4-Step Stepper */
-.prf-root .prf-stepper {
+/* 2-Column Workspace Grid */
+.prf-root .prf-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.prf-root .prf-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.prf-root .prf-right-col {
+    position: sticky;
+    top: 82px;
+    min-width: 0;
+}
+
+/* Card Header & Body */
+.prf-root .prf-card-head {
+    padding: 0.78rem 1.15rem;
+    border-bottom: 1px solid var(--prf-border);
+    background: var(--prf-surface-alt);
+    border-radius: 12px 12px 0 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem;
-    background: var(--prf-surface);
-    border: 1px solid var(--prf-border);
-    border-radius: 12px;
-    padding: 0.8rem 1.15rem;
-    margin-bottom: 1rem;
+    gap: 0.75rem;
 }
 
-.prf-root .prf-step {
+.prf-root .prf-sec-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 0.79rem;
-    font-weight: 600;
-    color: var(--prf-text-muted);
-    cursor: pointer;
-    white-space: nowrap;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--prf-text);
+    margin: 0;
 }
 
-.prf-root .prf-step-num {
-    width: 26px;
-    height: 26px;
+.prf-root .prf-sec-num {
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    border: 1.5px solid var(--prf-border-strong);
+    background: var(--prf-primary-soft);
+    border: 1px solid var(--prf-primary-border);
+    color: var(--prf-primary);
+    font-size: 0.7rem;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.72rem;
-    font-weight: 700;
     flex-shrink: 0;
-    background: var(--prf-surface);
-    color: var(--prf-text-muted);
 }
 
-.prf-root .prf-step.is-done {
-    color: var(--prf-primary);
-}
-
-.prf-root .prf-step.is-done .prf-step-num {
-    background: var(--prf-primary-soft);
-    border-color: var(--prf-primary);
-    color: var(--prf-primary);
-}
-
-.prf-root .prf-step.is-active {
-    color: var(--prf-text);
-    font-weight: 700;
-}
-
-.prf-root .prf-step.is-active .prf-step-num {
+.prf-root .prf-sec-num.is-done {
     background: var(--prf-primary);
     border-color: var(--prf-primary);
     color: #FFFFFF;
 }
 
-.prf-root .prf-step-line {
-    flex: 1;
-    height: 1.5px;
-    background: var(--prf-border);
-    min-width: 12px;
-}
-
-.prf-root .prf-step-line.is-done {
-    background: var(--prf-primary);
+.prf-root .prf-card-body {
+    padding: 1rem 1.15rem;
 }
 
 /* Form Controls */
 .prf-root .form-label {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     color: var(--prf-text);
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.3rem;
 }
 
 .prf-root .form-control,
@@ -153,10 +151,10 @@
     font-family: var(--prf-font) !important;
     background: var(--prf-surface) !important;
     border: 1px solid var(--prf-border) !important;
-    border-radius: 9px !important;
+    border-radius: 8px !important;
     color: var(--prf-text) !important;
-    font-size: 0.88rem !important;
-    padding: 0.58rem 0.82rem !important;
+    font-size: 0.86rem !important;
+    padding: 0.5rem 0.75rem !important;
     box-shadow: none !important;
 }
 
@@ -174,7 +172,7 @@
 /* Searchable Dropdown Menu */
 .prf-root .prf-dropdown-list {
     z-index: 1050;
-    max-height: 230px;
+    max-height: 220px;
     overflow-y: auto;
     top: 100%;
     margin-top: 3px;
@@ -187,8 +185,8 @@
 .prf-root .prf-dropdown-list .list-group-item {
     border: 0;
     border-bottom: 1px solid var(--prf-border);
-    font-size: 0.84rem;
-    padding: 0.55rem 0.85rem;
+    font-size: 0.83rem;
+    padding: 0.5rem 0.8rem;
 }
 
 .prf-root .prf-dropdown-list .list-group-item:last-child {
@@ -200,39 +198,14 @@
     color: var(--prf-primary);
 }
 
-/* Wizard Card Header & Footer */
-.prf-root .prf-card-head {
-    padding: 0.9rem 1.25rem;
-    border-bottom: 1px solid var(--prf-border);
-    background: var(--prf-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.prf-root .prf-card-body {
-    padding: 1.25rem;
-}
-
-.prf-root .prf-card-foot {
-    padding: 0.9rem 1.25rem;
-    border-top: 1px solid var(--prf-border);
-    background: var(--prf-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
 /* Pills & Alerts */
 .prf-root .prf-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.2rem 0.6rem;
+    padding: 0.16rem 0.56rem;
     border-radius: 9999px;
-    font-size: 0.71rem;
+    font-size: 0.69rem;
     font-weight: 700;
     background: var(--prf-primary-soft);
     border: 1px solid var(--prf-primary-border);
@@ -240,10 +213,16 @@
     white-space: nowrap;
 }
 
+.prf-root .prf-pill--muted {
+    background: var(--prf-canvas);
+    border-color: var(--prf-border);
+    color: var(--prf-text-muted);
+}
+
 .prf-root .prf-alert {
-    border-radius: 10px;
-    padding: 0.72rem 0.92rem;
-    font-size: 0.82rem;
+    border-radius: 9px;
+    padding: 0.68rem 0.88rem;
+    font-size: 0.8rem;
     line-height: 1.42;
 }
 
@@ -259,71 +238,83 @@
     color: var(--prf-danger);
 }
 
-/* Review Step (Step 4) */
-.prf-root .prf-rev-hero {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+/* Live Request Summary Panel */
+.prf-root .prf-sum-hero {
+    padding: 1rem 1.15rem;
     background: var(--prf-primary-soft);
-    border: 1px solid var(--prf-primary-border);
-    border-radius: 10px;
-    padding: 0.95rem 1.15rem;
-    margin-bottom: 0.9rem;
+    border-bottom: 1px solid var(--prf-primary-border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
 }
 
-.prf-root .prf-rev-amt {
-    font-size: 1.7rem;
+.prf-root .prf-sum-amt {
+    font-size: 1.8rem;
     font-weight: 700;
     color: var(--prf-primary);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
 
-.prf-root .prf-rev-box {
-    border: 1px solid var(--prf-border);
-    border-radius: 10px;
-    padding: 0.75rem 0.95rem;
-    background: var(--prf-surface);
-    height: 100%;
-}
-
-.prf-root .prf-rev-box-h {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.67rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--prf-text-muted);
-    margin-bottom: 0.45rem;
-    padding-bottom: 0.35rem;
+/* Checklist Progress */
+.prf-root .prf-prog-wrap {
+    padding: 0.78rem 1.15rem;
     border-bottom: 1px solid var(--prf-border);
+    background: var(--prf-surface);
 }
 
-.prf-root .prf-edit-link {
-    border: 0;
-    background: transparent;
-    color: var(--prf-primary);
-    font-size: 0.72rem;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 0;
-    text-transform: none;
+.prf-root .prf-prog-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--prf-border);
+    overflow: hidden;
+    margin-top: 0.4rem;
 }
 
+.prf-root .prf-prog-bar {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--prf-primary);
+    border-radius: 9999px;
+    transition: width 220ms ease;
+}
+
+.prf-root .prf-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    margin-top: 0.55rem;
+    font-size: 0.75rem;
+    color: var(--prf-text-muted);
+}
+
+.prf-root .prf-check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.prf-root .prf-check-item.is-done {
+    color: var(--prf-success);
+    font-weight: 600;
+}
+
+/* Key-Value Summary Rows */
 .prf-root .prf-kv {
     display: flex;
     justify-content: space-between;
-    gap: 0.6rem;
-    font-size: 0.8rem;
-    padding: 0.24rem 0;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.44rem 1.15rem;
+    border-bottom: 1px solid var(--prf-border);
+    font-size: 0.79rem;
 }
 
 .prf-root .prf-kv-k {
     color: var(--prf-text-muted);
+    flex-shrink: 0;
 }
 
 .prf-root .prf-kv-v {
@@ -333,35 +324,11 @@
     word-break: break-word;
 }
 
-.prf-root .prf-confirm-box {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-    background: var(--prf-warning-bg);
-    border: 1px solid var(--prf-warning-border);
-    border-radius: 10px;
-    padding: 0.78rem 0.95rem;
-    margin-top: 0.85rem;
-    cursor: pointer;
-    font-size: 0.82rem;
-    color: #92400E;
-    font-weight: 600;
-    line-height: 1.4;
-}
-
-.prf-root .prf-confirm-box input {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    flex-shrink: 0;
-    accent-color: var(--prf-primary);
-    cursor: pointer;
-}
-
-.prf-root .prf-confirm-box.is-checked {
-    background: var(--prf-primary-soft);
-    border-color: var(--prf-primary-border);
-    color: var(--prf-primary);
+.prf-root .prf-sum-foot {
+    padding: 0.9rem 1.15rem;
+    background: var(--prf-surface-alt);
+    border-top: 1px solid var(--prf-border);
+    border-radius: 0 0 12px 12px;
 }
 
 /* Buttons */
@@ -377,8 +344,8 @@
     background: var(--prf-surface) !important;
     border: 1px solid var(--prf-border) !important;
     color: var(--prf-text) !important;
-    padding: 0.5rem 1rem;
-    font-size: 0.86rem;
+    padding: 0.48rem 0.95rem;
+    font-size: 0.84rem;
 }
 
 .prf-root .prf-btn-outline:hover {
@@ -390,8 +357,8 @@
     background: var(--prf-primary) !important;
     border: 1px solid var(--prf-primary) !important;
     color: #FFFFFF !important;
-    padding: 0.52rem 1.2rem;
-    font-size: 0.86rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.88rem;
 }
 
 .prf-root .prf-btn-primary:hover {
@@ -400,15 +367,15 @@
 }
 
 .prf-root .prf-btn-primary:disabled {
-    opacity: 0.48;
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
-@media (max-width: 575.98px) {
-    .prf-root .prf-step-label {
-        display: none;
+@media (max-width: 991.98px) {
+    .prf-root .prf-grid {
+        grid-template-columns: 1fr;
     }
-    .prf-root .prf-stepper {
-        padding: 0.7rem 0.9rem;
+    .prf-root .prf-right-col {
+        position: static;
     }
 }
