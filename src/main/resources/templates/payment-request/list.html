@@ -798,9 +798,6 @@
                                         class="btn btn-sm btn-outline-primary flex-fill text-center">
                                         <i class="fas fa-external-link-alt me-1"></i>Open PPW
                                     </a>
-                                    <a href="#" id="drEditBtn" class="btn btn-sm btn-outline-secondary d-none text-center">
-                                        <i class="fas fa-edit me-1"></i>Edit
-                                    </a>
                                     <a href="#" id="drViewBtn" class="btn btn-sm btn-primary flex-fill text-center">
                                         Full Page
                                     </a>
@@ -1019,7 +1016,8 @@
                             cls = val === 'UPDATED' ? 'bg-primary-subtle text-primary border border-primary'
                                 : (val === 'NOT_UPDATED' ? 'bg-light text-muted border' : 'bg-info-subtle text-info border border-info');
                         }
-                        return '<span class="badge ' + cls + '">' + esc(val) + '</span>';
+                        const label = val.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+                        return '<span class="badge ' + cls + '">' + esc(label) + '</span>';
                     };
 
                     let currentDupWo = '';
@@ -1080,13 +1078,6 @@
                         } else emailBox.classList.add('d-none');
 
                         document.getElementById('drNotesEmpty').classList.toggle('d-none', hasAnyNote);
-
-                        // Edit button
-                        const editBtn = document.getElementById('drEditBtn');
-                        if (d.canEdit && d.editUrl) {
-                            editBtn.href = d.editUrl;
-                            editBtn.classList.remove('d-none');
-                        } else editBtn.classList.add('d-none');
 
                         // Field-level inline attribution (last updater per field)
                         const fm = d.fieldMeta || {};

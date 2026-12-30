@@ -554,9 +554,6 @@ public class PaymentRequestController {
                 ? r.getLastEmailSentAt().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")) : "");
         data.put("lastEmailSentTo", r.getLastEmailSentTo() != null ? r.getLastEmailSentTo() : "");
 
-        boolean canEdit = isOwner && (r.getStatus() == RequestStatus.PENDING || r.getStatus() == RequestStatus.HOLD);
-        data.put("canEdit", canEdit);
-        data.put("editUrl", "/payment-requests/" + r.getId() + "/edit");
         data.put("detailUrl", "/payment-requests/" + r.getId());
 
         java.util.List<java.util.Map<String, String>> actList = new java.util.ArrayList<>();
@@ -596,10 +593,36 @@ public class PaymentRequestController {
                     fieldMeta.put("checkStatus", meta);
                 }
                 if (!fieldMeta.containsKey("refNumber") && (det.contains("Ref Number:") || det.contains("Ref #:"))) {
-                    fieldMeta.put("refNumber", meta);
+                    java.util.regex.Matcher rm = java.util.regex.Pattern
+                            .compile("Ref (?:Number|#):\\s*'?([^'\\->]*)'?\\s*->\\s*'?([^',]*)'?")
+                            .matcher(det);
+                    if (rm.find()) {
+                        String oldV = rm.group(1).trim();
+                        String newV = rm.group(2).trim();
+                        boolean oldEmpty = oldV.isEmpty() || "null".equalsIgnoreCase(oldV);
+                        boolean newEmpty = newV.isEmpty() || "null".equalsIgnoreCase(newV);
+                        if (!(oldEmpty && newEmpty)) {
+                            fieldMeta.put("refNumber", meta);
+                        }
+                    } else {
+                        fieldMeta.put("refNumber", meta);
+                    }
                 }
                 if (!fieldMeta.containsKey("remarks") && det.contains("Remarks:")) {
-                    fieldMeta.put("remarks", meta);
+                    java.util.regex.Matcher rk = java.util.regex.Pattern
+                            .compile("Remarks:\\s*'?([^'\\->]*)'?\\s*->\\s*'?([^',]*)'?")
+                            .matcher(det);
+                    if (rk.find()) {
+                        String oldV = rk.group(1).trim();
+                        String newV = rk.group(2).trim();
+                        boolean oldEmpty = oldV.isEmpty() || "null".equalsIgnoreCase(oldV);
+                        boolean newEmpty = newV.isEmpty() || "null".equalsIgnoreCase(newV);
+                        if (!(oldEmpty && newEmpty)) {
+                            fieldMeta.put("remarks", meta);
+                        }
+                    } else {
+                        fieldMeta.put("remarks", meta);
+                    }
                 }
             }
         }
